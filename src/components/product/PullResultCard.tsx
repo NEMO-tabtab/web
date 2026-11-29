@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 import { productQueryHref } from "@/lib/productSearch";
 import { summarize, type Placement } from "@/lib/pullResult";
 
+import { CutoutReveal } from "./CutoutReveal";
+
 const linkPill = "sticker sticker-press bg-paper text-ink rounded-full px-4 py-2 text-[13px] font-bold";
 
 /**
@@ -52,6 +54,8 @@ export interface PullResultCardProps {
     totalCount: number;
     /** 방금 등록한 것 중 이름을 안 적은 물건이 있는가 */
     hasUnnamed: boolean;
+    /** 방금 등록한 물건의 id. 주면 대표 사진을 오려 스티커로 띄운다(누끼, #262) */
+    productIds?: string[];
 }
 
 /**
@@ -60,7 +64,7 @@ export interface PullResultCardProps {
  * 시리즈를 적은 가챠를 기록했으면 먼저 가챠 기계가 한 번 돈다(#244) — 손잡이가 돌고 캡슐이 나온 뒤에 나머지가 움직인다.
  * 움직임을 줄이도록 설정한 기기에서는 어느 것도 움직이지 않는다(globals.css).
  */
-export function PullResultCard({ placements, totalCount, hasUnnamed }: PullResultCardProps) {
+export function PullResultCard({ placements, totalCount, hasUnnamed, productIds }: PullResultCardProps) {
     const summary = summarize(placements);
     const rows = placements.filter((each): each is Exclude<Placement, { kind: "plain" }> => each.kind !== "plain");
     /** 가챠를 뽑아 기록했는가 — 시리즈를 적은 물건이 하나라도 있다 */
@@ -85,6 +89,11 @@ export function PullResultCard({ placements, totalCount, hasUnnamed }: PullResul
                     </p>
                 </div>
             </div>
+
+            {productIds && productIds.length > 0 && (
+                // 가챠를 뽑아 기록했으면 캡슐이 나온 뒤에, 아니면 조금 쉬었다가 나타난다
+                <CutoutReveal productIds={productIds} after={wait || 300} />
+            )}
 
             {rows.length > 0 && (
                 <ul className="space-y-1.5">

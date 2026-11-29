@@ -296,6 +296,31 @@ nav[aria-label="주요 메뉴"] svg {
     }
 }
 
+/* 누끼 스티커(#262) — 캡슐에서 나오듯 작게 튀어나와 살짝 기운 채 놓인다 */
+@keyframes cutout-pop {
+    0% {
+        transform: translateY(14px) scale(0.3) rotate(-12deg);
+        opacity: 0;
+    }
+    55% {
+        transform: translateY(-6px) scale(1.08) rotate(4deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1) rotate(-2deg);
+        opacity: 1;
+    }
+}
+.cutout-pop {
+    transform: rotate(-2deg);
+    animation: cutout-pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@media (prefers-reduced-motion: reduce) {
+    .cutout-pop {
+        animation: none;
+    }
+}
+
 /* 가챠 기계가 돌아가는 움직임(#244, src/components/machine/GachaPull.tsx)
    - 손잡이가 네 번 딸깍 돌고(1초), 그때마다 기계가 살짝 기울고, 캡슐이 나오는 곳에서 캡슐이 떨어져 한 번 튀고 굴러간다
    - 화면에 올라올 때 한 번만 돈다

@@ -61,7 +61,13 @@ export default function QuickAddPage() {
     /** 이 화면을 연 뒤로 기록한 수와, 그중 이름을 안 적은 수 */
     const [saved, setSaved] = useState({ count: 0, unnamed: 0 });
     /** 방금 등록한 묶음의 반응(#202). seq 가 바뀌면 카드를 새로 그려 움직임을 다시 튼다 */
-    const [result, setResult] = useState<{ seq: number; placements: Placement[]; hasUnnamed: boolean } | null>(null);
+    const [result, setResult] = useState<{
+        seq: number;
+        placements: Placement[];
+        hasUnnamed: boolean;
+        /** 방금 저장한 물건 — 반응 카드가 대표 사진을 오린다(누끼, #262) */
+        productIds: string[];
+    } | null>(null);
 
     // 등록할 때마다 목록이 바뀌어도 "지난번 값"은 화면을 열었을 때의 것으로 둔다 — 방금 넣은 값이 되돌아와 덮지 않게
     const [defaults, setDefaults] = useState<ReturnType<typeof quickDefaults>>(null);
@@ -133,10 +139,11 @@ export default function QuickAddPage() {
         const before = products ?? [];
         let done = 0;
         let unnamed = 0;
+        const created: string[] = [];
         try {
             // 하나씩 저장한다 — 중간에 실패해도 앞의 것은 남고, 남은 사진은 화면에 그대로 둔다
             for (const [index, input] of inputs.entries()) {
-                await createProduct(input, [batch[index].blob]);
+                created.push(await createProduct(input, [batch[index].blob]));
                 done += 1;
                 // 시리즈를 골랐으면 이름을 안 적어도 시리즈 이름으로 저장된다
                 if (!batch[index].name.trim() && !hasSeries) unnamed += 1;
@@ -154,6 +161,7 @@ export default function QuickAddPage() {
                 seq: (prev?.seq ?? 0) + 1,
                 placements: placeAll(before, inputs.slice(0, done)),
                 hasUnnamed: unnamed > 0,
+                productIds: created,
             }));
         }
         savingRef.current = false;
@@ -175,6 +183,7 @@ export default function QuickAddPage() {
                         placements={result.placements}
                         totalCount={saved.count}
                         hasUnnamed={result.hasUnnamed}
+                        productIds={result.productIds}
                     />
                 </div>
             )}
@@ -227,7 +236,7 @@ export default function QuickAddPage() {
                     <ul className="mt-4 space-y-3">
                         {drafts.map((draft, index) => (
                             <li key={draft.key} className="flex items-center gap-3">
-                                <div className="sticker checker rounded-nemo relative h-[72px] w-[72px] shrink-0 overflow-hidden">
+                                <div className="sticker checker relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-nemo">
                                     <Thumbnail blob={draft.blob} alt={`물건 ${index + 1} 사진`} />
                                 </div>
                                 <Input
@@ -270,7 +279,7 @@ export default function QuickAddPage() {
                         inputMode="numeric"
                         min={0}
                         className="font-sans tabular-nums"
-                        icon={<span className="text-ink-soft font-bold">₩</span>}
+                        icon={<span className="font-bold text-ink-soft">₩</span>}
                         value={price}
                         onChange={(event) => setPrice(event.target.value)}
                     />
