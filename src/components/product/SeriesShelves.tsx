@@ -4,18 +4,25 @@ import Image from "next/image";
 
 import { Icon } from "@/components/common";
 import { cn } from "@/lib/cn";
-import { useCoverUrl } from "@/lib/db/hooks";
+import { useCoverPicture } from "@/lib/cutout/useCoverPicture";
 import type { SeriesShelf } from "@/lib/series";
 
 /** 한 시리즈에서 보여 줄 종류 수 — 넘치면 "외 n종" */
 const SHOWN_VARIANTS = 8;
 
+/** 시리즈의 대표 그림. 누끼가 있으면 스티커를 자르지 않고 담는다(#269) */
 function Cover({ productId }: { productId: string }) {
-    const url = useCoverUrl(productId);
+    const picture = useCoverPicture(productId);
     return (
         <div className="sticker checker rounded-nemo bg-cream text-ink-soft relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden">
-            {url ? (
-                <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+            {picture ? (
+                <Image
+                    src={picture.url}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className={picture.sticker ? "object-contain p-1" : "object-cover"}
+                />
             ) : (
                 <Icon name="box" className="text-2xl" />
             )}

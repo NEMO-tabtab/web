@@ -16,6 +16,11 @@ export interface ProductCardProps {
      * 최적화 결과는 서버가 그때그때 만들어 서비스 워커가 미리 받아 둘 수 없지만, 원본 파일은 미리 받아 둔다.
      */
     imageUnoptimized?: boolean;
+    /**
+     * 이미지를 담는 방식. cover(기본) = 칸을 꽉 채우고 넘치는 곳은 자른다(사진),
+     * contain = 자르지 않고 통째로 담는다(누끼 스티커처럼 테두리가 있는 그림, #269)
+     */
+    imageFit?: "cover" | "contain";
     /** 이미지가 없을 때 보여줄 그림 (기본값: 상자 아이콘). 이모지 대신 `Icon` 을 쓴다 */
     fallbackIcon?: React.ReactNode;
     description?: string;
@@ -40,6 +45,7 @@ export function ProductCard({
     price,
     imageSrc,
     imageUnoptimized,
+    imageFit = "cover",
     fallbackIcon = <Icon name="box" />,
     description,
     meta,
@@ -66,7 +72,7 @@ export function ProductCard({
                                 fill
                                 sizes="64px"
                                 unoptimized={imageUnoptimized}
-                                className="object-cover"
+                                className={imageFit === "contain" ? "object-contain p-1" : "object-cover"}
                             />
                             <span aria-hidden="true" className="print-grain" />
                         </>
@@ -106,7 +112,7 @@ export function ProductCard({
                             fill
                             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
                             unoptimized={imageUnoptimized}
-                            className="object-cover"
+                            className={imageFit === "contain" ? "object-contain p-3" : "object-cover"}
                         />
                         <span aria-hidden="true" className="print-grain" />
                     </>
