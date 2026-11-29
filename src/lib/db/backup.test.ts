@@ -17,6 +17,7 @@ import {
     getProduct,
     listImages,
     listProducts,
+    saveCutout,
     updateProduct,
     type ProductInput,
 } from "./products";
@@ -159,7 +160,9 @@ describe("내보내기 → 가져오기", () => {
     });
 
     it("시리즈·종류의 모양이 틀리면 백업 전체를 거부한다", async () => {
-        await createProduct(input({ catalog: { seriesId: null, seriesName: "산리오", variantId: null, variantName: null } }));
+        await createProduct(
+            input({ catalog: { seriesId: null, seriesName: "산리오", variantId: null, variantName: null } }),
+        );
         const broken = await tamper((await buildBackup()).blob, (manifest) => {
             (manifest.products as Record<string, unknown>[])[0].catalog = { seriesName: "" };
         });
@@ -172,6 +175,56 @@ describe("내보내기 → 가져오기", () => {
             (manifest.products as Record<string, unknown>[])[0].origin = { shopId: "", tier: -1 };
         });
         await expectRejected(broken, "invalid");
+    });
+
+    it("오린 모양(cutout)도 내보냈다가 가져오면 그대로 남는다", async () => {
+        const id = await createProduct(input(), [photo("a"), photo("b")]);
+        const [, second] = await listImages(id);
+        await saveCutout(second.id, new Blob(["mask"], { type: "image/png" }), "hand");
+
+        const built = await buildBackup();
+        await clear();
+        await applyImport(await readBackup(built.blob));
+
+        const [first, restored] = await listImages(id);
+        expect(first.cutout ?? null).toBeNull();
+        expect(restored.cutout?.method).toBe("hand");
+        expect(restored.cutout?.mask.type).toBe("image/png");
+        expect(await restored.cutout!.mask.text()).toBe("mask");
+    });
+
+    it("형식 3 백업(오린 모양이 없던 때)도 그대로 가져온다", async () => {
+        const id = await createProduct(input({ name: "옛 사진" }), [photo("a")]);
+        const old = await tamper((await buildBackup()).blob, (manifest) => {
+            manifest.formatVersion = 3;
+            for (const image of manifest.images as Record<string, unknown>[]) delete image.cutout;
+        });
+        await clear();
+        await applyImport(await readBackup(old));
+        const [image] = await listImages(id);
+        expect(await image.blob.text()).toBe("a");
+        expect(image.cutout ?? null).toBeNull();
+    });
+
+    it("목록에 있는 오린 모양이 ZIP 에 없거나 경로가 틀리면 백업 전체를 거부한다", async () => {
+        const id = await createProduct(input(), [photo("a")]);
+        await saveCutout((await listImages(id))[0].id, new Blob(["mask"], { type: "image/png" }), "auto");
+        const built = await buildBackup();
+
+        await expect(
+            readBackup(
+                await tamper(built.blob, (manifest, files) => {
+                    delete files[(manifest.images as { cutout: { file: string } }[])[0].cutout.file];
+                }),
+            ),
+        ).rejects.toMatchObject({ kind: "invalid" });
+        await expect(
+            readBackup(
+                await tamper(built.blob, (manifest) => {
+                    (manifest.images as { cutout: { file: string } }[])[0].cutout.file = "../evil.png";
+                }),
+            ),
+        ).rejects.toMatchObject({ kind: "invalid" });
     });
 
     it("파일 이름에 내보낸 날짜가 들어간다", () => {
