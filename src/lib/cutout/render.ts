@@ -1,6 +1,6 @@
 import { loadImage } from "@/lib/image";
 
-import { cropMask, dilate, maskBox, stickerWidths, type Mask } from "./mask";
+import { cropMask, dilate, maskBox, resizeMask, stickerWidths, type Mask } from "./mask";
 
 /*
  * 누끼(결정 기록 0010) — 캔버스로 사진을 읽고, 마스크로 오리고, 스티커를 그린다.
@@ -100,11 +100,19 @@ export function toPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 /**
+ * 저장하는 마스크의 긴 변(px). 자동 모델은 320px 로 보므로 이보다 크게 둘 까닭이 없다.
+ * 1024px 그대로 두면 45~104KB(사진의 절반 가까이)였다 — 그릴 때 사진 크기로 다시 늘린다(pngToMask).
+ */
+export const MASK_EDGE = 512;
+
+/**
  * 마스크를 저장할 PNG 로. 흰색에 마스크 값을 투명도로 넣는다 — 이 PNG 를 그대로 겹쳐 봐도 모양이 보인다.
- * 사진 기록의 cutout.mask 에 이 Blob 을 둔다(#260).
+ * 긴 변을 MASK_EDGE 로 줄인다. 사진 기록의 cutout.mask 에 이 Blob 을 둔다(#260).
  */
 export function maskToPng(mask: Mask): Promise<Blob> {
-    return toPngBlob(fillCanvas(mask, PAPER));
+    const scale = Math.min(1, MASK_EDGE / Math.max(mask.width, mask.height));
+    const sized = scale < 1 ? resizeMask(mask, Math.round(mask.width * scale), Math.round(mask.height * scale)) : mask;
+    return toPngBlob(fillCanvas(sized, PAPER));
 }
 
 /** 저장해 둔 마스크 PNG 를 `width`×`height` 마스크로 읽는다. 크기가 다르면 브라우저가 늘리거나 줄인다 */
