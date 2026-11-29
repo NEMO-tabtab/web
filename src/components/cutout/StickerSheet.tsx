@@ -25,7 +25,7 @@ export interface StickerSheetProps {
     /** 누끼 고치기(또는 아직 안 오렸으면 손으로 오리기)로 넘어간다 */
     onEdit: () => void;
     /**
-     * AI 가 알아본 것을 등록 칸(이름·카테고리·메모)에 채운다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
+     * AI 가 알아본 것을 등록 칸(이름·카테고리·브랜드·메모)에 채운다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
      * 기록에 바로 쓸지, 수정 화면의 칸에 넣을지는 부르는 쪽이 정한다. 넣지 못했으면 false 를 돌려준다.
      */
     onFill?: (fill: GoodsRegistration) => boolean | Promise<boolean>;
@@ -58,7 +58,7 @@ export function StickerSheet({
     imageId,
     onEdit,
     onFill,
-    filledNote = "이름·카테고리·메모에 채웠어요.",
+    filledNote = "등록 칸에 채웠어요.",
 }: StickerSheetProps) {
     const product = useProduct(open ? productId : null);
     const images = useProductImages(open ? productId : null);
@@ -207,9 +207,11 @@ export function StickerSheet({
                                 <InfoRow label="작품" value={asking.found.title ?? UNSURE} />
                                 <InfoRow label="캐릭터" value={asking.found.character ?? UNSURE} />
                                 <InfoRow label="종류" value={asking.found.kind ?? UNSURE} />
+                                {asking.found.brand && <InfoRow label="만든 곳" value={asking.found.brand} />}
                                 <Text size="xs" tone="muted">
                                     AI의 답이라 틀릴 수 있어요. 맞으면 등록 칸에 채우세요. 이름은 「{fill?.name}」
                                     {fill?.category && `, 카테고리는 「${fill.category}」`}
+                                    {fill?.brandName && `, 브랜드는 「${fill.brandName}」`}
                                     {fill?.memoLine && ", 작품·캐릭터는 메모에 적어요"}.
                                 </Text>
                                 {asking.used ? (

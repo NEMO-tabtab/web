@@ -274,7 +274,7 @@ describe("오린 모양 (cutout)", () => {
 });
 
 describe("fillProduct", () => {
-    it("이름·카테고리를 바꾸고 메모에 한 줄을 더한다. 다른 칸은 그대로 둔다", async () => {
+    it("이름·카테고리·브랜드를 바꾸고 메모에 한 줄을 더한다. 다른 칸은 그대로 둔다", async () => {
         const id = await createProduct(
             input({ name: "이름 없는 물건", price: 3000, category: "기타", memo: "언니가 줌" }),
         );
@@ -283,6 +283,7 @@ describe("fillProduct", () => {
         const done = await fillProduct(id, {
             name: "  치이카와 하치와레 인형 ",
             category: "인형",
+            brandName: "반다이",
             memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
         });
 
@@ -291,6 +292,7 @@ describe("fillProduct", () => {
         expect(after).toMatchObject({
             name: "치이카와 하치와레 인형",
             category: "인형",
+            brandName: "반다이",
             memo: "언니가 줌\n작품: 치이카와 / 캐릭터: 하치와레",
             price: 3000,
         });

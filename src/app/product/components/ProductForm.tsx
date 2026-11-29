@@ -21,6 +21,8 @@ import {
 import { Modal } from "@/components/common/Modal";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
+import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
 import {
     fillEmptyFields,
@@ -207,6 +209,13 @@ export default function ProductForm(props: ProductFormProps) {
     const [missedBarcode, setMissedBarcode] = useState<string | null>(null);
     /** 저장을 마치고 올릴지 묻는 중인 바코드 정보 */
     const [contribution, setContribution] = useState<BarcodeContribution | null>(null);
+    /** 사진으로 칸 채우기(#279) — 물어보는 중인지와 결과 한 줄 */
+    const [photoFill, setPhotoFill] = useState<{ busy: boolean; message: string | null }>({
+        busy: false,
+        message: null,
+    });
+    /** 이 화면에서 카테고리를 직접 골랐는가 — 고른 카테고리는 AI 가 바꾸지 않는다 */
+    const categoryPicked = useRef(false);
 
     // 전에 적은 시리즈 — 칩으로 골라 다시 적지 않게 한다
     const allProducts = useProducts();
@@ -276,6 +285,39 @@ export default function ProductForm(props: ProductFormProps) {
         // 휴대폰 원본 사진은 수 MB 라 줄여서 저장한다
         const blobs = await Promise.all(filesToAdd.map(compressImage));
         setPhotos((prev) => [...prev, ...blobs.map((blob) => ({ key: newId(), blob }))].slice(0, MAX_IMAGES));
+    };
+
+    /** 대표 사진(첫 장)과, 이미 오려 두었다면 그 모양 */
+    const coverPhoto = photos[0];
+    const coverMask =
+        props.mode === "edit" && coverPhoto?.storedId
+            ? props.images.find((image) => image.id === coverPhoto.storedId)?.cutout?.mask
+            : undefined;
+
+    /**
+     * 대표 사진으로 AI 에게 물어 등록 칸을 채운다(#279). 사용자가 적은 칸은 건드리지 않고,
+     * 저장은 하지 않는다 — 채운 것을 보고 "등록 완료"를 눌러야 기록이 된다.
+     */
+    const handlePhotoFill = async () => {
+        if (!coverPhoto || photoFill.busy) return;
+        setPhotoFill({ busy: true, message: null });
+        const answer = await recognizePhoto(coverPhoto.blob, coverMask);
+        if (answer.kind !== "found") {
+            setPhotoFill({ busy: false, message: PHOTO_FILL_MESSAGES[answer.kind] });
+            return;
+        }
+
+        // 정해진 다섯 가지는 굿즈의 종류가 아니라서 AI 가 알아본 종류로 바꾼다. 직접 고른 것과 전에 넣은 종류는 둔다
+        const keepCategory = (form: FormState) =>
+            categoryPicked.current || !(CATEGORIES.includes(form.category) || !form.category.trim());
+        const { filled } = fillRegistration(formDataRef.current, answer.fill, {
+            keepCategory: keepCategory(formDataRef.current),
+        });
+        setFormData((prev) => fillRegistration(prev, answer.fill, { keepCategory: keepCategory(prev) }).next);
+        nameInputRef.current?.setCustomValidity("");
+        // 브랜드·메모는 접힌 상세 정보 안에 있다 — 채웠으면 펼쳐서 보여 준다
+        if (filled.includes("브랜드") || filled.includes("메모")) setShowMoreInfo(true);
+        setPhotoFill({ busy: false, message: filledMessage(answer.found, filled) });
     };
 
     const handleImageClick = () => {
@@ -477,6 +519,17 @@ export default function ProductForm(props: ProductFormProps) {
                         </div>
                     ))}
                 </div>
+                {coverPhoto && (
+                    <div className="mt-3">
+                        <PhotoFillPanel
+                            label="사진으로 칸 채우기"
+                            busy={photoFill.busy}
+                            onAsk={() => void handlePhotoFill()}
+                            message={photoFill.message}
+                            alreadyCut={Boolean(coverMask)}
+                        />
+                    </div>
+                )}
             </Section>
 
             <form className="space-y-6" onSubmit={handleSubmit}>
@@ -552,7 +605,10 @@ export default function ProductForm(props: ProductFormProps) {
                                 <Chip
                                     key={cat}
                                     selected={formData.category === cat}
-                                    onClick={() => updateFormData("category", cat)}
+                                    onClick={() => {
+                                        categoryPicked.current = true;
+                                        updateFormData("category", cat);
+                                    }}
                                 >
                                     {cat}
                                 </Chip>
@@ -738,11 +794,12 @@ export default function ProductForm(props: ProductFormProps) {
                             ...prev,
                             name: fill.name,
                             category: fill.category ?? prev.category,
+                            brandName: fill.brandName ?? prev.brandName,
                             memo: fill.memoLine ? addMemoLine(prev.memo, fill.memoLine) : prev.memo,
                         }));
                         return true;
                     }}
-                    filledNote="이름·카테고리·메모 칸에 넣었어요. 수정 완료를 눌러야 바뀌어요."
+                    filledNote="등록 칸에 넣었어요. 수정 완료를 눌러야 바뀌어요."
                 />
             )}
             {props.mode === "edit" && cutoutImageId && cutoutMode === "edit" && (

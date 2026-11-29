@@ -10,7 +10,10 @@ import { cn } from "@/lib/cn";
 import { useObjectUrl, useProducts } from "@/lib/db/hooks";
 import { createProduct, newId } from "@/lib/db/products";
 import { compressImage } from "@/lib/image";
+import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PullResultCard } from "@/components/product/PullResultCard";
+import type { GoodsRegistration } from "@/lib/ai/goodsRecognition";
+import { PHOTO_FILL_MESSAGES, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
 import { QUICK_CATEGORY, QUICK_MAX, localDay, quickDefaults, quickInputs } from "@/lib/quickAdd";
@@ -23,6 +26,20 @@ interface Draft {
     key: string;
     blob: Blob;
     name: string;
+    /** AI 가 알아본 것(#279). 이름은 칸에 넣어 보여 주고, 카테고리·브랜드·메모는 기록할 때 함께 넣는다 */
+    fill?: GoodsRegistration;
+    /** AI 에게 물어본 결과 한 줄. 있으면 이미 물어본 사진이다 */
+    aiNote?: string;
+}
+
+/** 이름 말고 함께 들어갈 것을 한 줄로 — 화면에 안 보이는 칸을 모르는 사이에 채우지 않게 적어 둔다 */
+function fillNote(fill: GoodsRegistration): string {
+    const parts = [
+        fill.category && `카테고리 「${fill.category}」`,
+        fill.brandName && `브랜드 「${fill.brandName}」`,
+        fill.memoLine && "메모에 작품·캐릭터",
+    ].filter(Boolean);
+    return parts.length > 0 ? `AI가 채움: ${parts.join(", ")}` : "AI가 이름을 채웠어요";
 }
 
 function Thumbnail({ blob, alt }: { blob: Blob; alt: string }) {
@@ -58,6 +75,11 @@ export default function QuickAddPage() {
     const hasSeries = seriesName.trim() !== "";
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    /** 사진으로 이름 채우기(#279) — 물어보는 중이면 몇째인지, 끝나면 결과 한 줄 */
+    const [asking, setAsking] = useState<{ progress: string | null; message: string | null }>({
+        progress: null,
+        message: null,
+    });
     /** 이 화면을 연 뒤로 기록한 수와, 그중 이름을 안 적은 수 */
     const [saved, setSaved] = useState({ count: 0, unnamed: 0 });
     /** 방금 등록한 묶음의 반응(#202). seq 가 바뀌면 카드를 새로 그려 움직임을 다시 튼다 */
@@ -122,6 +144,49 @@ export default function QuickAddPage() {
         setDrafts((prev) => [...prev, ...blobs.map((blob) => ({ key: newId(), blob, name: "" }))].slice(0, QUICK_MAX));
     };
 
+    // 이름을 안 적었고 아직 물어보지 않은 사진만 묻는다
+    const askable = drafts.filter((draft) => !draft.name.trim() && draft.aiNote === undefined);
+
+    /**
+     * 이름을 안 적은 사진을 차례로 AI 에게 물어 이름을 채운다(#279). 한 장씩 묻는다 — 무료 한도를 한꺼번에 쓰지 않게.
+     * 물어보지 못하면(한도·오프라인) 거기서 멈추고, 남은 사진은 다시 눌러 이어서 물을 수 있다.
+     */
+    const handleAsk = async () => {
+        if (asking.progress !== null || askable.length === 0) return;
+        const targets = askable;
+        let found = 0;
+        let stopped = false;
+        for (const [index, target] of targets.entries()) {
+            setAsking({ progress: `${index + 1}/${targets.length}`, message: null });
+            const answer = await recognizePhoto(target.blob);
+            if (answer.kind === "failed") {
+                stopped = true;
+                break;
+            }
+            if (answer.kind === "found") found += 1;
+            setDrafts((prev) =>
+                prev.map((each) => {
+                    if (each.key !== target.key) return each;
+                    if (answer.kind !== "found") return { ...each, aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
+                    // 기다리는 사이에 적은 이름은 그대로 둔다
+                    return {
+                        ...each,
+                        name: each.name.trim() ? each.name : answer.fill.name,
+                        fill: answer.fill,
+                        aiNote: fillNote(answer.fill),
+                    };
+                }),
+            );
+        }
+        const summary = found > 0 ? `${found}개를 알아봤어요. 틀릴 수 있으니 이름을 확인해 주세요.` : null;
+        setAsking({
+            progress: null,
+            message: stopped
+                ? [summary, PHOTO_FILL_MESSAGES.failed].filter(Boolean).join(" ")
+                : (summary ?? "알아본 물건이 없어요. 이름은 직접 적어 주세요."),
+        });
+    };
+
     const handleSave = async () => {
         if (savingRef.current || drafts.length === 0) return;
         savingRef.current = true;
@@ -130,10 +195,15 @@ export default function QuickAddPage() {
 
         const batch = drafts;
         const inputs = quickInputs(
-            batch.map((draft) => draft.name),
+            // 시리즈를 골랐으면 사진마다의 이름은 그 시리즈의 종류다 — AI 가 채운 이름은 종류가 아니라서 넘기지 않는다
+            batch.map((draft) => (hasSeries && draft.fill && draft.name === draft.fill.name ? "" : draft.name)),
             { price, purchasePlace, category: defaults?.category ?? QUICK_CATEGORY, seriesName },
             localDay(new Date()),
-        );
+            // AI 가 알아본 카테고리·브랜드·메모를 함께 넣는다. 이름은 위에서 칸에 적힌 대로 들어갔다
+        ).map((input, index) => {
+            const fill = batch[index].fill;
+            return fill ? fillRegistration(input, fill).next : input;
+        });
 
         // 저장하기 전의 기록 — 방금 넣은 것이 새 종류인지 가를 기준이다
         const before = products ?? [];
@@ -239,18 +309,27 @@ export default function QuickAddPage() {
                                 <div className="sticker checker relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-nemo">
                                     <Thumbnail blob={draft.blob} alt={`물건 ${index + 1} 사진`} />
                                 </div>
-                                <Input
-                                    aria-label={hasSeries ? `물건 ${index + 1} 종류` : `물건 ${index + 1} 이름`}
-                                    placeholder={hasSeries ? "종류 (몰라도 돼요)" : "이름 (나중에 적어도 돼요)"}
-                                    value={draft.name}
-                                    onChange={(event) =>
-                                        setDrafts((prev) =>
-                                            prev.map((each) =>
-                                                each.key === draft.key ? { ...each, name: event.target.value } : each,
-                                            ),
-                                        )
-                                    }
-                                />
+                                <div className="min-w-0 flex-1 space-y-1">
+                                    <Input
+                                        aria-label={hasSeries ? `물건 ${index + 1} 종류` : `물건 ${index + 1} 이름`}
+                                        placeholder={hasSeries ? "종류 (몰라도 돼요)" : "이름 (나중에 적어도 돼요)"}
+                                        value={draft.name}
+                                        onChange={(event) =>
+                                            setDrafts((prev) =>
+                                                prev.map((each) =>
+                                                    each.key === draft.key
+                                                        ? { ...each, name: event.target.value }
+                                                        : each,
+                                                ),
+                                            )
+                                        }
+                                    />
+                                    {draft.aiNote && (
+                                        <Text size="xs" tone="muted">
+                                            {draft.aiNote}
+                                        </Text>
+                                    )}
+                                </div>
                                 <Button
                                     variant="ghost"
                                     shape="circle"
@@ -262,6 +341,19 @@ export default function QuickAddPage() {
                             </li>
                         ))}
                     </ul>
+                )}
+                {/* 시리즈를 골랐으면 이름은 시리즈 이름으로 들어가므로 물어볼 것이 없다 */}
+                {drafts.length > 0 && !hasSeries && (
+                    <div className="mt-4">
+                        <PhotoFillPanel
+                            label="사진으로 이름 채우기"
+                            busyLabel={`물어보는 중… ${asking.progress ?? ""}`}
+                            busy={asking.progress !== null}
+                            disabled={askable.length === 0}
+                            onAsk={() => void handleAsk()}
+                            message={asking.message}
+                        />
+                    </div>
                 )}
             </Section>
 

@@ -162,24 +162,28 @@ export interface ProductFill {
     name: string;
     /** 넘기면 카테고리를 바꾼다 */
     category?: string;
+    /** 넘기면 브랜드를 바꾼다 */
+    brandName?: string;
     /** 넘기면 메모 끝에 한 줄을 더한다(addMemoLine) */
     memoLine?: string;
 }
 
 /**
- * 이름·카테고리·메모만 채운다(#277) — 스티커 창에서 AI 가 알아본 것을 넣을 때처럼, 다른 칸을 모르는 곳에서 쓴다.
+ * 이름·카테고리·브랜드·메모만 채운다(#277) — 스티커 창에서 AI 가 알아본 것을 넣을 때처럼, 다른 칸을 모르는 곳에서 쓴다.
  * 넘기지 않은 칸과 나머지 칸은 그대로 둔다. 이름이 비었거나 없는·삭제된 물건이면 false 를 돌려주고 아무것도 바꾸지 않는다.
  */
 export async function fillProduct(id: string, fill: ProductFill): Promise<boolean> {
     const name = fill.name.trim();
     if (!name) return false;
     const category = fill.category?.trim();
+    const brandName = fill.brandName?.trim();
     return db.transaction("rw", db.products, async () => {
         const current = await db.products.get(id);
         if (!current || !isAlive(current)) return false;
         await db.products.update(id, {
             name,
             ...(category && { category }),
+            ...(brandName && { brandName }),
             ...(fill.memoLine && { memo: addMemoLine(current.memo, fill.memoLine) }),
             updatedAt: Date.now(),
         });
