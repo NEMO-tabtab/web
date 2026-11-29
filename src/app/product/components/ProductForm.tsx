@@ -20,6 +20,7 @@ import {
 } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
+import { cutOutLater } from "@/lib/cutout/covers";
 import {
     fillEmptyFields,
     lookupBarcode,
@@ -333,10 +334,12 @@ export default function ProductForm(props: ProductFormProps) {
             const input = { ...toInput(formData, knownCatalog.current), name: nameOrUnnamed(formData.name) };
 
             if (props.mode === "add") {
-                await createProduct(
+                const id = await createProduct(
                     input,
                     photos.map((photo) => photo.blob),
                 );
+                // 모델을 받은 기기면 목록으로 가는 사이에 대표 사진을 오린다(#270)
+                if (photos.length > 0) cutOutLater([id]);
 
                 // 저장은 끝났다. 서버에 없던 바코드면 목록으로 가기 전에 정보를 올릴지 묻는다
                 const saved = { barcode: formData.barcode, name: formData.name, brandName: formData.brandName };
@@ -350,6 +353,8 @@ export default function ProductForm(props: ProductFormProps) {
                     removeIds: props.images.map((image) => image.id).filter((id) => !keptIds.has(id)),
                     add: photos.filter((photo) => !photo.storedId).map((photo) => photo.blob),
                 });
+                // 대표 사진이 바뀌었으면 새 사진을 오린다. 이미 오린 사진은 그대로 둔다(#270)
+                if (photos.length > 0) cutOutLater([props.product.id]);
             }
 
             // 수정은 보던 목록(검색어·정렬·필터)으로 돌아간다. 새로 등록한 물건은 조건에 걸려 안 보일 수 있어 전체 목록으로 간다

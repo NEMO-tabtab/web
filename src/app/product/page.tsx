@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { Badge, Button, Chip, EmptyState, Icon, Input, PageHeader, PageShell } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { CutoutBackfill } from "@/components/product/CutoutBackfill";
 import { SeriesShelves } from "@/components/product/SeriesShelves";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
 import { Tabs } from "@/components/common/Tabs";
@@ -222,6 +223,9 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                     </Chip>
                 </div>
             )}
+
+            {/* 이미 등록한 물건도 누끼로 — 오리지 않은 사진이 있을 때만 보인다(#270) */}
+            <CutoutBackfill />
 
             {hasFacet(products, "category") && (
                 <FacetRow

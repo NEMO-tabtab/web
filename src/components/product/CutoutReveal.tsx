@@ -6,6 +6,7 @@ import { Button } from "@/components/common";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { cutOutCovers } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES, isCutterReady, prepareCutter } from "@/lib/cutout/engine";
+import { rememberFailed } from "@/lib/cutout/pending";
 import { stickerFromStored, toPngBlob } from "@/lib/cutout/render";
 import { useObjectUrl, useProductImages } from "@/lib/db/hooks";
 
@@ -79,6 +80,8 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                 setPhase({ kind: "cutting", done: 0 });
                 await cutOutCovers(productIds, {
                     signal: controller.signal,
+                    // 못 오린 사진은 목록의 "한꺼번에 오리기"가 다시 세지 않게 적어 둔다(#270)
+                    onFail: (imageId) => rememberFailed(imageId),
                     onEach: (cutout) => {
                         done += 1;
                         setPhase({ kind: "cutting", done });
@@ -110,7 +113,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     if (phase.kind === "ask") {
         return (
             <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
-                <p className="min-w-0 text-[13px] font-bold">
+                <p className="min-w-0 break-keep text-[13px] font-bold">
                     물건만 오려서 스티커로 볼까요?
                     <span className="block font-normal text-ink-soft">
                         처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요
@@ -126,7 +129,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     if (phase.kind === "failed") {
         return (
             <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
-                <p className="min-w-0 text-[13px] font-bold text-danger">
+                <p className="min-w-0 break-keep text-[13px] font-bold text-danger">
                     지금은 오리지 못했어요. 연결을 확인해 주세요.
                 </p>
                 <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAttempt((n) => n + 1)}>
