@@ -32,7 +32,7 @@ const MIN_COVERAGE = 0.02;
 const MAX_COVERAGE = 0.95;
 
 interface OrtModule {
-    env: { wasm: { wasmPaths: string; numThreads: number } };
+    env: { wasm: { wasmPaths: string; numThreads: number; proxy: boolean } };
     Tensor: new (type: "float32", data: Float32Array, dims: number[]) => unknown;
     InferenceSession: {
         create(model: Uint8Array, options: unknown): Promise<Session>;
@@ -101,6 +101,10 @@ export function prepareCutter(): Promise<void> {
         ort.env.wasm.wasmPaths = ORT_BASE;
         // 여러 스레드는 cross-origin isolation 헤더가 있어야 한다. 이 앱은 그 헤더를 두지 않으니 하나로 돈다
         ort.env.wasm.numThreads = 1;
+        // 작업자(Worker)에서 돌린다. 화면 스레드에서 돌리면 한 번 오리는 동안(휴대폰에서 3초 남짓) 화면이 통째로 멈춘다 —
+        // 반응 카드의 기계 움직임도 멈춘다. 휴대폰 흉내(CPU 4배 느리게)에서 화면 스레드가 멈춘 가장 긴 시간이
+        // 3.2초 → 17ms 가 됐다(#262). 작업자도 같은 주소의 파일을 쓰므로 서비스 워커 캐시를 그대로 탄다
+        ort.env.wasm.proxy = true;
         const session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
         try {
             localStorage.setItem(READY_KEY, READY_VALUE);
