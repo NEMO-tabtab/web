@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "./index";
 import {
     MAX_IMAGES,
+    addMemoLine,
     createProduct,
     deleteProduct,
+    fillProduct,
     findProductByBarcode,
     getCoverImage,
     getProduct,
@@ -12,7 +14,6 @@ import {
     listProducts,
     productValue,
     removeCutout,
-    renameProduct,
     saveCutout,
     updateProduct,
     type ProductInput,
@@ -272,27 +273,66 @@ describe("오린 모양 (cutout)", () => {
     });
 });
 
-describe("renameProduct", () => {
-    it("이름만 바꾸고 다른 칸은 그대로 둔다", async () => {
-        const id = await createProduct(input({ name: "이름 없는 물건", price: 3000, memo: "언니가 줌" }));
+describe("fillProduct", () => {
+    it("이름·카테고리를 바꾸고 메모에 한 줄을 더한다. 다른 칸은 그대로 둔다", async () => {
+        const id = await createProduct(
+            input({ name: "이름 없는 물건", price: 3000, category: "기타", memo: "언니가 줌" }),
+        );
         const before = await getProduct(id);
 
-        expect(await renameProduct(id, "  치이카와 하치와레 인형 ")).toBe(true);
+        const done = await fillProduct(id, {
+            name: "  치이카와 하치와레 인형 ",
+            category: "인형",
+            memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+        });
 
         const after = await getProduct(id);
-        expect(after).toMatchObject({ name: "치이카와 하치와레 인형", price: 3000, memo: "언니가 줌" });
+        expect(done).toBe(true);
+        expect(after).toMatchObject({
+            name: "치이카와 하치와레 인형",
+            category: "인형",
+            memo: "언니가 줌\n작품: 치이카와 / 캐릭터: 하치와레",
+            price: 3000,
+        });
         expect(after!.updatedAt).toBeGreaterThanOrEqual(before!.updatedAt);
         expect(after!.createdAt).toBe(before!.createdAt);
+    });
+
+    it("넘기지 않은 칸은 건드리지 않는다", async () => {
+        const id = await createProduct(input({ name: "이름 없는 물건", category: "기타", memo: "언니가 줌" }));
+
+        await fillProduct(id, { name: "하치와레" });
+
+        expect(await getProduct(id)).toMatchObject({ name: "하치와레", category: "기타", memo: "언니가 줌" });
+    });
+
+    it("같은 것을 두 번 채워도 메모가 늘지 않는다", async () => {
+        const id = await createProduct(input({ name: "이름 없는 물건", memo: "" }));
+        const fill = { name: "하치와레 인형", memoLine: "캐릭터: 하치와레" };
+
+        await fillProduct(id, fill);
+        await fillProduct(id, fill);
+
+        expect((await getProduct(id))?.memo).toBe("캐릭터: 하치와레");
     });
 
     it("빈 이름이나 없는·지운 물건이면 바꾸지 않는다", async () => {
         const id = await createProduct(input({ name: "원래 이름" }));
 
-        expect(await renameProduct(id, "   ")).toBe(false);
-        expect(await renameProduct("없는-id", "새 이름")).toBe(false);
+        expect(await fillProduct(id, { name: "   ", category: "인형" })).toBe(false);
+        expect(await fillProduct("없는-id", { name: "새 이름" })).toBe(false);
         await deleteProduct(id);
-        expect(await renameProduct(id, "새 이름")).toBe(false);
-        expect((await db.products.get(id))?.name).toBe("원래 이름");
+        expect(await fillProduct(id, { name: "새 이름" })).toBe(false);
+        expect(await db.products.get(id)).toMatchObject({ name: "원래 이름", category: "전자기기" });
+    });
+});
+
+describe("addMemoLine", () => {
+    it("빈 메모에는 그 줄만, 있던 메모에는 줄을 바꿔 더한다", () => {
+        expect(addMemoLine("", "작품: 치이카와")).toBe("작품: 치이카와");
+        expect(addMemoLine("언니가 줌\n", "작품: 치이카와")).toBe("언니가 줌\n작품: 치이카와");
+        expect(addMemoLine("작품: 치이카와", "작품: 치이카와")).toBe("작품: 치이카와");
+        expect(addMemoLine("언니가 줌", "  ")).toBe("언니가 줌");
     });
 });
 
