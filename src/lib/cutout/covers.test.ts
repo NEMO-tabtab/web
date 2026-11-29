@@ -69,14 +69,17 @@ describe("cutOutCovers", () => {
         expect((await listImages(id))[0].cutout?.method).toBe("hand");
     });
 
-    it("못 오린 사진, 사진 없는 물건, 지운 물건은 건너뛴다", async () => {
+    it("못 오린 사진, 사진 없는 물건, 지운 물건은 건너뛴다. 못 오린 사진은 알린다", async () => {
         const failing = await createProduct(input("x"), [photo("fail")]);
         const noPhoto = await createProduct(input("y"));
         const gone = await createProduct(input("z"), [photo("z")]);
         await deleteProduct(gone);
+        const failed: string[] = [];
 
-        expect(await cutOutCovers([failing, noPhoto, gone], { cut: fakeCut })).toBe(0);
-        expect((await listImages(failing))[0].cutout ?? null).toBeNull();
+        expect(await cutOutCovers([failing, noPhoto, gone], { cut: fakeCut, onFail: (id) => failed.push(id) })).toBe(0);
+        const [cover] = await listImages(failing);
+        expect(cover.cutout ?? null).toBeNull();
+        expect(failed).toEqual([cover.id]);
     });
 
     it("멈추라고 하면 남은 것은 오리지 않는다", async () => {
