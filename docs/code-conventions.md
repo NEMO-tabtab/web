@@ -27,6 +27,7 @@ src/lib/                 화면과 무관한 도구: cn.ts, format.ts, image.ts
 
 **K2. 화면은 서버를 직접 부르지 않는다**
 - 규칙: `fetch`·`axios` 호출은 `src/lib/` 아래 한 곳(서버 통신 모듈)에만 두고, 서버 주소는 `NEXT_PUBLIC_API_URL`에서만 읽는다.
+- 규칙(AI): 외부 AI는 화면에서도 `src/lib/`에서도 직접 부르지 않는다. 앱은 `src/lib/ai/`로 우리 서버 함수(`src/app/api/ai/`)를 부르고, 키를 쥔 서버 함수만 AI를 부른다([decisions/0011](decisions/0011-ai-through-server.md)).
 - 이유: P2, P4. 주소·인증·요청 횟수를 한 곳에서 다뤄야 지킬 수 있다.
 - 강도: 필수(새 코드) / 확인: 리뷰(지금), 자동(린트 — 후속 이슈)
 - 전제: 서버 통신 모듈은 아직 `main`에 없다. 처음 만드는 PR이 위치를 정하고 이 규칙의 경로를 고친다.
