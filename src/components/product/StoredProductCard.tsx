@@ -2,7 +2,7 @@
 
 import { Icon, ProductCard, type ProductCardProps } from "@/components/common";
 import type { Product } from "@/lib/db";
-import { useCoverUrl } from "@/lib/db/hooks";
+import { useCoverPicture } from "@/lib/cutout/useCoverPicture";
 import { productValue } from "@/lib/db/products";
 import { UNNAMED } from "@/lib/quickAdd";
 import { originShort } from "@/lib/shops/origin";
@@ -18,10 +18,10 @@ export const productEditHref = (id: string) => `/product/edit?id=${encodeURIComp
 
 /**
  * 기기에 저장된 제품 한 건을 ProductCard 로 그린다.
- * 대표 사진은 IndexedDB 의 Blob 이라 카드마다 직접 읽어 URL 로 바꾼다.
+ * 대표 사진은 IndexedDB 의 Blob 이라 카드마다 직접 읽어 URL 로 바꾼다. 누끼가 있으면 스티커로 보여 준다(#269).
  */
 export function StoredProductCard({ product, showMemo = false, meta, ...props }: StoredProductCardProps) {
-    const coverUrl = useCoverUrl(product.id);
+    const picture = useCoverPicture(product.id);
     // 뽑은 곳은 카드 안의 글로만 보여 준다. 카드 전체가 링크라 지도로 가는 링크를 겹쳐 넣지 않는다
     const origin = product.origin ? (
         // 두 칸 그리드에서는 한 줄이면 기기 번호가 잘린다 — 두 줄까지 보여 준다
@@ -39,7 +39,8 @@ export function StoredProductCard({ product, showMemo = false, meta, ...props }:
             description={showMemo ? product.memo || undefined : undefined}
             // 사진이 없으면 넘기지 않는다 — ProductCard 가 손그림 상자 아이콘(fallbackIcon)을 세운다.
             // 여러 장이 한꺼번에 나오는 자리라 캐릭터를 세우지 않는다(docs/design-system.md U8)
-            imageSrc={coverUrl}
+            imageSrc={picture?.url}
+            imageFit={picture?.sticker ? "contain" : "cover"}
             meta={
                 meta || origin ? (
                     <>

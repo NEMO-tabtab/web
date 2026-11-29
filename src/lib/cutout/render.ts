@@ -126,8 +126,15 @@ export async function pngToMask(png: Blob, width: number, height: number): Promi
     return { width, height, data };
 }
 
-/** 저장된 사진과 마스크로 스티커를 그린다. 물건이 없으면 null */
-export async function stickerFromStored(photo: Blob, maskPng: Blob): Promise<HTMLCanvasElement | null> {
-    const source = await loadToCanvas(photo);
+/**
+ * 저장된 사진과 마스크로 스티커를 그린다. 물건이 없으면 null.
+ * `maxEdge` 로 사진을 줄여 그린다 — 목록의 썸네일은 작게 그려야 빠르다(#269).
+ */
+export async function stickerFromStored(
+    photo: Blob,
+    maskPng: Blob,
+    maxEdge = WORK_EDGE,
+): Promise<HTMLCanvasElement | null> {
+    const source = await loadToCanvas(photo, maxEdge);
     return stickerCanvas(source, await pngToMask(maskPng, source.width, source.height));
 }
