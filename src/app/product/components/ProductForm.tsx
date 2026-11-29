@@ -34,6 +34,7 @@ import type { Product, ProductCatalog, ProductImage, ProductOrigin, ProductStatu
 import { useObjectUrl, useProducts } from "@/lib/db/hooks";
 import {
     MAX_IMAGES,
+    addMemoLine,
     createProduct,
     deleteProduct,
     newId,
@@ -543,7 +544,11 @@ export default function ProductForm(props: ProductFormProps) {
                             카테고리
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {CATEGORIES.map((cat) => (
+                            {/* 정해진 다섯 가지 밖의 카테고리(AI 가 채운 "인형" 등)도 고른 것으로 보이게 한다 */}
+                            {(CATEGORIES.includes(formData.category) || !formData.category.trim()
+                                ? CATEGORIES
+                                : [...CATEGORIES, formData.category]
+                            ).map((cat) => (
                                 <Chip
                                     key={cat}
                                     selected={formData.category === cat}
@@ -727,12 +732,17 @@ export default function ProductForm(props: ProductFormProps) {
                     productId={props.product.id}
                     imageId={cutoutImageId}
                     onEdit={() => setCutoutMode("edit")}
-                    // 기록에 바로 쓰지 않고 이름 칸에 넣는다 — 이 화면은 "수정 완료"를 눌러야 저장한다
-                    onUseName={(name) => {
-                        updateFormData("name", name);
+                    // 기록에 바로 쓰지 않고 이 화면의 칸에 넣는다 — "수정 완료"를 눌러야 저장한다
+                    onFill={(fill) => {
+                        setFormData((prev) => ({
+                            ...prev,
+                            name: fill.name,
+                            category: fill.category ?? prev.category,
+                            memo: fill.memoLine ? addMemoLine(prev.memo, fill.memoLine) : prev.memo,
+                        }));
                         return true;
                     }}
-                    usedNameNote="이름 칸에 넣었어요. 수정 완료를 눌러야 바뀌어요."
+                    filledNote="이름·카테고리·메모 칸에 넣었어요. 수정 완료를 눌러야 바뀌어요."
                 />
             )}
             {props.mode === "edit" && cutoutImageId && cutoutMode === "edit" && (

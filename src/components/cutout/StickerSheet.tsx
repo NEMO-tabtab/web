@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { Button, InfoRow, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
 import { recognizeGoods } from "@/lib/ai/client";
-import { GOODS_IMAGE_EDGE, suggestedGoodsName, type GoodsRecognition } from "@/lib/ai/goodsRecognition";
+import {
+    GOODS_IMAGE_EDGE,
+    goodsRegistration,
+    type GoodsRecognition,
+    type GoodsRegistration,
+} from "@/lib/ai/goodsRecognition";
 import { cn } from "@/lib/cn";
 import { cutoutForAi, stickerFromStored, toPngBlob } from "@/lib/cutout/render";
 import { useObjectUrl, useProduct, useProductImages } from "@/lib/db/hooks";
@@ -20,15 +25,15 @@ export interface StickerSheetProps {
     /** 누끼 고치기(또는 아직 안 오렸으면 손으로 오리기)로 넘어간다 */
     onEdit: () => void;
     /**
-     * AI 가 알아본 이름을 물건 이름으로 쓴다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
-     * 기록에 바로 쓸지, 수정 화면의 이름 칸에 넣을지는 부르는 쪽이 정한다. 넣지 못했으면 false 를 돌려준다.
+     * AI 가 알아본 것을 등록 칸(이름·카테고리·메모)에 채운다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
+     * 기록에 바로 쓸지, 수정 화면의 칸에 넣을지는 부르는 쪽이 정한다. 넣지 못했으면 false 를 돌려준다.
      */
-    onUseName?: (name: string) => boolean | Promise<boolean>;
-    /** 이름을 넣은 뒤 보여 줄 말. 수정 화면처럼 저장을 눌러야 바뀌는 곳에서 바꿔 적는다 */
-    usedNameNote?: string;
+    onFill?: (fill: GoodsRegistration) => boolean | Promise<boolean>;
+    /** 채운 뒤 보여 줄 말. 수정 화면처럼 저장을 눌러야 바뀌는 곳에서 바꿔 적는다 */
+    filledNote?: string;
 }
 
-/** AI 에게 물어보기(#277). found 의 used 는 알아본 이름을 물건 이름에 넣었는가 */
+/** AI 에게 물어보기(#277). found 의 used 는 알아본 것을 등록 칸에 채웠는가 */
 type Asking =
     | { kind: "idle" }
     | { kind: "loading" }
@@ -44,7 +49,7 @@ const UNSURE = "모르겠어요";
  * 브라우저는 누른 그 순간에만 공유 창을 열어 주므로 창을 열 때 그림을 미리 만들어 둔다.
  *
  * "AI에게 물어보기"(#277)는 누를 때만 오린 물건 그림을 밖으로 보낸다. 배경은 지우고 작게 줄인 그림이고,
- * 원본 사진은 보내지 않는다. 답은 제안이다 — 이름에 넣는 것은 사용자가 누른다(결정 기록 0011).
+ * 원본 사진은 보내지 않는다. 답은 제안이다 — 등록 칸에 채우는 것은 사용자가 누른다(결정 기록 0011).
  */
 export function StickerSheet({
     open,
@@ -52,8 +57,8 @@ export function StickerSheet({
     productId,
     imageId,
     onEdit,
-    onUseName,
-    usedNameNote = "이름을 바꿨어요.",
+    onFill,
+    filledNote = "이름·카테고리·메모에 채웠어요.",
 }: StickerSheetProps) {
     const product = useProduct(open ? productId : null);
     const images = useProductImages(open ? productId : null);
@@ -113,11 +118,11 @@ export function StickerSheet({
         }
     };
 
-    const suggestedName = asking.kind === "found" ? suggestedGoodsName(asking.found) : "";
+    const fill = asking.kind === "found" ? goodsRegistration(asking.found) : null;
 
-    const applyName = async () => {
-        if (asking.kind !== "found" || !onUseName || !suggestedName) return;
-        if (await onUseName(suggestedName)) setAsking({ ...asking, used: true });
+    const applyFill = async () => {
+        if (asking.kind !== "found" || !onFill || !fill?.name) return;
+        if (await onFill(fill)) setAsking({ ...asking, used: true });
     };
 
     const canShare = file ? canShareFile(file) : false;
@@ -156,7 +161,7 @@ export function StickerSheet({
                         className={cn(
                             "checker flex items-center justify-center rounded-nemo p-4",
                             // AI 에게 물어보기가 아래에 있으면 스티커를 낮춰 그 버튼이 첫 화면에 보이게 한다
-                            onUseName ? "min-h-36" : "min-h-48",
+                            onFill ? "min-h-36" : "min-h-48",
                         )}
                     >
                         {previewUrl ? (
@@ -164,7 +169,7 @@ export function StickerSheet({
                             <img
                                 src={previewUrl}
                                 alt={`${name} 스티커`}
-                                className={cn("w-auto", onUseName ? "max-h-[26vh]" : "max-h-[45vh]")}
+                                className={cn("w-auto", onFill ? "max-h-[26vh]" : "max-h-[45vh]")}
                             />
                         ) : (
                             <Text size="sm" tone="muted" role="status">
@@ -195,7 +200,7 @@ export function StickerSheet({
                         {notice}
                     </Text>
                 )}
-                {mask && onUseName && (
+                {mask && onFill && (
                     <div className="space-y-2 rounded-nemo border border-line px-3 py-3">
                         {asking.kind === "found" ? (
                             <>
@@ -203,15 +208,17 @@ export function StickerSheet({
                                 <InfoRow label="캐릭터" value={asking.found.character ?? UNSURE} />
                                 <InfoRow label="종류" value={asking.found.kind ?? UNSURE} />
                                 <Text size="xs" tone="muted">
-                                    AI의 답이라 틀릴 수 있어요. 맞으면 이름으로 쓰세요.
+                                    AI의 답이라 틀릴 수 있어요. 맞으면 등록 칸에 채우세요. 이름은 「{fill?.name}」
+                                    {fill?.category && `, 카테고리는 「${fill.category}」`}
+                                    {fill?.memoLine && ", 작품·캐릭터는 메모에 적어요"}.
                                 </Text>
                                 {asking.used ? (
                                     <Text size="xs" role="status">
-                                        {usedNameNote}
+                                        {filledNote}
                                     </Text>
                                 ) : (
-                                    <Button variant="secondary" size="sm" onClick={() => void applyName()}>
-                                        이름으로 쓰기: {suggestedName}
+                                    <Button variant="secondary" size="sm" onClick={() => void applyFill()}>
+                                        등록 칸에 채우기
                                     </Button>
                                 )}
                             </>

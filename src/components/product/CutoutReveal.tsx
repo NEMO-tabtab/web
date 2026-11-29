@@ -10,7 +10,7 @@ import { FIRST_DOWNLOAD_BYTES, isCutterReady, prepareCutter } from "@/lib/cutout
 import { rememberFailed } from "@/lib/cutout/pending";
 import { stickerFromStored, toPngBlob } from "@/lib/cutout/render";
 import { useObjectUrl, useProductImages } from "@/lib/db/hooks";
-import { renameProduct } from "@/lib/db/products";
+import { fillProduct } from "@/lib/db/products";
 
 /** 카드에 띄우는 스티커 수. 나머지도 오려 저장하지만 "+n" 으로만 센다 */
 const MAX_SHOWN = 6;
@@ -179,7 +179,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                     productId={selected.item.productId}
                     imageId={selected.item.imageId}
                     onEdit={() => setSelected({ item: selected.item, mode: "edit" })}
-                    onUseName={(name) => renameProduct(selected.item.productId, name)}
+                    onFill={(fill) => fillProduct(selected.item.productId, fill)}
                 />
             )}
             {selected?.mode === "edit" && (

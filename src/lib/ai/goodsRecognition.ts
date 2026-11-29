@@ -69,3 +69,28 @@ export function suggestedGoodsName(found: GoodsRecognition): string {
     }
     return tidyContributionText(parts.join(" "));
 }
+
+/**
+ * AI 가 알아본 것을 등록 칸에 맞춘 것(#277). 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸과 짝이 맞게
+ * 골랐다 — 이름(productNm), 카테고리(categoryIdx 가 가리키는 categoryNm), 메모(content).
+ * 작품·캐릭터를 따로 담는 칸은 앱에도 명세에도 없어서 메모 한 줄로 둔다.
+ */
+export interface GoodsRegistration {
+    /** 이름 — "치이카와 하치와레 인형" */
+    name: string;
+    /** 카테고리 — 굿즈의 종류("인형"). 종류를 모르면 없다 */
+    category?: string;
+    /** 메모에 더할 한 줄 — "작품: 치이카와 / 캐릭터: 하치와레" */
+    memoLine?: string;
+}
+
+export function goodsRegistration(found: GoodsRecognition): GoodsRegistration {
+    const memoLine = [found.title && `작품: ${found.title}`, found.character && `캐릭터: ${found.character}`]
+        .filter(Boolean)
+        .join(" / ");
+    return {
+        name: suggestedGoodsName(found),
+        ...(found.kind && { category: found.kind }),
+        ...(memoLine && { memoLine }),
+    };
+}

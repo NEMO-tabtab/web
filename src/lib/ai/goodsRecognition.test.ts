@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanGoodsRecognition, isJpegBase64, suggestedGoodsName } from "./goodsRecognition";
+import { cleanGoodsRecognition, goodsRegistration, isJpegBase64, suggestedGoodsName } from "./goodsRecognition";
 
 describe("isJpegBase64", () => {
     it("JPEG 의 첫 바이트로 시작하는 base64 만 받는다", () => {
@@ -52,5 +52,27 @@ describe("suggestedGoodsName", () => {
     it("물건 이름 칸의 길이(50자)를 넘지 않는다", () => {
         const name = suggestedGoodsName({ title: "가".repeat(30), character: "나".repeat(30), kind: "피규어" });
         expect(name.length).toBeLessThanOrEqual(50);
+    });
+});
+
+describe("goodsRegistration", () => {
+    it("등록 칸에 맞춘다 — 이름, 카테고리(종류), 메모 한 줄(작품·캐릭터)", () => {
+        expect(goodsRegistration({ title: "치이카와", character: "하치와레", kind: "인형" })).toEqual({
+            name: "치이카와 하치와레 인형",
+            category: "인형",
+            memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+        });
+    });
+
+    it("모르는 것은 채우지 않는다", () => {
+        expect(goodsRegistration({ character: "하치와레" })).toEqual({
+            name: "하치와레",
+            memoLine: "캐릭터: 하치와레",
+        });
+        expect(goodsRegistration({ title: "산리오", kind: "키링" })).toEqual({
+            name: "산리오 키링",
+            category: "키링",
+            memoLine: "작품: 산리오",
+        });
     });
 });

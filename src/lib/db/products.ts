@@ -150,17 +150,39 @@ export async function updateProduct(id: string, input: ProductInput, changes: Im
     });
 }
 
+/** 메모 끝에 한 줄을 더한다. 이미 들어 있는 줄이면 그대로 둔다 — 같은 것을 두 번 눌러도 메모가 늘지 않게 */
+export function addMemoLine(memo: string, line: string): string {
+    const added = line.trim();
+    if (!added || memo.includes(added)) return memo;
+    return memo.trim() ? `${memo.trimEnd()}\n${added}` : added;
+}
+
+/** 다른 칸을 모르는 곳에서 몇 칸만 채울 때 넘기는 값(#277) */
+export interface ProductFill {
+    name: string;
+    /** 넘기면 카테고리를 바꾼다 */
+    category?: string;
+    /** 넘기면 메모 끝에 한 줄을 더한다(addMemoLine) */
+    memoLine?: string;
+}
+
 /**
- * 이름만 바꾼다(#277) — 스티커 창에서 AI 가 알아본 이름을 넣을 때처럼, 다른 칸을 모르는 곳에서 쓴다.
- * 이름이 비었거나 없는·삭제된 물건이면 false 를 돌려주고 아무것도 바꾸지 않는다.
+ * 이름·카테고리·메모만 채운다(#277) — 스티커 창에서 AI 가 알아본 것을 넣을 때처럼, 다른 칸을 모르는 곳에서 쓴다.
+ * 넘기지 않은 칸과 나머지 칸은 그대로 둔다. 이름이 비었거나 없는·삭제된 물건이면 false 를 돌려주고 아무것도 바꾸지 않는다.
  */
-export async function renameProduct(id: string, name: string): Promise<boolean> {
-    const trimmed = name.trim();
-    if (!trimmed) return false;
+export async function fillProduct(id: string, fill: ProductFill): Promise<boolean> {
+    const name = fill.name.trim();
+    if (!name) return false;
+    const category = fill.category?.trim();
     return db.transaction("rw", db.products, async () => {
         const current = await db.products.get(id);
         if (!current || !isAlive(current)) return false;
-        await db.products.update(id, { name: trimmed, updatedAt: Date.now() });
+        await db.products.update(id, {
+            name,
+            ...(category && { category }),
+            ...(fill.memoLine && { memo: addMemoLine(current.memo, fill.memoLine) }),
+            updatedAt: Date.now(),
+        });
         return true;
     });
 }
