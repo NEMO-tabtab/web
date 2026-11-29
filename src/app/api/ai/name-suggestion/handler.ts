@@ -13,20 +13,13 @@ import {
 } from "@/lib/ai/nameSuggestion";
 import { tidyContributionText } from "@/lib/api/barcode";
 
-import { GeminiError, generateJson, type GeminiFailure } from "../_lib/gemini";
-import { fail, isSameOrigin, ok } from "../_lib/respond";
+import { generateJson } from "../_lib/gemini";
+import { fail, failFromGemini, isSameOrigin, noAnswer, ok, readJson } from "../_lib/respond";
 
 import { MODEL, RESPONSE_SCHEMA, SYSTEM, buildUserText } from "./prompt";
 
 /** 이름과 브랜드가 50자씩이라 정상 요청은 이보다 훨씬 짧다 */
 const MAX_BODY_CHARS = 1_000;
-
-const GEMINI_FAILURES: Record<GeminiFailure, [status: number, error: string, message: string]> = {
-    quota: [429, "AI_QUOTA", "오늘 쓸 수 있는 제안을 다 썼어요."],
-    timeout: [504, "AI_TIMEOUT", "제안을 받는 데 너무 오래 걸렸어요."],
-    blocked: [502, "AI_NO_ANSWER", "제안을 받지 못했어요."],
-    upstream: [502, "AI_FAILED", "제안을 받지 못했어요."],
-};
 
 export interface NameSuggestionDeps {
     /** 서버 환경변수 `GEMINI_API_KEY`. 없으면(미리보기·로컬) 503 으로 답한다 */
@@ -37,16 +30,10 @@ export interface NameSuggestionDeps {
 export async function handleNameSuggestion(request: Request, { apiKey, fetchImpl }: NameSuggestionDeps) {
     if (!isSameOrigin(request)) return fail(403, "FORBIDDEN", "앱 안에서만 쓸 수 있어요.");
 
-    let json: unknown;
-    try {
-        const text = await request.text();
-        if (text.length > MAX_BODY_CHARS) return fail(400, "BAD_REQUEST", "입력이 너무 길어요.");
-        json = JSON.parse(text);
-    } catch {
-        return fail(400, "BAD_REQUEST", "입력을 읽지 못했어요.");
-    }
+    const body = await readJson(request, MAX_BODY_CHARS);
+    if ("response" in body) return body.response;
 
-    const parsed = nameSuggestionRequestSchema.safeParse(json);
+    const parsed = nameSuggestionRequestSchema.safeParse(body.json);
     if (!parsed.success) return fail(400, "BAD_REQUEST", "입력을 읽지 못했어요.");
 
     // 앱이 보내는 값과 같은 규칙으로 다듬는다 — 제어 문자와 겹친 공백이 모델로 가지 않게
@@ -68,15 +55,12 @@ export async function handleNameSuggestion(request: Request, { apiKey, fetchImpl
             fetchImpl,
         });
     } catch (error) {
-        const kind: GeminiFailure = error instanceof GeminiError ? error.kind : "upstream";
-        // 무엇이 깨졌는지만 남긴다. 입력과 답은 남기지 않는다
-        console.error("[ai/name-suggestion]", kind, error instanceof GeminiError ? (error.status ?? "") : "");
-        return fail(...GEMINI_FAILURES[kind]);
+        return failFromGemini(error, "name-suggestion");
     }
 
     const shaped = nameSuggestionSchema.safeParse(answer);
     const suggestion = shaped.success ? cleanNameSuggestion(shaped.data) : null;
-    if (!suggestion) return fail(...GEMINI_FAILURES.blocked);
+    if (!suggestion) return noAnswer();
 
     // 브랜드를 보내지 않았는데 모델이 지어낸 브랜드는 버린다
     return ok(brandName ? suggestion : { name: suggestion.name });

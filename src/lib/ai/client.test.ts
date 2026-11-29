@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { suggestName } from "./client";
+import { recognizeGoods, suggestName } from "./client";
 
 const respondWith = (status: number, body: unknown) =>
     vi.stubGlobal(
@@ -57,5 +57,44 @@ describe("이름 제안 받기", () => {
         respondWith(200, { success: true, data: { name: "ハチワレ" } });
 
         expect(await suggestName({ name: "ハチワレ" })).toBeNull();
+    });
+});
+
+describe("물건 알아보기", () => {
+    // FF D8 FF E0 로 시작하는 가짜 JPEG
+    const jpeg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], { type: "image/jpeg" });
+
+    it("그림을 base64 로 실어 같은 주소의 서버 함수를 부른다", async () => {
+        respondWith(200, { success: true, data: { title: "치이카와", character: "하치와레", kind: "인형" } });
+
+        const answer = await recognizeGoods(jpeg());
+
+        expect(answer).toEqual({ kind: "found", found: { title: "치이카와", character: "하치와레", kind: "인형" } });
+        const [url, init] = vi.mocked(fetch).mock.calls[0];
+        expect(url).toBe("https://nemo.test/api/ai/goods-recognition");
+        expect(JSON.parse(String(init?.body))).toEqual({ image: "/9j/4AECAw==" });
+    });
+
+    it("AI 가 모르면 unknown, 서버가 실패하면 failed", async () => {
+        respondWith(200, { success: true, data: {} });
+        expect(await recognizeGoods(jpeg())).toEqual({ kind: "unknown" });
+
+        respondWith(429, { success: false, code: 429, error: "AI_QUOTA" });
+        expect(await recognizeGoods(jpeg())).toEqual({ kind: "failed" });
+    });
+
+    it("서버가 일본어를 그대로 돌려줘도 받지 않는다", async () => {
+        respondWith(200, { success: true, data: { title: "ちいかわ", kind: "인형" } });
+
+        expect(await recognizeGoods(jpeg())).toEqual({ kind: "unknown" });
+    });
+
+    it("너무 큰 그림은 보내지 않는다", async () => {
+        respondWith(200, { success: true, data: {} });
+
+        const answer = await recognizeGoods(new Blob([new Uint8Array(400_000)]));
+
+        expect(answer).toEqual({ kind: "failed" });
+        expect(fetch).not.toHaveBeenCalled();
     });
 });

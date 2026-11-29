@@ -138,3 +138,42 @@ export async function stickerFromStored(
     const source = await loadToCanvas(photo, maxEdge);
     return stickerCanvas(source, await pngToMask(maskPng, source.width, source.height));
 }
+
+/**
+ * AI 에게 보여 줄 그림(#277) — 물건만 남기고 배경을 흰색으로 지운 JPEG. 물건이 없으면 null.
+ * 물건 크기에 맞게 자르고 긴 변을 `maxEdge` 로 줄인다. 스티커의 흰 테두리·먹선은 넣지 않는다.
+ * 마스크는 반으로 딱 잘라 쓴다 — 흐린 가장자리를 그대로 쓰면 배경이 옅게 비쳐 나간다.
+ * JPEG 로 다시 그리므로 사진의 위치 정보(EXIF)는 들어가지 않는다.
+ */
+export async function cutoutForAi(photo: Blob, maskPng: Blob, maxEdge: number): Promise<Blob | null> {
+    const source = await loadToCanvas(photo);
+    const soft = await pngToMask(maskPng, source.width, source.height);
+    const mask: Mask = { ...soft, data: soft.data.map((value) => (value >= 0.5 ? 1 : 0)) };
+    const box = maskBox(mask);
+    if (!box) return null;
+
+    const scale = Math.min(1, maxEdge / Math.max(box.width, box.height));
+    const canvas = canvasOf(Math.max(1, Math.round(box.width * scale)), Math.max(1, Math.round(box.height * scale)));
+    const context = context2d(canvas);
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(
+        cutoutCanvas(source, mask),
+        box.x,
+        box.y,
+        box.width,
+        box.height,
+        0,
+        0,
+        canvas.width,
+        canvas.height,
+    );
+
+    return new Promise((resolve, reject) =>
+        canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("그림을 만들지 못했어요"))),
+            "image/jpeg",
+            0.85,
+        ),
+    );
+}

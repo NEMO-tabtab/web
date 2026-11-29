@@ -727,6 +727,12 @@ export default function ProductForm(props: ProductFormProps) {
                     productId={props.product.id}
                     imageId={cutoutImageId}
                     onEdit={() => setCutoutMode("edit")}
+                    // 기록에 바로 쓰지 않고 이름 칸에 넣는다 — 이 화면은 "수정 완료"를 눌러야 저장한다
+                    onUseName={(name) => {
+                        updateFormData("name", name);
+                        return true;
+                    }}
+                    usedNameNote="이름 칸에 넣었어요. 수정 완료를 눌러야 바뀌어요."
                 />
             )}
             {props.mode === "edit" && cutoutImageId && cutoutMode === "edit" && (

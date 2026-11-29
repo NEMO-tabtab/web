@@ -5,6 +5,8 @@
  * 앱의 `apiFetch` 가 그대로 읽고, 나중에 백엔드로 옮겨도 앱은 주소만 바꾸면 된다.
  */
 
+import { GeminiError, type GeminiFailure } from "./gemini";
+
 /** 서비스 워커·브라우저·CDN 어디에도 남기지 않는다 */
 const HEADERS = { "Cache-Control": "no-store" };
 
@@ -32,4 +34,40 @@ export function isSameOrigin(request: Request): boolean {
     } catch {
         return false;
     }
+}
+
+/** 요청 본문을 JSON 으로 읽는다. `maxChars` 를 넘거나 JSON 이 아니면 400 응답을 돌려준다 */
+export async function readJson(
+    request: Request,
+    maxChars: number,
+): Promise<{ json: unknown } | { response: Response }> {
+    try {
+        const text = await request.text();
+        if (text.length > maxChars) return { response: fail(400, "BAD_REQUEST", "입력이 너무 길어요.") };
+        return { json: JSON.parse(text) };
+    } catch {
+        return { response: fail(400, "BAD_REQUEST", "입력을 읽지 못했어요.") };
+    }
+}
+
+const GEMINI_FAILURES: Record<GeminiFailure, [status: number, error: string, message: string]> = {
+    quota: [429, "AI_QUOTA", "오늘 쓸 수 있는 횟수를 다 썼어요."],
+    timeout: [504, "AI_TIMEOUT", "답을 받는 데 너무 오래 걸렸어요."],
+    blocked: [502, "AI_NO_ANSWER", "답을 받지 못했어요."],
+    upstream: [502, "AI_FAILED", "답을 받지 못했어요."],
+};
+
+/** Gemini 가 쓸 만한 답을 주지 않았을 때 */
+export function noAnswer(): Response {
+    return fail(...GEMINI_FAILURES.blocked);
+}
+
+/**
+ * Gemini 호출이 던진 오류를 응답으로 바꾼다. 로그에는 무엇이 깨졌는지만 남긴다 —
+ * 사용자가 보낸 글자·그림과 Gemini 의 답은 남기지 않는다(R4).
+ */
+export function failFromGemini(error: unknown, tag: string): Response {
+    const kind: GeminiFailure = error instanceof GeminiError ? error.kind : "upstream";
+    console.error(`[ai/${tag}]`, kind, error instanceof GeminiError ? (error.status ?? "") : "");
+    return fail(...GEMINI_FAILURES[kind]);
 }
