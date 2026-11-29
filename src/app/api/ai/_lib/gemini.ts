@@ -2,7 +2,7 @@
  * Gemini API 를 부르는 단 한 곳(#275). 서버에서만 돈다 — 키가 브라우저로 나가면 안 된다.
  *
  * 명세: https://aistudio.google.com/api-reference/generate-content/generate-content
- * 글자를 주고 JSON 하나를 받는 일만 한다. 무엇을 묻는지(프롬프트·응답 형식)는 기능 폴더의 `prompt.ts` 가 정한다.
+ * 글자(와 그림 한 장)를 주고 JSON 하나를 받는 일만 한다. 무엇을 묻는지(프롬프트·응답 형식)는 기능 폴더의 `prompt.ts` 가 정한다.
  */
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -32,6 +32,8 @@ export interface GenerateJsonOptions {
     system: string;
     /** 사용자가 적은 글자. 규칙과 섞이지 않게 따로 보낸다 */
     user: string;
+    /** 함께 보여 줄 그림 한 장. `data` 는 base64 */
+    image?: { mimeType: string; data: string };
     /** 답의 형식(JSON Schema) */
     schema: Record<string, unknown>;
     fetchImpl?: typeof fetch;
@@ -49,6 +51,7 @@ export async function generateJson({
     model,
     system,
     user,
+    image,
     schema,
     fetchImpl = fetch,
     timeoutMs = 12_000,
@@ -64,7 +67,7 @@ export async function generateJson({
             headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({
                 systemInstruction: { parts: [{ text: system }] },
-                contents: [{ role: "user", parts: [{ text: user }] }],
+                contents: [{ role: "user", parts: [...(image ? [{ inlineData: image }] : []), { text: user }] }],
                 generationConfig: {
                     responseMimeType: "application/json",
                     responseJsonSchema: schema,

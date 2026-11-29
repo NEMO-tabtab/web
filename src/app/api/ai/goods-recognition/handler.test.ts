@@ -1,0 +1,158 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { GOODS_IMAGE_MAX_CHARS } from "@/lib/ai/goodsRecognition";
+
+import { handleGoodsRecognition } from "./handler";
+
+const KEY = "test-key";
+/** JPEG 의 첫 바이트(FF D8 FF E0 …)로 시작하는 작은 base64 */
+const JPEG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD";
+
+const post = (body: unknown, headers: Record<string, string> = { origin: "https://nemo.test" }) =>
+    new Request("https://nemo.test/api/ai/goods-recognition", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+
+const gemini = (answer: unknown, status = 200) =>
+    vi.fn<typeof fetch>(
+        async () =>
+            new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }), {
+                status,
+            }),
+    );
+
+const FOUND = { title: "치이카와", character: "하치와레", kind: "인형" };
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("문지기", () => {
+    it("Origin 이 없거나 다른 사이트면 Gemini 를 부르지 않고 403", async () => {
+        const fetchImpl = gemini(FOUND);
+
+        const none = await handleGoodsRecognition(post({ image: JPEG }, {}), { apiKey: KEY, fetchImpl });
+        const other = await handleGoodsRecognition(post({ image: JPEG }, { origin: "https://evil.test" }), {
+            apiKey: KEY,
+            fetchImpl,
+        });
+
+        expect([none.status, other.status]).toEqual([403, 403]);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it("JPEG 가 아니거나 너무 큰 그림은 400", async () => {
+        const fetchImpl = gemini(FOUND);
+        const deps = { apiKey: KEY, fetchImpl };
+        const png = "iVBORw0KGgoAAAANSUhEUgAA";
+
+        expect((await handleGoodsRecognition(post({ image: png }), deps)).status).toBe(400);
+        expect((await handleGoodsRecognition(post({ image: "/9j/ <script>" }), deps)).status).toBe(400);
+        expect((await handleGoodsRecognition(post({ image: "" }), deps)).status).toBe(400);
+        expect((await handleGoodsRecognition(post({}), deps)).status).toBe(400);
+        expect(
+            (await handleGoodsRecognition(post({ image: "/9j/" + "A".repeat(GOODS_IMAGE_MAX_CHARS) }), deps)).status,
+        ).toBe(400);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it("키가 없으면(미리보기·로컬) 503", async () => {
+        const fetchImpl = gemini(FOUND);
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: undefined, fetchImpl });
+
+        expect(res.status).toBe(503);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+});
+
+describe("알아보기", () => {
+    it("작품·캐릭터·종류를 백엔드와 같은 봉투로 답한다", async () => {
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini(FOUND) });
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        expect(await res.json()).toEqual({ success: true, message: "OK", code: 200, data: FOUND });
+    });
+
+    it("그림은 받은 그대로 한 장만, 키는 헤더로만 보낸다", async () => {
+        const fetchImpl = gemini(FOUND);
+
+        await handleGoodsRecognition(post({ image: JPEG, name: "언니가 준 것" }), { apiKey: KEY, fetchImpl });
+
+        const [url, init] = fetchImpl.mock.calls[0];
+        expect(String(url)).not.toContain(KEY);
+        expect((init?.headers as Record<string, string>)["x-goog-api-key"]).toBe(KEY);
+        const sent = JSON.parse(String(init?.body));
+        expect(sent.contents[0].parts).toEqual([
+            { inlineData: { mimeType: "image/jpeg", data: JPEG } },
+            { text: "What is this item?" },
+        ]);
+        // 요청에 딸려 온 다른 값은 모델로 가지 않는다
+        expect(String(init?.body)).not.toContain("언니가 준 것");
+    });
+
+    it("모르는 칸은 빼고 답한다", async () => {
+        const fetchImpl = gemini({ title: "치이카와", character: "", kind: "키링" });
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect((await res.json()).data).toEqual({ title: "치이카와", kind: "키링" });
+    });
+
+    it("AI 가 모르면 실패가 아니라 빈 답이다", async () => {
+        const unknown = await handleGoodsRecognition(post({ image: JPEG }), {
+            apiKey: KEY,
+            fetchImpl: gemini({ title: "", character: "", kind: "" }),
+        });
+        const kindOnly = await handleGoodsRecognition(post({ image: JPEG }), {
+            apiKey: KEY,
+            fetchImpl: gemini({ title: "", character: "", kind: "피규어" }),
+        });
+
+        expect(unknown.status).toBe(200);
+        expect((await unknown.json()).data).toEqual({});
+        expect((await kindOnly.json()).data).toEqual({});
+    });
+
+    it("일본어로 답한 칸은 버린다", async () => {
+        const fetchImpl = gemini({ title: "ちいかわ", character: "하치와레", kind: "ぬいぐるみ" });
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect((await res.json()).data).toEqual({ character: "하치와레" });
+    });
+});
+
+describe("실패", () => {
+    const silence = () => vi.spyOn(console, "error").mockImplementation(() => {});
+
+    it("답이 약속한 모양이 아니면 502", async () => {
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini("하치와레") });
+
+        expect(res.status).toBe(502);
+    });
+
+    it("무료 한도를 다 쓰면 429", async () => {
+        silence();
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini({}, 429) });
+
+        expect(res.status).toBe(429);
+        expect((await res.json()).error).toBe("AI_QUOTA");
+    });
+
+    it("실패해도 받은 그림과 키를 응답과 로그에 남기지 않는다", async () => {
+        const logged = silence();
+        const fetchImpl = vi.fn<typeof fetch>(async () => new Response(`{"error":"bad ${KEY}"}`, { status: 400 }));
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+        const text = (await res.text()) + JSON.stringify(logged.mock.calls);
+
+        expect(res.status).toBe(502);
+        expect(text).not.toContain(KEY);
+        expect(text).not.toContain(JPEG);
+    });
+});

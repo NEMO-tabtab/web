@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-import { Button, Text } from "@/components/common";
+import { Button, InfoRow, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
-import { stickerFromStored, toPngBlob } from "@/lib/cutout/render";
+import { recognizeGoods } from "@/lib/ai/client";
+import { GOODS_IMAGE_EDGE, suggestedGoodsName, type GoodsRecognition } from "@/lib/ai/goodsRecognition";
+import { cn } from "@/lib/cn";
+import { cutoutForAi, stickerFromStored, toPngBlob } from "@/lib/cutout/render";
 import { useObjectUrl, useProduct, useProductImages } from "@/lib/db/hooks";
 import { UNNAMED } from "@/lib/quickAdd";
 import { canShareFile, shareOrDownload, stickerFileName } from "@/lib/share";
@@ -16,20 +19,49 @@ export interface StickerSheetProps {
     imageId: string;
     /** 누끼 고치기(또는 아직 안 오렸으면 손으로 오리기)로 넘어간다 */
     onEdit: () => void;
+    /**
+     * AI 가 알아본 이름을 물건 이름으로 쓴다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
+     * 기록에 바로 쓸지, 수정 화면의 이름 칸에 넣을지는 부르는 쪽이 정한다. 넣지 못했으면 false 를 돌려준다.
+     */
+    onUseName?: (name: string) => boolean | Promise<boolean>;
+    /** 이름을 넣은 뒤 보여 줄 말. 수정 화면처럼 저장을 눌러야 바뀌는 곳에서 바꿔 적는다 */
+    usedNameNote?: string;
 }
+
+/** AI 에게 물어보기(#277). found 의 used 는 알아본 이름을 물건 이름에 넣었는가 */
+type Asking =
+    | { kind: "idle" }
+    | { kind: "loading" }
+    | { kind: "found"; found: GoodsRecognition; used: boolean }
+    | { kind: "unknown" }
+    | { kind: "failed" };
+
+const UNSURE = "모르겠어요";
 
 /**
  * 누끼 스티커 창(#273). 스티커를 크게 보여 주고 공유하거나 고친다.
  * 공유하는 그림은 바탕이 투명한 PNG(흰 테두리·먹선)다 — 메신저에서 스티커처럼 쓰이게.
  * 브라우저는 누른 그 순간에만 공유 창을 열어 주므로 창을 열 때 그림을 미리 만들어 둔다.
+ *
+ * "AI에게 물어보기"(#277)는 누를 때만 오린 물건 그림을 밖으로 보낸다. 배경은 지우고 작게 줄인 그림이고,
+ * 원본 사진은 보내지 않는다. 답은 제안이다 — 이름에 넣는 것은 사용자가 누른다(결정 기록 0011).
  */
-export function StickerSheet({ open, onClose, productId, imageId, onEdit }: StickerSheetProps) {
+export function StickerSheet({
+    open,
+    onClose,
+    productId,
+    imageId,
+    onEdit,
+    onUseName,
+    usedNameNote = "이름을 바꿨어요.",
+}: StickerSheetProps) {
     const product = useProduct(open ? productId : null);
     const images = useProductImages(open ? productId : null);
     const image = images?.find((each) => each.id === imageId);
     const [file, setFile] = useState<File | null>(null);
     const [failed, setFailed] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
+    const [asking, setAsking] = useState<Asking>({ kind: "idle" });
     const previewUrl = useObjectUrl(file);
     const photoUrl = useObjectUrl(image && !image.cutout ? image.blob : null);
 
@@ -63,6 +95,31 @@ export function StickerSheet({ open, onClose, productId, imageId, onEdit }: Stic
         if (!open) setNotice(null);
     }, [open]);
 
+    // 다른 스티커를 열거나 누끼를 고치면 앞의 답은 그 그림의 답이 아니다
+    useEffect(() => {
+        setAsking({ kind: "idle" });
+    }, [open, imageId, mask]);
+
+    const ask = async () => {
+        if (!photo || !mask) return;
+        setAsking({ kind: "loading" });
+        try {
+            const picture = await cutoutForAi(photo, mask, GOODS_IMAGE_EDGE);
+            const answer = picture ? await recognizeGoods(picture) : { kind: "failed" as const };
+            setAsking(answer.kind === "found" ? { ...answer, used: false } : answer);
+        } catch {
+            // 보낼 그림을 만들지 못했다. 스티커와 기록은 그대로다
+            setAsking({ kind: "failed" });
+        }
+    };
+
+    const suggestedName = asking.kind === "found" ? suggestedGoodsName(asking.found) : "";
+
+    const applyName = async () => {
+        if (asking.kind !== "found" || !onUseName || !suggestedName) return;
+        if (await onUseName(suggestedName)) setAsking({ ...asking, used: true });
+    };
+
     const canShare = file ? canShareFile(file) : false;
 
     const share = async () => {
@@ -95,10 +152,20 @@ export function StickerSheet({ open, onClose, productId, imageId, onEdit }: Stic
         >
             <div className="space-y-3">
                 {mask ? (
-                    <div className="checker flex min-h-48 items-center justify-center rounded-nemo p-4">
+                    <div
+                        className={cn(
+                            "checker flex items-center justify-center rounded-nemo p-4",
+                            // AI 에게 물어보기가 아래에 있으면 스티커를 낮춰 그 버튼이 첫 화면에 보이게 한다
+                            onUseName ? "min-h-36" : "min-h-48",
+                        )}
+                    >
                         {previewUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element -- 기기에서 그린 Blob URL 이라 next/image 로 줄일 것이 없다
-                            <img src={previewUrl} alt={`${name} 스티커`} className="max-h-[45vh] w-auto" />
+                            <img
+                                src={previewUrl}
+                                alt={`${name} 스티커`}
+                                className={cn("w-auto", onUseName ? "max-h-[26vh]" : "max-h-[45vh]")}
+                            />
                         ) : (
                             <Text size="sm" tone="muted" role="status">
                                 {failed ? "스티커를 그리지 못했어요." : "스티커를 그리는 중이에요…"}
@@ -127,6 +194,56 @@ export function StickerSheet({ open, onClose, productId, imageId, onEdit }: Stic
                     <Text size="xs" role="status">
                         {notice}
                     </Text>
+                )}
+                {mask && onUseName && (
+                    <div className="space-y-2 rounded-nemo border border-line px-3 py-3">
+                        {asking.kind === "found" ? (
+                            <>
+                                <InfoRow label="작품" value={asking.found.title ?? UNSURE} />
+                                <InfoRow label="캐릭터" value={asking.found.character ?? UNSURE} />
+                                <InfoRow label="종류" value={asking.found.kind ?? UNSURE} />
+                                <Text size="xs" tone="muted">
+                                    AI의 답이라 틀릴 수 있어요. 맞으면 이름으로 쓰세요.
+                                </Text>
+                                {asking.used ? (
+                                    <Text size="xs" role="status">
+                                        {usedNameNote}
+                                    </Text>
+                                ) : (
+                                    <Button variant="secondary" size="sm" onClick={() => void applyName()}>
+                                        이름으로 쓰기: {suggestedName}
+                                    </Button>
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => void ask()}
+                                    isLoading={asking.kind === "loading"}
+                                    disabled={!file}
+                                >
+                                    {asking.kind === "loading" ? "물어보는 중…" : "AI에게 물어보기"}
+                                </Button>
+                                {asking.kind === "unknown" && (
+                                    <Text size="xs" role="status">
+                                        AI도 잘 모르겠대요. 이름은 직접 적어 주세요.
+                                    </Text>
+                                )}
+                                {asking.kind === "failed" && (
+                                    <Text size="xs" role="status">
+                                        지금은 물어보지 못했어요. 잠시 뒤 다시 해 보세요.
+                                    </Text>
+                                )}
+                                <Text size="xs" tone="muted">
+                                    누르면 오린 물건 그림만 Google의 AI(Gemini)로 보내 어떤 작품의 어떤 캐릭터인지
+                                    물어봐요. 배경과 다른 기록은 보내지 않아요. 보낸 그림은 Google이 서비스를 개선하는
+                                    데 쓸 수 있고, 사람이 볼 수도 있어요.
+                                </Text>
+                            </>
+                        )}
+                    </div>
                 )}
             </div>
         </Modal>

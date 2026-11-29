@@ -12,6 +12,7 @@ import {
     listProducts,
     productValue,
     removeCutout,
+    renameProduct,
     saveCutout,
     updateProduct,
     type ProductInput,
@@ -268,6 +269,30 @@ describe("오린 모양 (cutout)", () => {
         await saveCutout(image.id, mask("m"), "auto");
         expect(await removeCutout(image.id)).toBe(true);
         expect((await listImages(id))[0].cutout ?? null).toBeNull();
+    });
+});
+
+describe("renameProduct", () => {
+    it("이름만 바꾸고 다른 칸은 그대로 둔다", async () => {
+        const id = await createProduct(input({ name: "이름 없는 물건", price: 3000, memo: "언니가 줌" }));
+        const before = await getProduct(id);
+
+        expect(await renameProduct(id, "  치이카와 하치와레 인형 ")).toBe(true);
+
+        const after = await getProduct(id);
+        expect(after).toMatchObject({ name: "치이카와 하치와레 인형", price: 3000, memo: "언니가 줌" });
+        expect(after!.updatedAt).toBeGreaterThanOrEqual(before!.updatedAt);
+        expect(after!.createdAt).toBe(before!.createdAt);
+    });
+
+    it("빈 이름이나 없는·지운 물건이면 바꾸지 않는다", async () => {
+        const id = await createProduct(input({ name: "원래 이름" }));
+
+        expect(await renameProduct(id, "   ")).toBe(false);
+        expect(await renameProduct("없는-id", "새 이름")).toBe(false);
+        await deleteProduct(id);
+        expect(await renameProduct(id, "새 이름")).toBe(false);
+        expect((await db.products.get(id))?.name).toBe("원래 이름");
     });
 });
 

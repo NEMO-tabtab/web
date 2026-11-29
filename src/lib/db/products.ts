@@ -151,6 +151,21 @@ export async function updateProduct(id: string, input: ProductInput, changes: Im
 }
 
 /**
+ * 이름만 바꾼다(#277) — 스티커 창에서 AI 가 알아본 이름을 넣을 때처럼, 다른 칸을 모르는 곳에서 쓴다.
+ * 이름이 비었거나 없는·삭제된 물건이면 false 를 돌려주고 아무것도 바꾸지 않는다.
+ */
+export async function renameProduct(id: string, name: string): Promise<boolean> {
+    const trimmed = name.trim();
+    if (!trimmed) return false;
+    return db.transaction("rw", db.products, async () => {
+        const current = await db.products.get(id);
+        if (!current || !isAlive(current)) return false;
+        await db.products.update(id, { name: trimmed, updatedAt: Date.now() });
+        return true;
+    });
+}
+
+/**
  * 동기화 때 서버에 삭제를 알릴 수 있도록 제품 기록은 남기고 deletedAt 만 찍는다.
  * 사진은 용량이 커서 바로 지운다.
  */

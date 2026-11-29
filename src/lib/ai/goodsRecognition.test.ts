@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import { cleanGoodsRecognition, isJpegBase64, suggestedGoodsName } from "./goodsRecognition";
+
+describe("isJpegBase64", () => {
+    it("JPEG 의 첫 바이트로 시작하는 base64 만 받는다", () => {
+        expect(isJpegBase64("/9j/4AAQSkZJRg==")).toBe(true);
+        expect(isJpegBase64("iVBORw0KGgo=")).toBe(false); // PNG
+        expect(isJpegBase64("data:image/jpeg;base64,/9j/4AAQ")).toBe(false);
+        expect(isJpegBase64("/9j/4AAQ\n<svg>")).toBe(false);
+        expect(isJpegBase64("")).toBe(false);
+    });
+});
+
+describe("cleanGoodsRecognition", () => {
+    it("공백을 다듬고 빈 칸은 뺀다", () => {
+        expect(cleanGoodsRecognition({ title: "  치이카와 ", character: "", kind: "인형" })).toEqual({
+            title: "치이카와",
+            kind: "인형",
+        });
+    });
+
+    it("일본어·한자가 섞인 칸은 버린다", () => {
+        expect(cleanGoodsRecognition({ title: "ちいかわ", character: "하치와레" })).toEqual({ character: "하치와레" });
+    });
+
+    it("작품도 캐릭터도 모르면 모르는 것이다 — 종류만으로는 이름이 되지 않는다", () => {
+        expect(cleanGoodsRecognition({ kind: "피규어" })).toBeNull();
+        expect(cleanGoodsRecognition({})).toBeNull();
+        expect(cleanGoodsRecognition({ title: "鬼滅の刃", character: "竈門炭治郎", kind: "피규어" })).toBeNull();
+    });
+
+    it("너무 긴 답은 30자에서 자른다", () => {
+        expect(cleanGoodsRecognition({ title: "가".repeat(80) })?.title).toHaveLength(30);
+    });
+});
+
+describe("suggestedGoodsName", () => {
+    it("작품 · 캐릭터 · 종류를 한 줄로", () => {
+        expect(suggestedGoodsName({ title: "치이카와", character: "하치와레", kind: "인형" })).toBe(
+            "치이카와 하치와레 인형",
+        );
+        expect(suggestedGoodsName({ character: "하치와레", kind: "키링" })).toBe("하치와레 키링");
+        expect(suggestedGoodsName({ title: "산리오" })).toBe("산리오");
+    });
+
+    it("앞에 이미 들어 있는 말은 다시 붙이지 않는다", () => {
+        expect(suggestedGoodsName({ title: "별의 커비", character: "커비", kind: "피규어" })).toBe("별의 커비 피규어");
+        expect(suggestedGoodsName({ title: "헬로키티", character: "헬로키티", kind: "인형" })).toBe("헬로키티 인형");
+    });
+
+    it("물건 이름 칸의 길이(50자)를 넘지 않는다", () => {
+        const name = suggestedGoodsName({ title: "가".repeat(30), character: "나".repeat(30), kind: "피규어" });
+        expect(name.length).toBeLessThanOrEqual(50);
+    });
+});
