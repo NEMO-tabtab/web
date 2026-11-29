@@ -1,0 +1,176 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/common";
+import { cutOutCovers } from "@/lib/cutout/covers";
+import { FIRST_DOWNLOAD_BYTES, isCutterReady, prepareCutter } from "@/lib/cutout/engine";
+import { stickerFromStored, toPngBlob } from "@/lib/cutout/render";
+
+/** 카드에 띄우는 스티커 수. 나머지도 오려 저장하지만 "+n" 으로만 센다 */
+const MAX_SHOWN = 6;
+/** 휴대폰 저장 공간 표시와 같은 단위(MiB)로 — 결정 기록 0010 의 "약 19MB" 와 같은 값이다 */
+const FIRST_DOWNLOAD_MB = Math.round(FIRST_DOWNLOAD_BYTES / 1024 / 1024);
+
+type Phase =
+    | { kind: "checking" }
+    /** 모델을 아직 받지 않았다 — 처음 한 번은 사용자가 눌러야 받는다(결정 기록 0010) */
+    | { kind: "ask" }
+    | { kind: "preparing" }
+    | { kind: "cutting"; done: number }
+    | { kind: "done" }
+    | { kind: "failed" };
+
+interface Sticker {
+    productId: string;
+    url: string;
+    /** 나타나기까지 기다릴 시간(ms). 만들 때 한 번 정한다 — 다시 그릴 때 바뀌면 이미 나온 스티커가 다시 숨는다 */
+    delay: number;
+}
+
+export interface CutoutRevealProps {
+    /** 방금 등록한 물건들. 등록한 순서대로 */
+    productIds: string[];
+    /** 기계가 돌고 캡슐이 나올 때까지(ms) — 스티커는 그 뒤에 나타난다 */
+    after: number;
+}
+
+/**
+ * 방금 등록한 물건을 물건 모양대로 오려 스티커로 띄운다(누끼, #262).
+ * 이 기기에서 모델을 받은 적이 있으면 저절로 오리고, 없으면 "오려 보기" 버튼 하나만 보인다 — 처음에 약 19MB 를
+ * 받아야 해서 모바일 데이터로 모르는 사이에 받지 않게 한다. 오린 모양은 사진 기록에 저장해 다시 오리지 않는다.
+ * 못 오린 물건은 조용히 건너뛰고, 하나도 못 오리면 아무것도 보이지 않는다 — 카드는 지금과 같다.
+ */
+export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
+    const [phase, setPhase] = useState<Phase>({ kind: "checking" });
+    const [stickers, setStickers] = useState<Sticker[]>([]);
+    /** 오린 물건 수(이미 오려 둔 것 포함). 화면에 띄우지 않은 것은 "+n" 으로 센다 */
+    const [cutCount, setCutCount] = useState(0);
+    /** 0 이면 아직 오리지 않는다. 올리면 오리기를 (다시) 시작한다 */
+    const [attempt, setAttempt] = useState(0);
+    const mountedAt = useRef(performance.now());
+
+    useEffect(() => {
+        let alive = true;
+        void isCutterReady().then((ready) => {
+            if (!alive) return;
+            if (ready) setAttempt(1);
+            else setPhase({ kind: "ask" });
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (attempt === 0) return;
+        const controller = new AbortController();
+        const urls: string[] = [];
+        let done = 0;
+
+        void (async () => {
+            try {
+                setPhase({ kind: "preparing" });
+                await prepareCutter();
+                if (controller.signal.aborted) return;
+                setPhase({ kind: "cutting", done: 0 });
+                await cutOutCovers(productIds, {
+                    signal: controller.signal,
+                    onEach: (cutout) => {
+                        done += 1;
+                        setPhase({ kind: "cutting", done });
+                        setCutCount(done);
+                        if (done > MAX_SHOWN) return;
+                        void stickerFromStored(cutout.photo, cutout.mask)
+                            .then((canvas) => (canvas ? toPngBlob(canvas) : null))
+                            .then((blob) => {
+                                if (!blob || controller.signal.aborted) return;
+                                const url = URL.createObjectURL(blob);
+                                urls.push(url);
+                                // 캡슐이 나온 뒤에 나타나게 — 오리기가 그보다 늦게 끝나면 바로 나타난다
+                                const delay = Math.max(0, Math.round(after - (performance.now() - mountedAt.current)));
+                                setStickers((prev) => [...prev, { productId: cutout.productId, url, delay }]);
+                            })
+                            // 스티커 한 장을 못 그려도 나머지는 띄운다. 오린 모양은 이미 저장됐다
+                            .catch(() => undefined);
+                    },
+                });
+                if (!controller.signal.aborted) setPhase({ kind: "done" });
+            } catch {
+                // 모델을 받지 못했다(연결 끊김·저장 공간 등). 사진은 그대로이니 알리고 다시 해 볼 수 있게 둔다
+                if (!controller.signal.aborted) setPhase({ kind: "failed" });
+            }
+        })();
+
+        return () => {
+            controller.abort();
+            for (const url of urls) URL.revokeObjectURL(url);
+        };
+    }, [attempt, productIds, after]);
+
+    const extra = Math.max(0, cutCount - MAX_SHOWN);
+
+    if (phase.kind === "checking") return null;
+
+    if (phase.kind === "ask") {
+        return (
+            <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
+                <p className="min-w-0 text-[13px] font-bold">
+                    물건만 오려서 스티커로 볼까요?
+                    <span className="block font-normal text-ink-soft">
+                        처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요
+                    </span>
+                </p>
+                <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAttempt(1)}>
+                    오려 보기
+                </Button>
+            </div>
+        );
+    }
+
+    if (phase.kind === "failed") {
+        return (
+            <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
+                <p className="min-w-0 text-[13px] font-bold text-danger">
+                    지금은 오리지 못했어요. 연결을 확인해 주세요.
+                </p>
+                <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAttempt((n) => n + 1)}>
+                    다시 해 보기
+                </Button>
+            </div>
+        );
+    }
+
+    if (phase.kind === "done" && stickers.length === 0) return null;
+
+    return (
+        <div className="space-y-1">
+            {stickers.length > 0 && (
+                <ul className="flex flex-wrap items-end gap-2">
+                    {stickers.map((sticker) => (
+                        <li
+                            key={sticker.productId}
+                            className="cutout-pop"
+                            style={{ animationDelay: `${sticker.delay}ms` }}
+                        >
+                            {/* eslint-disable-next-line @next/next/no-img-element -- 기기에서 그린 Blob URL 이라 next/image 로 줄일 것이 없다 */}
+                            <img src={sticker.url} alt="방금 등록한 물건을 오린 스티커" className="h-20 w-auto" />
+                        </li>
+                    ))}
+                    {extra > 0 && (
+                        <li className="self-center font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                            +{extra}
+                        </li>
+                    )}
+                </ul>
+            )}
+            {(phase.kind === "preparing" || phase.kind === "cutting") && (
+                <p className="text-[13px] font-bold text-ink-soft">
+                    {phase.kind === "preparing"
+                        ? "오릴 준비를 하고 있어요…"
+                        : `물건을 오리는 중이에요… ${Math.min(phase.done, productIds.length)}/${productIds.length}`}
+                </p>
+            )}
+        </div>
+    );
+}
