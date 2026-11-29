@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/common";
+import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { cutOutCovers } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES, isCutterReady, prepareCutter } from "@/lib/cutout/engine";
 import { stickerFromStored, toPngBlob } from "@/lib/cutout/render";
+import { useObjectUrl, useProductImages } from "@/lib/db/hooks";
 
 /** 카드에 띄우는 스티커 수. 나머지도 오려 저장하지만 "+n" 으로만 센다 */
 const MAX_SHOWN = 6;
@@ -21,9 +23,9 @@ type Phase =
     | { kind: "done" }
     | { kind: "failed" };
 
-interface Sticker {
+interface Shown {
     productId: string;
-    url: string;
+    imageId: string;
     /** 나타나기까지 기다릴 시간(ms). 만들 때 한 번 정한다 — 다시 그릴 때 바뀌면 이미 나온 스티커가 다시 숨는다 */
     delay: number;
 }
@@ -40,14 +42,16 @@ export interface CutoutRevealProps {
  * 이 기기에서 모델을 받은 적이 있으면 저절로 오리고, 없으면 "오려 보기" 버튼 하나만 보인다 — 처음에 약 19MB 를
  * 받아야 해서 모바일 데이터로 모르는 사이에 받지 않게 한다. 오린 모양은 사진 기록에 저장해 다시 오리지 않는다.
  * 못 오린 물건은 조용히 건너뛰고, 하나도 못 오리면 아무것도 보이지 않는다 — 카드는 지금과 같다.
+ * 스티커를 누르면 손으로 고친다(#263). 스티커는 저장된 기록을 따라 그리므로 고친 모양이 바로 보인다.
  */
 export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     const [phase, setPhase] = useState<Phase>({ kind: "checking" });
-    const [stickers, setStickers] = useState<Sticker[]>([]);
+    const [shown, setShown] = useState<Shown[]>([]);
     /** 오린 물건 수(이미 오려 둔 것 포함). 화면에 띄우지 않은 것은 "+n" 으로 센다 */
     const [cutCount, setCutCount] = useState(0);
     /** 0 이면 아직 오리지 않는다. 올리면 오리기를 (다시) 시작한다 */
     const [attempt, setAttempt] = useState(0);
+    const [editing, setEditing] = useState<Shown | null>(null);
     const mountedAt = useRef(performance.now());
 
     useEffect(() => {
@@ -65,7 +69,6 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     useEffect(() => {
         if (attempt === 0) return;
         const controller = new AbortController();
-        const urls: string[] = [];
         let done = 0;
 
         void (async () => {
@@ -81,18 +84,13 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                         setPhase({ kind: "cutting", done });
                         setCutCount(done);
                         if (done > MAX_SHOWN) return;
-                        void stickerFromStored(cutout.photo, cutout.mask)
-                            .then((canvas) => (canvas ? toPngBlob(canvas) : null))
-                            .then((blob) => {
-                                if (!blob || controller.signal.aborted) return;
-                                const url = URL.createObjectURL(blob);
-                                urls.push(url);
-                                // 캡슐이 나온 뒤에 나타나게 — 오리기가 그보다 늦게 끝나면 바로 나타난다
-                                const delay = Math.max(0, Math.round(after - (performance.now() - mountedAt.current)));
-                                setStickers((prev) => [...prev, { productId: cutout.productId, url, delay }]);
-                            })
-                            // 스티커 한 장을 못 그려도 나머지는 띄운다. 오린 모양은 이미 저장됐다
-                            .catch(() => undefined);
+                        // 캡슐이 나온 뒤에 나타나게 — 오리기가 그보다 늦게 끝나면 바로 나타난다
+                        const delay = Math.max(0, Math.round(after - (performance.now() - mountedAt.current)));
+                        setShown((prev) =>
+                            prev.some((each) => each.productId === cutout.productId)
+                                ? prev
+                                : [...prev, { productId: cutout.productId, imageId: cutout.imageId, delay }],
+                        );
                     },
                 });
                 if (!controller.signal.aborted) setPhase({ kind: "done" });
@@ -102,10 +100,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
             }
         })();
 
-        return () => {
-            controller.abort();
-            for (const url of urls) URL.revokeObjectURL(url);
-        };
+        return () => controller.abort();
     }, [attempt, productIds, after]);
 
     const extra = Math.max(0, cutCount - MAX_SHOWN);
@@ -141,20 +136,15 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
         );
     }
 
-    if (phase.kind === "done" && stickers.length === 0) return null;
+    if (phase.kind === "done" && shown.length === 0) return null;
 
     return (
         <div className="space-y-1">
-            {stickers.length > 0 && (
+            {shown.length > 0 && (
                 <ul className="flex flex-wrap items-end gap-2">
-                    {stickers.map((sticker) => (
-                        <li
-                            key={sticker.productId}
-                            className="cutout-pop"
-                            style={{ animationDelay: `${sticker.delay}ms` }}
-                        >
-                            {/* eslint-disable-next-line @next/next/no-img-element -- 기기에서 그린 Blob URL 이라 next/image 로 줄일 것이 없다 */}
-                            <img src={sticker.url} alt="방금 등록한 물건을 오린 스티커" className="h-20 w-auto" />
+                    {shown.map((each) => (
+                        <li key={each.productId} className="cutout-pop" style={{ animationDelay: `${each.delay}ms` }}>
+                            <StoredSticker {...each} onEdit={() => setEditing(each)} />
                         </li>
                     ))}
                     {extra > 0 && (
@@ -171,6 +161,65 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                         : `물건을 오리는 중이에요… ${Math.min(phase.done, productIds.length)}/${productIds.length}`}
                 </p>
             )}
+            {phase.kind === "done" && shown.length > 0 && (
+                <p className="text-[13px] font-bold text-ink-soft">잘못 오렸으면 스티커를 눌러 고칠 수 있어요.</p>
+            )}
+            {editing && (
+                <CutoutEditor
+                    open
+                    onClose={() => setEditing(null)}
+                    productId={editing.productId}
+                    imageId={editing.imageId}
+                />
+            )}
         </div>
+    );
+}
+
+/**
+ * 저장된 사진과 오린 모양으로 그린 스티커. 기록을 따라가므로 손으로 고치거나 지우면 바로 바뀐다.
+ * 오린 모양을 지웠으면 원래 사진을 작게 보여 준다 — 다시 눌러 그릴 수 있게.
+ */
+function StoredSticker({ productId, imageId, onEdit }: Shown & { onEdit: () => void }) {
+    const images = useProductImages(productId);
+    const image = images?.find((each) => each.id === imageId);
+    const [sticker, setSticker] = useState<Blob | null>(null);
+    const stickerUrl = useObjectUrl(sticker);
+    const photoUrl = useObjectUrl(image && !image.cutout ? image.blob : null);
+
+    const photo = image?.blob;
+    const mask = image?.cutout?.mask;
+    useEffect(() => {
+        if (!photo || !mask) {
+            setSticker(null);
+            return;
+        }
+        let alive = true;
+        stickerFromStored(photo, mask)
+            .then((canvas) => (canvas ? toPngBlob(canvas) : null))
+            .then((blob) => {
+                if (alive) setSticker(blob);
+            })
+            // 스티커를 못 그려도 오린 모양은 저장돼 있다. 이 자리만 비운다
+            .catch(() => {
+                if (alive) setSticker(null);
+            });
+        return () => {
+            alive = false;
+        };
+    }, [photo, mask]);
+
+    const url = mask ? stickerUrl : photoUrl;
+    if (!url) return null;
+
+    return (
+        <button type="button" onClick={onEdit} aria-label="누끼 고치기" className="block">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 기기에서 그린 Blob URL 이라 next/image 로 줄일 것이 없다 */}
+            <img
+                src={url}
+                alt={mask ? "방금 등록한 물건을 오린 스티커" : "방금 등록한 물건의 사진"}
+                className={mask ? "h-20 w-auto" : "h-14 w-14 rounded-nemo border border-line object-cover"}
+            />
+        </button>
     );
 }
