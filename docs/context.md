@@ -39,4 +39,4 @@
 - 서버: 아이디, 비밀번호, 이름, 닉네임, 이메일, 성별, 주소. (확인: `src/app/signup/page.tsx`)
 - 예정(포인트, [decisions/0006](decisions/0006-points-and-achievements.md)): 기기에 출석일과 업적 달성(`activity` 표). 서버에 로그인한 사용자의 바코드 기여와 추천 관계. 아직 구현 전.
 - 예정(누끼, [decisions/0010](decisions/0010-cutout.md)): 기기의 사진 기록에 오린 모양(마스크 PNG). 사진은 기기 밖으로 나가지 않는다. 구현 중(#258).
-- 밖으로 나가는 것(AI, [decisions/0011](decisions/0011-ai-through-server.md)): 바코드 공유 창에서 "한국어 이름 제안받기"를 누르면 그 창의 제품명·브랜드 글자가 우리 서버 함수를 거쳐 Google Gemini(무료 등급)로 간다. 사진과 다른 기록은 가지 않는다. (확인)
+- 밖으로 나가는 것(AI, [decisions/0011](decisions/0011-ai-through-server.md)): 사용자가 누를 때만, 우리 서버 함수를 거쳐 Google Gemini(무료 등급)로 간다. ① 바코드 공유 창의 "한국어 이름 제안받기" — 그 창의 제품명·브랜드 글자. ② 스티커 창의 "AI에게 물어보기" — 배경을 지운 물건 그림 한 장. 원본 사진과 다른 기록은 가지 않는다. (확인)
