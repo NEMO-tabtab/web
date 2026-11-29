@@ -43,6 +43,7 @@ describe("cutOutCovers", () => {
 
         expect(await cutOutCovers([a, b], { cut: fakeCut, onEach: (each) => seen.push(each) })).toBe(2);
         expect(seen.map((each) => each.productId)).toEqual([a, b]);
+        expect(seen[1].imageId).toBe((await listImages(b))[0].id);
         expect(seen.every((each) => each.fresh)).toBe(true);
         const [cover] = await listImages(b);
         expect(cover.cutout?.method).toBe("auto");

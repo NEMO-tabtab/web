@@ -9,6 +9,8 @@ import { autoCutout, type AutoCutout } from "./engine";
 
 export interface CoverCutout {
     productId: string;
+    /** 대표 사진의 id — 누끼 고치기(#263)가 이 사진을 고친다 */
+    imageId: string;
     /** 대표 사진 */
     photo: Blob;
     /** 오린 모양(마스크 PNG) */
@@ -40,14 +42,14 @@ export async function cutOutCovers(productIds: string[], options: CutOutOptions 
         const cover = await getCoverImage(productId);
         if (!cover) continue;
         if (cover.cutout) {
-            onEach?.({ productId, photo: cover.blob, mask: cover.cutout.mask, fresh: false });
+            onEach?.({ productId, imageId: cover.id, photo: cover.blob, mask: cover.cutout.mask, fresh: false });
             count += 1;
             continue;
         }
         const result = await cut(cover.blob);
         if (!result || signal?.aborted) continue;
         if (!(await saveCutout(cover.id, result.png, "auto"))) continue;
-        onEach?.({ productId, photo: cover.blob, mask: result.png, fresh: true });
+        onEach?.({ productId, imageId: cover.id, photo: cover.blob, mask: result.png, fresh: true });
         count += 1;
     }
     return count;
