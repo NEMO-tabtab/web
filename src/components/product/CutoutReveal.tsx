@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/common";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
+import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { cutOutCovers } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES, isCutterReady, prepareCutter } from "@/lib/cutout/engine";
 import { rememberFailed } from "@/lib/cutout/pending";
@@ -43,7 +44,7 @@ export interface CutoutRevealProps {
  * 이 기기에서 모델을 받은 적이 있으면 저절로 오리고, 없으면 "오려 보기" 버튼 하나만 보인다 — 처음에 약 19MB 를
  * 받아야 해서 모바일 데이터로 모르는 사이에 받지 않게 한다. 오린 모양은 사진 기록에 저장해 다시 오리지 않는다.
  * 못 오린 물건은 조용히 건너뛰고, 하나도 못 오리면 아무것도 보이지 않는다 — 카드는 지금과 같다.
- * 스티커를 누르면 손으로 고친다(#263). 스티커는 저장된 기록을 따라 그리므로 고친 모양이 바로 보인다.
+ * 스티커를 누르면 스티커 창이 떠 공유하거나(#273) 손으로 고친다(#263). 스티커는 저장된 기록을 따라 그리므로 고친 모양이 바로 보인다.
  */
 export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     const [phase, setPhase] = useState<Phase>({ kind: "checking" });
@@ -52,7 +53,8 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     const [cutCount, setCutCount] = useState(0);
     /** 0 이면 아직 오리지 않는다. 올리면 오리기를 (다시) 시작한다 */
     const [attempt, setAttempt] = useState(0);
-    const [editing, setEditing] = useState<Shown | null>(null);
+    /** 누른 스티커. sheet = 스티커 창(공유), edit = 고치기 창 */
+    const [selected, setSelected] = useState<{ item: Shown; mode: "sheet" | "edit" } | null>(null);
     const mountedAt = useRef(performance.now());
 
     useEffect(() => {
@@ -147,7 +149,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                 <ul className="flex flex-wrap items-end gap-2">
                     {shown.map((each) => (
                         <li key={each.productId} className="cutout-pop" style={{ animationDelay: `${each.delay}ms` }}>
-                            <StoredSticker {...each} onEdit={() => setEditing(each)} />
+                            <StoredSticker {...each} onOpen={() => setSelected({ item: each, mode: "sheet" })} />
                         </li>
                     ))}
                     {extra > 0 && (
@@ -165,14 +167,23 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                 </p>
             )}
             {phase.kind === "done" && shown.length > 0 && (
-                <p className="text-[13px] font-bold text-ink-soft">잘못 오렸으면 스티커를 눌러 고칠 수 있어요.</p>
+                <p className="text-[13px] font-bold text-ink-soft">스티커를 눌러 공유하거나 고칠 수 있어요.</p>
             )}
-            {editing && (
+            {selected?.mode === "sheet" && (
+                <StickerSheet
+                    open
+                    onClose={() => setSelected(null)}
+                    productId={selected.item.productId}
+                    imageId={selected.item.imageId}
+                    onEdit={() => setSelected({ item: selected.item, mode: "edit" })}
+                />
+            )}
+            {selected?.mode === "edit" && (
                 <CutoutEditor
                     open
-                    onClose={() => setEditing(null)}
-                    productId={editing.productId}
-                    imageId={editing.imageId}
+                    onClose={() => setSelected(null)}
+                    productId={selected.item.productId}
+                    imageId={selected.item.imageId}
                 />
             )}
         </div>
@@ -183,7 +194,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
  * 저장된 사진과 오린 모양으로 그린 스티커. 기록을 따라가므로 손으로 고치거나 지우면 바로 바뀐다.
  * 오린 모양을 지웠으면 원래 사진을 작게 보여 준다 — 다시 눌러 그릴 수 있게.
  */
-function StoredSticker({ productId, imageId, onEdit }: Shown & { onEdit: () => void }) {
+function StoredSticker({ productId, imageId, onOpen }: Shown & { onOpen: () => void }) {
     const images = useProductImages(productId);
     const image = images?.find((each) => each.id === imageId);
     const [sticker, setSticker] = useState<Blob | null>(null);
@@ -216,7 +227,7 @@ function StoredSticker({ productId, imageId, onEdit }: Shown & { onEdit: () => v
     if (!url) return null;
 
     return (
-        <button type="button" onClick={onEdit} aria-label="누끼 고치기" className="block">
+        <button type="button" onClick={onOpen} aria-label="스티커 보기" className="block">
             {/* eslint-disable-next-line @next/next/no-img-element -- 기기에서 그린 Blob URL 이라 next/image 로 줄일 것이 없다 */}
             <img
                 src={url}

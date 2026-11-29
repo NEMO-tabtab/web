@@ -20,6 +20,7 @@ import {
 } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
+import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { cutOutLater } from "@/lib/cutout/covers";
 import {
     fillEmptyFields,
@@ -196,8 +197,9 @@ export default function ProductForm(props: ProductFormProps) {
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
-    /** 누끼를 고칠 사진(#263). 이미 저장된 사진만 고칠 수 있다 — 고친 모양은 그 자리에서 바로 저장된다 */
+    /** 누끼를 볼(#273)·고칠(#263) 사진. 이미 저장된 사진만 — 고친 모양은 그 자리에서 바로 저장된다 */
     const [cutoutImageId, setCutoutImageId] = useState<string | null>(null);
+    const [cutoutMode, setCutoutMode] = useState<"sheet" | "edit">("sheet");
     const [barcodeNotice, setBarcodeNotice] = useState<BarcodeNotice>(null);
     const [originNotice, setOriginNotice] = useState<string | null>(null);
     /** 서버가 못 찾은 바코드. 이 바코드 그대로 저장하면 정보를 올릴지 묻는다(#128) */
@@ -448,8 +450,11 @@ export default function ProductForm(props: ProductFormProps) {
                             {props.mode === "edit" && photo.storedId && (
                                 <button
                                     type="button"
-                                    onClick={() => setCutoutImageId(photo.storedId!)}
-                                    aria-label={`제품 사진 ${index + 1}의 누끼 고치기`}
+                                    onClick={() => {
+                                        setCutoutMode("sheet");
+                                        setCutoutImageId(photo.storedId!);
+                                    }}
+                                    aria-label={`제품 사진 ${index + 1}의 누끼`}
                                     className={cn(
                                         "sticker sticker-press bg-paper text-ink",
                                         "absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold",
@@ -715,7 +720,16 @@ export default function ProductForm(props: ProductFormProps) {
                 <BarcodeShareDialog contribution={contribution} onFinish={() => router.push("/product")} />
             )}
 
-            {props.mode === "edit" && cutoutImageId && (
+            {props.mode === "edit" && cutoutImageId && cutoutMode === "sheet" && (
+                <StickerSheet
+                    open
+                    onClose={() => setCutoutImageId(null)}
+                    productId={props.product.id}
+                    imageId={cutoutImageId}
+                    onEdit={() => setCutoutMode("edit")}
+                />
+            )}
+            {props.mode === "edit" && cutoutImageId && cutoutMode === "edit" && (
                 <CutoutEditor
                     open
                     onClose={() => setCutoutImageId(null)}
