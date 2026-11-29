@@ -7,8 +7,9 @@ import { MAX_IMAGES } from "./products";
 /*
  * 백업 파일 — ZIP 하나.
  *
- *   backup.json          기록 전체와 사진 목록
- *   images/<사진 id>.jpg  사진 Blob 그대로
+ *   backup.json            기록 전체와 사진 목록
+ *   images/<사진 id>.jpg    사진 Blob 그대로
+ *   cutouts/<사진 id>.png   사진에서 오린 모양(누끼 마스크). 오린 사진에만 있다
  *
  * 로그인 전에는 기기가 유일한 원본이라(P1) 이 파일이 유일한 안전망이다.
  * 가져오기는 덮어쓰지 않고 합친다 — 같은 id 는 updatedAt 이 새로운 쪽이 남는다.
@@ -21,8 +22,9 @@ export const BACKUP_FORMAT = "nemo-backup";
  *   2: 물건에 뽑은 곳(origin) 추가. 1 은 origin 이 없을 뿐이라 그대로 읽는다.
  *      버전을 올린 까닭 — 1 만 아는 앱이 2 를 읽으면 origin 을 모르는 필드로 버려 기록이 사라진다. 대신 "새 버전 파일"로 거부하게 한다.
  *   3: 물건에 시리즈·종류(catalog) 추가(#167). 1·2 는 catalog 가 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
+ *   4: 사진에 오린 모양(cutout) 추가(#260, 결정 기록 0010). 1~3 은 cutout 이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  */
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 4;
 const MANIFEST_NAME = "backup.json";
 
 /**
@@ -100,6 +102,16 @@ const imageEntrySchema = z.object({
     file: z.string().regex(/^images\/[^/\\]+$/),
     /** Blob 의 MIME 타입 */
     type: z.string().regex(/^image\//),
+    // 형식 1~3 의 파일과, 오리지 않은 사진에는 없다
+    cutout: z
+        .object({
+            /** ZIP 안의 경로. 마스크는 늘 PNG 다 */
+            file: z.string().regex(/^cutouts\/[^/\\]+\.png$/),
+            method: z.enum(["auto", "hand"]),
+            createdAt: timestamp,
+        })
+        .nullable()
+        .optional(),
 });
 
 const manifestSchema = z.object({
@@ -165,6 +177,12 @@ export async function buildBackup(now: number = Date.now()): Promise<BuiltBackup
         const type = image.blob.type || "image/jpeg";
         const file = `images/${image.id}.${EXTENSIONS[type] ?? "bin"}`;
         files[file] = new Uint8Array(await image.blob.arrayBuffer());
+        let cutout: Manifest["images"][number]["cutout"] = null;
+        if (image.cutout) {
+            const maskFile = `cutouts/${image.id}.png`;
+            files[maskFile] = new Uint8Array(await image.cutout.mask.arrayBuffer());
+            cutout = { file: maskFile, method: image.cutout.method, createdAt: image.cutout.createdAt };
+        }
         entries.push({
             id: image.id,
             productId: image.productId,
@@ -172,6 +190,7 @@ export async function buildBackup(now: number = Date.now()): Promise<BuiltBackup
             createdAt: image.createdAt,
             file,
             type,
+            cutout,
         });
     }
 
@@ -250,12 +269,25 @@ export async function readBackup(file: Blob): Promise<ParsedBackup> {
         perProduct.set(entry.productId, count);
         imageIds.add(entry.id);
 
+        let cutout: ProductImage["cutout"] = null;
+        if (entry.cutout) {
+            const maskBytes = entries[entry.cutout.file];
+            // 목록에 있는 마스크가 ZIP 에 없으면 사진과 같이 파일 전체를 거부한다
+            if (!maskBytes) throw invalid();
+            cutout = {
+                mask: new Blob([maskBytes as Uint8Array<ArrayBuffer>], { type: "image/png" }),
+                method: entry.cutout.method,
+                createdAt: entry.cutout.createdAt,
+            };
+        }
+
         images.push({
             id: entry.id,
             productId: entry.productId,
             order: entry.order,
             createdAt: entry.createdAt,
             blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: entry.type }),
+            cutout,
         });
     }
 

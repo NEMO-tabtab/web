@@ -61,3 +61,11 @@ export function useCoverUrl(productId: string): string | undefined {
     const cover = useLiveQuery(() => getCoverImage(productId), [productId]);
     return useObjectUrl(cover?.blob);
 }
+
+/**
+ * 대표 사진 기록 전체(오린 모양 포함). undefined = 읽는 중, null = 사진이 없음.
+ * 누끼(결정 기록 0010)를 그릴 때 사진과 마스크를 함께 읽는다.
+ */
+export function useCoverImage(productId: string | null | undefined): ProductImage | null | undefined {
+    return useLiveQuery(async () => (productId ? ((await getCoverImage(productId)) ?? null) : null), [productId]);
+}

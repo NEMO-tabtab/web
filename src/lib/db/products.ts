@@ -1,6 +1,6 @@
 import Dexie from "dexie";
 
-import { db, type Product, type ProductCatalog, type ProductImage } from "./index";
+import { db, type ImageCutout, type Product, type ProductCatalog, type ProductImage } from "./index";
 
 /** 제품 한 건에 붙일 수 있는 사진 수 */
 export const MAX_IMAGES = 3;
@@ -159,6 +159,37 @@ export async function deleteProduct(id: string): Promise<void> {
     await db.transaction("rw", db.products, db.images, async () => {
         await db.products.update(id, { deletedAt: now, updatedAt: now });
         await db.images.where("productId").equals(id).delete();
+    });
+}
+
+/**
+ * 사진에 오린 모양(누끼)을 붙인다. 같은 사진에 다시 오리면 바꾼다.
+ * 물건의 updatedAt 도 올린다 — 백업 가져오기는 updatedAt 이 새로운 쪽을 남기므로, 올리지 않으면
+ * 다른 기기에서 오린 모양이 합쳐지지 않는다.
+ * 사진이 없거나 삭제된 물건의 사진이면 false 를 돌려주고 아무것도 바꾸지 않는다(오리는 사이에 지웠을 수 있다).
+ */
+export async function saveCutout(imageId: string, mask: Blob, method: ImageCutout["method"]): Promise<boolean> {
+    const now = Date.now();
+    return db.transaction("rw", db.products, db.images, async () => {
+        const image = await db.images.get(imageId);
+        const product = image && (await db.products.get(image.productId));
+        if (!image || !product || !isAlive(product)) return false;
+        await db.images.update(imageId, { cutout: { mask, method, createdAt: now } });
+        await db.products.update(product.id, { updatedAt: now });
+        return true;
+    });
+}
+
+/** 오린 모양을 지워 원래 사진으로 돌린다. 없던 것이면 false */
+export async function removeCutout(imageId: string): Promise<boolean> {
+    const now = Date.now();
+    return db.transaction("rw", db.products, db.images, async () => {
+        const image = await db.images.get(imageId);
+        const product = image && (await db.products.get(image.productId));
+        if (!image?.cutout || !product || !isAlive(product)) return false;
+        await db.images.update(imageId, { cutout: null });
+        await db.products.update(product.id, { updatedAt: now });
+        return true;
     });
 }
 

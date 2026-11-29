@@ -11,6 +11,8 @@ import {
     listImages,
     listProducts,
     productValue,
+    removeCutout,
+    saveCutout,
     updateProduct,
     type ProductInput,
 } from "./products";
@@ -200,6 +202,72 @@ describe("deleteProduct", () => {
         expect(await getProduct(id)).toBeUndefined();
         expect((await db.products.get(id))!.deletedAt).not.toBeNull();
         expect(await listImages(id)).toEqual([]);
+    });
+});
+
+describe("오린 모양 (cutout)", () => {
+    const mask = (label: string) => new Blob([label], { type: "image/png" });
+
+    it("사진에 오린 모양을 붙이고 물건의 updatedAt 을 올린다", async () => {
+        const id = await createProduct(input(), [blob("a")]);
+        const before = (await getProduct(id))!.updatedAt;
+        const [image] = await listImages(id);
+
+        expect(await saveCutout(image.id, mask("m"), "auto")).toBe(true);
+        const saved = (await listImages(id))[0].cutout!;
+        expect(saved.method).toBe("auto");
+        expect(await saved.mask.text()).toBe("m");
+        expect((await getProduct(id))!.updatedAt).toBeGreaterThanOrEqual(before);
+    });
+
+    it("다시 오리면 바꾸고, 손으로 고친 것은 hand 로 남는다", async () => {
+        const id = await createProduct(input(), [blob("a")]);
+        const [image] = await listImages(id);
+        await saveCutout(image.id, mask("auto"), "auto");
+        await saveCutout(image.id, mask("hand"), "hand");
+        const saved = (await listImages(id))[0].cutout!;
+        expect(saved.method).toBe("hand");
+        expect(await saved.mask.text()).toBe("hand");
+    });
+
+    it("다른 사진을 지워 순서가 바뀌어도 오린 모양은 그 사진에 남는다", async () => {
+        const id = await createProduct(input(), [blob("a"), blob("b")]);
+        const [first, second] = await listImages(id);
+        await saveCutout(second.id, mask("m"), "auto");
+
+        await updateProduct(id, input(), { removeIds: [first.id] });
+        const [cover] = await listImages(id);
+        expect(cover.id).toBe(second.id);
+        expect(cover.order).toBe(0);
+        expect(cover.cutout?.method).toBe("auto");
+    });
+
+    it("사진을 지우면 오린 모양도 함께 없어진다", async () => {
+        const id = await createProduct(input(), [blob("a")]);
+        const [image] = await listImages(id);
+        await saveCutout(image.id, mask("m"), "auto");
+
+        await updateProduct(id, input(), { removeIds: [image.id] });
+        expect(await db.images.get(image.id)).toBeUndefined();
+    });
+
+    it("없는 사진이나 지운 물건의 사진에는 붙이지 않는다", async () => {
+        const id = await createProduct(input(), [blob("a")]);
+        const [image] = await listImages(id);
+        await deleteProduct(id);
+
+        expect(await saveCutout(image.id, mask("m"), "auto")).toBe(false);
+        expect(await saveCutout("nothing", mask("m"), "auto")).toBe(false);
+    });
+
+    it("removeCutout 은 원래 사진으로 돌린다. 오리지 않은 사진이면 false", async () => {
+        const id = await createProduct(input(), [blob("a")]);
+        const [image] = await listImages(id);
+        expect(await removeCutout(image.id)).toBe(false);
+
+        await saveCutout(image.id, mask("m"), "auto");
+        expect(await removeCutout(image.id)).toBe(true);
+        expect((await listImages(id))[0].cutout ?? null).toBeNull();
     });
 });
 

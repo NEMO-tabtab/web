@@ -85,6 +85,18 @@ export interface Product {
     catalog?: ProductCatalog | null;
 }
 
+/**
+ * 사진에서 물건만 오려 낸 모양(누끼, 결정 기록 0010).
+ * 오린 그림이 아니라 모양만 둔다 — 사진과 이 마스크로 그때 그린다. 사진을 지우면 함께 없어진다.
+ */
+export interface ImageCutout {
+    /** 흰색의 투명도가 곧 물건인 PNG. 사진과 같은 비율이다(크기는 다를 수 있다) */
+    mask: Blob;
+    /** auto = 자동 모델이 오림, hand = 사용자가 손으로 따라 그림 */
+    method: "auto" | "hand";
+    createdAt: number;
+}
+
 /** 제품 사진. 원본 대신 줄인 JPEG Blob 을 저장한다 (src/lib/image.ts) */
 export interface ProductImage {
     id: string;
@@ -93,6 +105,11 @@ export interface ProductImage {
     /** 0부터. 0번이 대표 사진 */
     order: number;
     createdAt: number;
+    /**
+     * 오린 모양. 오리지 않았으면 없거나 null.
+     * 색인이 아니라서 Dexie 버전을 올리지 않았다(origin·catalog 와 같은 방식) — 읽을 때 없는 것과 null 을 같게 다룬다.
+     */
+    cutout?: ImageCutout | null;
 }
 
 class NemoDB extends Dexie {
