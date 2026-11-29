@@ -87,6 +87,20 @@ const serwist = new Serwist({
             }),
         },
         {
+            // 누끼(자동 오리기)의 모델과 실행 파일(결정 기록 0010). 약 19MB 라 설치 때 미리 받지 않고(next.config.mjs 의
+            // NOT_PRECACHED) 처음 쓸 때 받아 여기 담는다. 주소에 버전·해시가 들어 있어 내용이 바뀌지 않으니 한 번 받으면 계속 쓴다.
+            // 기본 규칙에 맡기면 큰 파일이 금방 밀려나 다음에 또 19MB 를 받는다.
+            matcher: ({ sameOrigin, url }) =>
+                sameOrigin && (url.pathname.startsWith("/models/") || url.pathname.startsWith("/vendor/")),
+            handler: new CacheFirst({
+                cacheName: "cutout-model",
+                plugins: [
+                    new CacheableResponsePlugin({ statuses: [200] }),
+                    new ExpirationPlugin({ maxEntries: 10, purgeOnQuotaError: true }),
+                ],
+            }),
+        },
+        {
             // next/image 로 줄인 정적 이미지(기본 썸네일 등). 원본 주소에 빌드 해시가 있어 결과가 바뀌지 않는다.
             matcher: /\/_next\/image\?url=/i,
             handler: new CacheFirst({
