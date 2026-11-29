@@ -32,13 +32,20 @@ const OFFLINE_PAGES = [
 const buildRevision = randomUUID();
 
 /**
+ * 설치 때 미리 받지 않는 public/ 의 폴더. 누끼(자동 오리기)의 모델과 실행 파일(약 19MB, 결정 기록 0010)이다.
+ * 쓰는 사람만 처음 쓸 때 받고, sw.ts 의 런타임 캐시가 담는다. vendor/ 는 빌드 전에 scripts/vendor-ort.mjs 가 놓는다.
+ */
+const NOT_PRECACHED = new Set(["/models", "/vendor"]);
+
+/**
  * `additionalPrecacheEntries` 를 직접 주면 Serwist 가 public/ 을 훑지 않는다. 그래서 같은 일을 여기서 한다.
- * 외장 드라이브에서 생기는 `._*`, 서비스 워커 산출물, `.well-known` 은 뺀다.
+ * 외장 드라이브에서 생기는 `._*`, 서비스 워커 산출물, `.well-known`, 위의 NOT_PRECACHED 는 뺀다.
  */
 function publicEntries(dir = "public", base = "") {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         if (entry.name.startsWith(".")) return [];
         if (/^(sw\.js|swe-worker-.*|workbox-.*)$/.test(entry.name)) return [];
+        if (entry.isDirectory() && NOT_PRECACHED.has(`${base}/${entry.name}`)) return [];
         const full = path.join(dir, entry.name);
         const url = `${base}/${entry.name}`;
         if (entry.isDirectory()) return publicEntries(full, url);

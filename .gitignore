@@ -47,3 +47,6 @@ public/sw.js
 public/sw.js.map
 public/swe-worker-*.js
 public/workbox-*.js
+
+# 누끼 모델의 실행 파일(onnxruntime-web) — pnpm install 뒤와 빌드 앞에 scripts/vendor-ort.mjs 가 node_modules 에서 복사한다
+public/vendor/

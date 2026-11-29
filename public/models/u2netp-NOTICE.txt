@@ -1,0 +1,11 @@
+u2netp-309c8469.onnx
+
+U^2-Net (U square net), the small "u2netp" variant, for salient object detection.
+Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar R. Zaiane, Martin Jagersand.
+https://github.com/xuebinqin/U-2-Net  — Apache License 2.0 (see u2netp-LICENSE.txt)
+
+This file is the ONNX export published by the rembg project
+(https://github.com/danielgatis/rembg, release v0.0.0, u2netp.onnx), unchanged.
+SHA-256 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
+
+Used by NEMO for on-device background removal (docs/decisions/0010-cutout.md).
