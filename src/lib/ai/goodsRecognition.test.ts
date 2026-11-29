@@ -24,6 +24,15 @@ describe("cleanGoodsRecognition", () => {
         expect(cleanGoodsRecognition({ title: "ちいかわ", character: "하치와레" })).toEqual({ character: "하치와레" });
     });
 
+    it("만든 곳도 같은 규칙으로 거른다 — 한국어·영어만, 작품·캐릭터를 모르면 버린다", () => {
+        expect(cleanGoodsRecognition({ character: "하치와레", brand: " 반다이 " })).toEqual({
+            character: "하치와레",
+            brand: "반다이",
+        });
+        expect(cleanGoodsRecognition({ character: "하치와레", brand: "バンダイ" })).toEqual({ character: "하치와레" });
+        expect(cleanGoodsRecognition({ kind: "피규어", brand: "반다이" })).toBeNull();
+    });
+
     it("작품도 캐릭터도 모르면 모르는 것이다 — 종류만으로는 이름이 되지 않는다", () => {
         expect(cleanGoodsRecognition({ kind: "피규어" })).toBeNull();
         expect(cleanGoodsRecognition({})).toBeNull();
@@ -61,6 +70,15 @@ describe("goodsRegistration", () => {
             name: "치이카와 하치와레 인형",
             category: "인형",
             memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+        });
+    });
+
+    it("만든 곳을 알면 브랜드 칸에 맞춘다", () => {
+        expect(goodsRegistration({ character: "라부부", kind: "피규어", brand: "팝마트" })).toEqual({
+            name: "라부부 피규어",
+            category: "피규어",
+            brandName: "팝마트",
+            memoLine: "캐릭터: 라부부",
         });
     });
 

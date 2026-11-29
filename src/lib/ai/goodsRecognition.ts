@@ -1,5 +1,6 @@
 /**
- * 물건 알아보기(#277) — 오린 물건 그림을 보고 어떤 작품의 어떤 캐릭터인지, 어떤 종류의 굿즈인지 알아낸다.
+ * 물건 알아보기(#277, #279) — 오린 물건 그림을 보고 어떤 작품의 어떤 캐릭터인지, 어떤 종류의 굿즈인지,
+ * 어디서 만들었는지 알아낸다.
  *
  * 앱(`./client`)과 서버 함수(`src/app/api/ai/goods-recognition/`)가 함께 쓰는 주소와 형식이다.
  * 밖으로 나가는 것은 배경을 지운 물건 그림 한 장뿐이다(결정 기록 0011).
@@ -22,13 +23,15 @@ export const goodsRecognitionRequestSchema = z.object({
     image: z.string().min(1).max(GOODS_IMAGE_MAX_CHARS),
 });
 
-/** 모르는 칸은 빠진다. 셋 다 모르면 빈 객체다 */
+/** 모르는 칸은 빠진다. 다 모르면 빈 객체다 */
 export const goodsRecognitionSchema = z.object({
     /** 작품(애니메이션·만화·게임·캐릭터 브랜드) */
     title: z.string().optional(),
     character: z.string().optional(),
     /** 굿즈의 종류 — 피규어, 인형, 키링… */
     kind: z.string().optional(),
+    /** 만든 곳 — 반다이, 팝마트… 그림에서 알 수 있을 때만 */
+    brand: z.string().optional(),
 });
 
 export type GoodsRecognition = z.infer<typeof goodsRecognitionSchema>;
@@ -56,9 +59,15 @@ export function cleanGoodsRecognition(raw: GoodsRecognition): GoodsRecognition |
     const title = cleanField(raw.title);
     const character = cleanField(raw.character);
     const kind = cleanField(raw.kind);
-    // 종류만 알면("피규어") 이름으로 쓸 것이 없다 — 작품이나 캐릭터를 알아야 알아본 것이다
+    const brand = cleanField(raw.brand);
+    // 종류나 만든 곳만 알면("피규어") 이름으로 쓸 것이 없다 — 작품이나 캐릭터를 알아야 알아본 것이다
     if (!title && !character) return null;
-    return { ...(title && { title }), ...(character && { character }), ...(kind && { kind }) };
+    return {
+        ...(title && { title }),
+        ...(character && { character }),
+        ...(kind && { kind }),
+        ...(brand && { brand }),
+    };
 }
 
 /** 물건 이름으로 쓸 한 줄 — "치이카와 하치와레 인형". 앞의 말에 이미 들어 있는 말은 다시 붙이지 않는다 */
@@ -71,8 +80,8 @@ export function suggestedGoodsName(found: GoodsRecognition): string {
 }
 
 /**
- * AI 가 알아본 것을 등록 칸에 맞춘 것(#277). 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸과 짝이 맞게
- * 골랐다 — 이름(productNm), 카테고리(categoryIdx 가 가리키는 categoryNm), 메모(content).
+ * AI 가 알아본 것을 등록 칸에 맞춘 것(#277, #279). 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸과 짝이 맞게
+ * 골랐다 — 이름(productNm), 카테고리(categoryIdx 가 가리키는 categoryNm), 브랜드(brandNm), 메모(content).
  * 작품·캐릭터를 따로 담는 칸은 앱에도 명세에도 없어서 메모 한 줄로 둔다.
  */
 export interface GoodsRegistration {
@@ -80,6 +89,8 @@ export interface GoodsRegistration {
     name: string;
     /** 카테고리 — 굿즈의 종류("인형"). 종류를 모르면 없다 */
     category?: string;
+    /** 브랜드 — 만든 곳("반다이"). 모르면 없다 */
+    brandName?: string;
     /** 메모에 더할 한 줄 — "작품: 치이카와 / 캐릭터: 하치와레" */
     memoLine?: string;
 }
@@ -91,6 +102,12 @@ export function goodsRegistration(found: GoodsRecognition): GoodsRegistration {
     return {
         name: suggestedGoodsName(found),
         ...(found.kind && { category: found.kind }),
+        ...(found.brand && { brandName: found.brand }),
         ...(memoLine && { memoLine }),
     };
+}
+
+/** AI 가 본 것을 한 줄로 — "치이카와 · 하치와레 · 인형 · 반다이". 채우기 전에 무엇을 봤는지 알린다 */
+export function seenLine(found: GoodsRecognition): string {
+    return [found.title, found.character, found.kind, found.brand].filter(Boolean).join(" · ");
 }
