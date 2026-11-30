@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import type { Product, ProductImage } from "./index";
-import { getCoverImage, getProduct, listImages, listProducts } from "./products";
+import { getCoverImage, getProduct, listImages, listPendingUploads, listProducts } from "./products";
 
 /*
  * 화면은 이 훅들로만 데이터를 읽는다. useLiveQuery 라서 어느 화면에서 등록·수정·삭제하든
@@ -23,6 +23,11 @@ export function useProduct(id: string | null | undefined): Product | null | unde
 
 export function useProductImages(productId: string | null | undefined): ProductImage[] | undefined {
     return useLiveQuery(async () => (productId ? listImages(productId) : []), [productId]);
+}
+
+/** 아직 계정에 올리지 않은 기록의 수. undefined = 읽는 중 */
+export function usePendingUploadCount(): number | undefined {
+    return useLiveQuery(async () => (await listPendingUploads()).length, []);
 }
 
 export interface ProductCover {

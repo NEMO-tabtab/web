@@ -9,6 +9,9 @@ import { NemoFace } from "@/components/NemoFace";
 import { cn } from "@/lib/cn";
 import { clearSession } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/useSession";
+import { PRODUCT_UPLOAD_ENABLED } from "@/lib/sync/config";
+
+import { UploadStatus } from "./UploadStatus";
 
 const rowClassName = (index: number) =>
     cn(
@@ -33,12 +36,16 @@ export function ProfileCard() {
                     </p>
                     <Badge size="sm">{session ? "로그인됨" : "로그인 전"}</Badge>
                 </div>
-                {/* 동기화가 생기기 전까지는 로그인해도 기록이 서버로 가지 않는다 — 그렇게 보이지 않게 적는다 */}
-                <p className="mt-0.5 text-[12px] text-ink-soft">
-                    {session
-                        ? "기록한 물건은 아직 이 기기에만 저장돼요. 계정에 올리는 기능은 준비 중이에요."
-                        : "기록한 물건은 이 기기에만 저장돼요."}
-                </p>
+                {/* 올리기를 켜기 전까지는 로그인해도 기록이 서버로 가지 않는다 — 그렇게 보이지 않게 적는다 */}
+                {PRODUCT_UPLOAD_ENABLED && session ? (
+                    <UploadStatus session={session} />
+                ) : (
+                    <p className="mt-0.5 text-[12px] text-ink-soft">
+                        {session
+                            ? "기록한 물건은 아직 이 기기에만 저장돼요. 계정에 올리는 기능은 준비 중이에요."
+                            : "기록한 물건은 이 기기에만 저장돼요."}
+                    </p>
+                )}
             </div>
         </section>
     );
@@ -110,7 +117,10 @@ export function AccountSection({ guestLinks }: AccountSectionProps) {
                     </>
                 }
             >
-                <Text size="sm">기록한 물건과 사진은 지워지지 않고 이 기기에 그대로 남아요.</Text>
+                <Text size="sm">
+                    기록한 물건과 사진은 지워지지 않고 이 기기에 그대로 남아요.
+                    {PRODUCT_UPLOAD_ENABLED && " 계정에 올린 것은 계정에도 남아요."}
+                </Text>
             </Modal>
         </Section>
     );

@@ -71,7 +71,7 @@ export interface Product {
     deletedAt: number | null;
     /** 서버에 올라간 뒤의 productIdx. 로그인 전에는 null */
     serverId: number | null;
-    /** 계정 userIdx. 게스트면 null */
+    /** 이 기록을 올린 계정의 userIdx. 아직 올리지 않았으면 null (결정 기록 0012) */
     ownerId: number | null;
     /**
      * 뽑은 곳. 고르지 않았으면 null, 이 필드가 생기기 전(2026-11)에 만든 기록에는 아예 없다.
