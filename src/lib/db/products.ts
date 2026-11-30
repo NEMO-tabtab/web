@@ -234,6 +234,25 @@ export async function removeCutout(imageId: string): Promise<boolean> {
     });
 }
 
+/** 아직 어느 계정에도 올리지 않은 기록. 오래된 것부터, 삭제한 것은 빼고 */
+export async function listPendingUploads(): Promise<Product[]> {
+    const products = await db.products.orderBy("createdAt").toArray();
+    return products.filter((product) => isAlive(product) && product.ownerId === null);
+}
+
+/**
+ * 계정에 올렸다고 표시한다. 이미 표시된 기록은 그대로 둔다.
+ * updatedAt 은 올리지 않는다 — 사용자가 고친 것이 아니고, 백업 가져오기가 이 시각으로 어느 쪽을 남길지 정한다.
+ */
+export async function markUploaded(ids: readonly string[], userIdx: number): Promise<void> {
+    await db.products
+        .where("id")
+        .anyOf([...ids])
+        .modify((product) => {
+            if (product.ownerId === null) product.ownerId = userIdx;
+        });
+}
+
 /** 한 건의 가치 — 1개당 가격 × 수량 */
 export function productValue(product: Pick<Product, "price" | "count">): number {
     return product.price * product.count;

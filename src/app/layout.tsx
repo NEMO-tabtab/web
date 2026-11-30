@@ -3,6 +3,7 @@ import { Gaegu, Noto_Sans_KR } from "next/font/google";
 
 import AppChrome from "./components/AppChrome";
 import LaunchSplash from "./components/LaunchSplash";
+import ProductUpload from "./components/ProductUpload";
 import StoragePersist from "./components/StoragePersist";
 import TintProvider from "./components/TintProvider";
 import BottomNavigation from "@/components/common/BottomNavigation";
@@ -104,6 +105,7 @@ export default function RootLayout({
                     </div>
                 </TintProvider>
                 <StoragePersist />
+                <ProductUpload />
             </body>
         </html>
     );
