@@ -34,11 +34,13 @@ export interface TemplateContext {
 
 export type BodyDef =
     | { type: "json"; template: (ctx: TemplateContext) => unknown }
+    /** 상품 등록 전용 — `products[i].dto` + `products[i].files` 를 여러 벌 보낸다 */
+    | { type: "product-list"; template: (ctx: TemplateContext) => unknown }
     | {
           type: "multipart";
           /** `dto` 파트(application/json)의 초기값 */
           template: (ctx: TemplateContext) => unknown;
-          /** 파일 파트의 이름 — 명세상 상품은 files[], 유저는 profileImage */
+          /** 파일 파트의 이름 — 명세상 상품 수정은 files[], 유저는 profileImage */
           fileField: string;
           multiple: boolean;
       };
@@ -192,12 +194,10 @@ export const ENDPOINTS: readonly EndpointDef[] = [
         group: "product",
         method: "POST",
         path: "/api/product",
-        summary: "상품 등록",
-        note: "필수: productNm · userIdx. 현재 dev 서버(Postgres)에선 가격·가치·상태 등이 'MySQL 전용' 필드라 명세상 없다 — 넣어서 어떻게 되는지 확인해 볼 것. 응답에 productIdx 가 오지 않는다.",
+        summary: "상품 등록 (단일·다중)",
+        note: "필수: productNm · userIdx. 상품 하나면 단일, 여러 개면 다중 등록이다. 하나라도 실패하면 전체가 취소된다. 성공 응답의 data 는 등록한 개수이고 productIdx 는 오지 않는다. 파일당 10MB, 요청 전체 50MB, 파트(dto + 사진) 50개까지. 현재 dev 서버(Postgres)에선 가격·가치·상태 등이 'MySQL 전용' 필드라 명세상 없다.",
         body: {
-            type: "multipart",
-            fileField: "files",
-            multiple: true,
+            type: "product-list",
             template: ({ userIdx }) => ({
                 userIdx: userIdx ?? 0,
                 productNm: "",

@@ -4,9 +4,11 @@ import { useState } from "react";
 
 import { Button, Card, Input, Text, Textarea } from "@/components/common";
 import { jsonPart, type RequestOptions } from "@/lib/api/client";
+import { buildProductForm, findLimitProblems, type ProductUpload } from "@/lib/api/productForm";
 
 import type { EndpointDef, TemplateContext } from "../endpoints";
 import { MethodBadge } from "./MethodBadge";
+import { ProductListFields, type ProductDraft } from "./ProductListFields";
 
 /** 실행 직전 요청 — 기록에 남겨 "무엇을 보냈는지" 를 응답 옆에 같이 보여준다 */
 export interface SentRequest {
@@ -24,6 +26,12 @@ interface RequestFormProps {
 
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 
+/** 사진을 여러 장 올리면 기본 60초로는 모자랄 수 있다 */
+const UPLOAD_TIMEOUT_MS = 180_000;
+
+const describeFile = (field: string, file: File) =>
+    `${field}: ${file.name} (${file.type || "?"}, ${Math.round(file.size / 1024)}KB)`;
+
 /**
  * 엔드포인트 하나의 입력 폼. 상위에서 `key={endpoint.id}` 로 끼워
  * 엔드포인트를 바꾸면 입력값이 템플릿으로 초기화되게 한다.
@@ -32,6 +40,14 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
     const [params, setParams] = useState<Record<string, string>>({});
     const [bodyText, setBodyText] = useState(() => (endpoint.body ? pretty(endpoint.body.template(context)) : ""));
     const [files, setFiles] = useState<File[]>([]);
+    const newDraft = (key: number): ProductDraft => ({
+        key,
+        text: endpoint.body ? pretty(endpoint.body.template(context)) : "",
+        files: [],
+    });
+    const [drafts, setDrafts] = useState<ProductDraft[]>(() =>
+        endpoint.body?.type === "product-list" ? [newDraft(0)] : [],
+    );
     const [bodyError, setBodyError] = useState<string | null>(null);
     // 위험한 호출은 첫 클릭에 무장만 하고, 두 번째 클릭에 실행한다
     const [armed, setArmed] = useState(false);
@@ -46,7 +62,20 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
         setArmed(false);
 
         let body: unknown;
-        if (endpoint.body) {
+        const uploads: ProductUpload[] = [];
+        if (endpoint.body?.type === "product-list") {
+            for (const [i, draft] of drafts.entries()) {
+                try {
+                    uploads.push({ product: JSON.parse(draft.text || "{}"), images: draft.files });
+                } catch (error) {
+                    setBodyError(
+                        `상품 ${i + 1}: JSON 형식이 아닙니다 — ${error instanceof Error ? error.message : String(error)}`,
+                    );
+                    return;
+                }
+            }
+            setBodyError(null);
+        } else if (endpoint.body) {
             try {
                 body = JSON.parse(bodyText || "{}");
                 setBodyError(null);
@@ -75,10 +104,18 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
             form.append("dto", jsonPart(body));
             for (const file of files) form.append(fileField, file);
             options.form = form;
-            preview = [
-                `dto (application/json)\n${pretty(body)}`,
-                ...files.map((f) => `${fileField}: ${f.name} (${f.type || "?"}, ${Math.round(f.size / 1024)}KB)`),
-            ].join("\n");
+            preview = [`dto (application/json)\n${pretty(body)}`, ...files.map((f) => describeFile(fileField, f))].join(
+                "\n",
+            );
+        } else if (endpoint.body?.type === "product-list") {
+            options.form = buildProductForm(uploads);
+            options.timeoutMs = UPLOAD_TIMEOUT_MS;
+            preview = uploads
+                .flatMap((upload, i) => [
+                    `products[${i}].dto\n${pretty(upload.product)}`,
+                    ...drafts[i].files.map((f) => describeFile(`products[${i}].files`, f)),
+                ])
+                .join("\n");
         }
 
         onRun({ options, preview });
@@ -87,8 +124,12 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
     const resetBody = () => {
         if (!endpoint.body) return;
         setBodyText(pretty(endpoint.body.template(context)));
+        if (endpoint.body.type === "product-list") setDrafts([newDraft(Date.now())]);
         setBodyError(null);
     };
+
+    // 넘겨도 보낼 수는 있다 — 서버가 어떻게 답하는지 보는 것도 이 콘솔의 일이다
+    const limitProblems = findLimitProblems(drafts.map((draft) => ({ product: draft.text, images: draft.files })));
 
     return (
         <Card padding="sm" className="space-y-4">
@@ -125,7 +166,25 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
                 </div>
             )}
 
-            {endpoint.body && (
+            {endpoint.body?.type === "product-list" && (
+                <div className="space-y-2">
+                    <ProductListFields
+                        drafts={drafts}
+                        onChange={setDrafts}
+                        onAdd={() => setDrafts((prev) => [...prev, newDraft(Date.now())])}
+                    />
+                    {[bodyError, ...limitProblems].filter(Boolean).map((message) => (
+                        <Text key={message} size="xs" tone="danger">
+                            {message}
+                        </Text>
+                    ))}
+                    <Button variant="ghost" size="sm" onClick={resetBody}>
+                        템플릿으로 되돌리기
+                    </Button>
+                </div>
+            )}
+
+            {endpoint.body && endpoint.body.type !== "product-list" && (
                 <div className="space-y-2">
                     <Textarea
                         label={
