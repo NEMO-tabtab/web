@@ -16,6 +16,9 @@ import type { ApiEnvelope } from "./client";
  *   바코드 등록 `8888…` — 이미 누가 올린 바코드 (409)
  *   바코드 등록 `9999…` — 응답 자체를 못 받음
  *   번호 `999999`     — 없는 상품·카테고리·알람
+ *   상품 이름 `거절`  — 상품 등록이 400 (묶음 전체가 취소된다)
+ *   상품 이름 `장애`  — 상품 등록이 500
+ *   상품 이름 `끊김`  — 상품 등록의 응답을 받지 못함
  */
 
 const json = (status: number, body: ApiEnvelope) =>
@@ -195,6 +198,40 @@ async function readDto(body: BodyInit | null | undefined): Promise<Record<string
     return {};
 }
 
+const badRequest = (message: string) => json(400, { success: false, message, code: 400, error: message });
+
+/** `products[i].dto` + `products[i].files`. 하나라도 문제가 있으면 아무것도 등록하지 않는다 */
+function createProducts(body: BodyInit | null | undefined): Response {
+    const dtos = new Map<string, FormDataEntryValue>();
+    const indexes = new Set<string>();
+    if (body instanceof FormData) {
+        body.forEach((value, key) => {
+            const [, index, part] = /^products\[(\d+)\]\.(dto|files)$/.exec(key) ?? [];
+            if (index === undefined) return;
+            indexes.add(index);
+            if (part === "dto") dtos.set(index, value);
+        });
+    }
+    if (indexes.size === 0) return badRequest("등록할 상품이 없습니다.");
+
+    const names: string[] = [];
+    for (const index of indexes) {
+        const dto = dtos.get(index);
+        // 파일 파트(Blob)로 온 dto 는 실제 서버도 읽지 못한다
+        if (typeof dto !== "string" || !dto) return badRequest(`products[${index}] 상품 정보(dto)가 없습니다.`);
+        try {
+            names.push(String(JSON.parse(dto).productNm ?? ""));
+        } catch {
+            return badRequest("잘못된 JSON 형식입니다.");
+        }
+    }
+
+    if (names.includes("끊김")) throw new TypeError("Failed to fetch");
+    if (names.includes("장애")) return json(500, expected.dbDown);
+    if (names.includes("거절")) return badRequest("입력한 값을 확인해 주세요.");
+    return json(200, { success: true, message: "상품 등록이 완료되었습니다.", code: 200, data: names.length });
+}
+
 export function createMockFetch({ delayMs }: { delayMs: number }) {
     return async function mockFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
         if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -261,6 +298,8 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
                     }),
                 );
             }
+            case "POST /api/product":
+                return createProducts(init.body);
             case "GET /api/health":
                 return json(200, expected.health);
             case "GET /api/user/checkId":
