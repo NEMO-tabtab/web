@@ -80,6 +80,19 @@ export async function updateInboxItem(id: string, patch: Partial<Omit<InboxItem,
     await inbox.items.update(id, patch);
 }
 
+/**
+ * 저장된 지금 값을 보고 고친다 — 늦게 끝난 처리(AI 답 등)가 그 사이에 적은 것을 덮지 않게.
+ * 뺀 항목이면 아무것도 하지 않는다.
+ */
+export async function modifyInboxItem(id: string, change: (item: InboxItem) => Partial<InboxItem>): Promise<void> {
+    await inbox.items
+        .where("id")
+        .equals(id)
+        .modify((item) => {
+            Object.assign(item, change(item));
+        });
+}
+
 export async function removeInboxItems(ids: readonly string[]): Promise<void> {
     await inbox.items.bulkDelete([...ids]);
 }

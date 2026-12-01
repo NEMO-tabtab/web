@@ -8,6 +8,7 @@ import {
     findSeen,
     inbox,
     listInboxItems,
+    modifyInboxItem,
     readInboxCommon,
     rememberSeen,
     removeInboxItems,
@@ -51,6 +52,17 @@ describe("등록 대기함", () => {
         await updateInboxItem("a", { name: "늦은 답" });
 
         expect(await ids()).toEqual([]);
+    });
+
+    it("지금 값을 보고 고친다. 뺀 항목은 생기지 않는다", async () => {
+        await addInboxItem(item("a", 1, { name: "적은 이름" }));
+        const fill = (each: InboxItem) => ({ name: each.name || "늦은 이름", aiNote: "답" });
+
+        await modifyInboxItem("a", fill);
+        await modifyInboxItem("없음", fill);
+
+        expect(await listInboxItems()).toHaveLength(1);
+        expect((await listInboxItems())[0]).toMatchObject({ name: "적은 이름", aiNote: "답" });
     });
 
     it("함께 넣을 값은 저장한 적이 없으면 비어 있다", async () => {

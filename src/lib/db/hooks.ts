@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import type { Product, ProductImage } from "./index";
+import { listInboxItems, readInboxCommon, type InboxCommon, type InboxItem } from "./inbox";
 import { getCoverImage, getProduct, listImages, listPendingUploads, listProducts } from "./products";
 
 /*
@@ -28,6 +29,32 @@ export function useProductImages(productId: string | null | undefined): ProductI
 /** 아직 계정에 올리지 않은 기록의 수. undefined = 읽는 중 */
 export function usePendingUploadCount(): number | undefined {
     return useLiveQuery(async () => (await listPendingUploads()).length, []);
+}
+
+export interface InboxSnapshot {
+    items: InboxItem[];
+    common: InboxCommon;
+}
+
+/**
+ * 화면을 열 때의 대기함. undefined = 읽는 중. 계속 따라 읽지 않는다 — 그 뒤의 변화는 화면이 들고 있다.
+ * 읽지 못하면(저장소를 못 여는 기기) 빈 대기함으로 시작한다. 사진을 담아 두지 못할 뿐 등록은 할 수 있다.
+ */
+export function useInboxSnapshot(): InboxSnapshot | undefined {
+    const [snapshot, setSnapshot] = useState<InboxSnapshot>();
+    useEffect(() => {
+        let alive = true;
+        Promise.all([listInboxItems(), readInboxCommon()])
+            .then(([items, common]) => ({ items, common }))
+            .catch(() => ({ items: [], common: { price: "", purchasePlace: "", seriesName: "" } }))
+            .then((next) => {
+                if (alive) setSnapshot(next);
+            });
+        return () => {
+            alive = false;
+        };
+    }, []);
+    return snapshot;
 }
 
 export interface ProductCover {

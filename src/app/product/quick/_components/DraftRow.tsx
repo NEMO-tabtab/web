@@ -28,7 +28,7 @@ export function DraftRow({ draft, index, hasSeries, onRename, onRemove }: DraftR
     return (
         <li className="flex items-center gap-3">
             <div className="sticker checker relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-nemo">
-                <Thumbnail blob={draft.blob} alt={`물건 ${index + 1} 사진`} />
+                <Thumbnail blob={draft.photo} alt={`물건 ${index + 1} 사진`} />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
                 <Input

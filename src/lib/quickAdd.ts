@@ -14,8 +14,11 @@ import { toCatalog } from "@/lib/series";
 /** 이름을 적지 않은 물건에 넣는 이름. 이미 저장된 기록이 이 글자로 구별되므로 바꾸지 않는다 */
 export const UNNAMED = "이름 없는 물건";
 
-/** 한 번에 등록할 수 있는 사진 수 — 사진은 화면에 올린 동안 메모리에 있다 */
-export const QUICK_MAX = 12;
+/** 대기함에 담아 둘 수 있는 사진 수 */
+export const QUICK_MAX = 30;
+
+/** AI 에게 한 번 눌러 물어보는 사진 수의 한도(결정 기록 0011) */
+export const AI_PER_PRESS = 12;
 
 /** 이름을 아직 적지 않은 물건인가 */
 export function isUnnamed(product: Pick<Product, "name">): boolean {

@@ -1,23 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { GoodsRegistration } from "@/lib/ai/goodsRecognition";
-import { PHOTO_FILL_MESSAGES, recognizePhoto } from "@/lib/ai/photoFill";
-import { newId } from "@/lib/db/products";
-import { compressImage } from "@/lib/image";
-import { QUICK_MAX } from "@/lib/quickAdd";
+import { PHOTO_FILL_MESSAGES, recognizePhoto, type PhotoAnswer } from "@/lib/ai/photoFill";
+import type { InboxSnapshot } from "@/lib/db/hooks";
+import { modifyInboxItem, removeInboxItems, updateInboxItem, type InboxItem } from "@/lib/db/inbox";
+import { intakePhotos, readPendingIntake, subscribeIntake } from "@/lib/inbox/intake";
+import { AI_PER_PRESS, QUICK_MAX } from "@/lib/quickAdd";
 
-/** 화면에 올린 사진 한 장 = 물건 하나 */
-export interface Draft {
-    key: string;
-    blob: Blob;
-    name: string;
-    /** AI 가 알아본 것(#279). 이름은 칸에 넣어 보여 주고, 카테고리·브랜드·메모는 기록할 때 함께 넣는다 */
-    fill?: GoodsRegistration;
-    /** AI 에게 물어본 결과 한 줄. 있으면 이미 물어본 사진이다 */
-    aiNote?: string;
-}
+/** 대기 중인 사진 한 장 = 물건 하나 */
+export type Draft = InboxItem;
 
 /** 이름 말고 함께 들어갈 것을 한 줄로 — 화면에 안 보이는 칸을 모르는 사이에 채우지 않게 적어 둔다 */
 function fillNote(fill: GoodsRegistration): string {
@@ -29,63 +22,107 @@ function fillNote(fill: GoodsRegistration): string {
     return parts.length > 0 ? `AI가 채움: ${parts.join(", ")}` : "AI가 이름을 채웠어요";
 }
 
-/** 빠른 등록에 올린 사진들과, 그 사진에 하는 일(넣기·이름 적기·빼기·AI 에게 묻기) */
-export function useQuickDrafts() {
+/** AI 의 답을 항목에 넣는다. 기다리는 사이에 적은 이름은 그대로 둔다 */
+function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed" }>): Partial<Draft> {
+    if (answer.kind !== "found") return { aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
+    return {
+        ...(!item.name.trim() && { name: answer.fill.name }),
+        fill: answer.fill,
+        aiNote: fillNote(answer.fill),
+    };
+}
+
+/** 화면을 벗어났다 돌아와도 같은 사진을 두 번 묻지 않게 */
+let askInFlight = false;
+
+/** 읽어 온 것과 화면에 있는 것을 합친다. 같은 사진은 화면 쪽(더 새것)을 남긴다 */
+function merge(stored: Draft[], shown: Draft[]): Draft[] {
+    const byId = new Map([...stored, ...shown].map((draft) => [draft.id, draft]));
+    return [...byId.values()].sort((a, b) => a.addedAt - b.addedAt);
+}
+
+/**
+ * 빠른 등록의 대기 중인 사진들과, 그 사진에 하는 일(넣기·이름 적기·빼기·AI 에게 묻기).
+ * 화면에 보이는 것은 여기 상태이고, 바뀔 때마다 대기함에도 적는다 — 이름 칸을 저장소에 바로 묶으면
+ * 저장이 돌아오는 사이에 한글 조합이 깨질 수 있다.
+ */
+export function useQuickDrafts(stored: InboxSnapshot | undefined) {
     const [drafts, setDrafts] = useState<Draft[]>([]);
+    const [pending, setPending] = useState(readPendingIntake);
+    /** 기기에 남기지 못한 사진이 있다 */
+    const [unsaved, setUnsaved] = useState(false);
     /** 사진으로 이름 채우기(#279) — 물어보는 중이면 몇째인지, 끝나면 결과 한 줄 */
     const [asking, setAsking] = useState<{ progress: string | null; message: string | null }>({
         progress: null,
         message: null,
     });
 
-    const room = QUICK_MAX - drafts.length;
+    useEffect(() => {
+        setPending(readPendingIntake());
+        return subscribeIntake((event) => {
+            setPending(readPendingIntake());
+            if (event.kind !== "added") return;
+            setDrafts((prev) => merge(prev, [event.item]));
+            if (!event.stored) setUnsaved(true);
+        });
+    }, []);
 
-    const addFiles = async (picked: File[]) => {
-        const files = picked.slice(0, room);
-        if (files.length === 0) return;
-        // 휴대폰 원본 사진은 수 MB 라 줄여서 저장한다
-        const blobs = await Promise.all(files.map(compressImage));
-        setDrafts((prev) => [...prev, ...blobs.map((blob) => ({ key: newId(), blob, name: "" }))].slice(0, QUICK_MAX));
+    useEffect(() => {
+        if (stored) setDrafts((prev) => merge(stored.items, prev));
+    }, [stored]);
+
+    const room = Math.max(0, QUICK_MAX - drafts.length - pending);
+
+    const addFiles = (picked: File[]) => intakePhotos(picked.slice(0, room));
+
+    /** 화면과 대기함을 함께 고친다 */
+    const patch = (id: string, change: Partial<Draft>) => {
+        setDrafts((prev) => prev.map((each) => (each.id === id ? { ...each, ...change } : each)));
+        // 적지 못해도 화면의 값은 그대로 쓸 수 있다
+        void updateInboxItem(id, change).catch(() => setUnsaved(true));
     };
 
-    const rename = (key: string, name: string) =>
-        setDrafts((prev) => prev.map((each) => (each.key === key ? { ...each, name } : each)));
+    const rename = (id: string, name: string) => patch(id, { name });
 
-    const remove = (keys: ReadonlySet<string>) => setDrafts((prev) => prev.filter((each) => !keys.has(each.key)));
+    const remove = (ids: ReadonlySet<string>) => {
+        setDrafts((prev) => prev.filter((each) => !ids.has(each.id)));
+        void removeInboxItems([...ids]).catch(() => setUnsaved(true));
+    };
 
     // 이름을 안 적었고 아직 물어보지 않은 사진만 묻는다
     const askable = drafts.filter((draft) => !draft.name.trim() && draft.aiNote === undefined);
 
     /**
-     * 이름을 안 적은 사진을 차례로 AI 에게 물어 이름을 채운다(#279). 한 장씩 묻는다 — 무료 한도를 한꺼번에 쓰지 않게.
-     * 물어보지 못하면(한도·오프라인) 거기서 멈추고, 남은 사진은 다시 눌러 이어서 물을 수 있다.
+     * 이름을 안 적은 사진을 차례로 AI 에게 물어 이름을 채운다(#279). 한 장씩, 한 번 누를 때 12장까지 묻는다(0011) —
+     * 무료 한도를 한꺼번에 쓰지 않게. 물어보지 못하면(한도·오프라인) 거기서 멈추고, 남은 사진은 다시 눌러 이어서 물을 수 있다.
      */
     const ask = async () => {
         if (asking.progress !== null || askable.length === 0) return;
-        const targets = askable;
+        if (askInFlight) {
+            setAsking({ progress: null, message: "앞서 누른 것을 아직 물어보고 있어요. 잠시 뒤에 다시 열어 주세요." });
+            return;
+        }
+        askInFlight = true;
+        const targets = askable.slice(0, AI_PER_PRESS);
         let found = 0;
         let stopped = false;
-        for (const [index, target] of targets.entries()) {
-            setAsking({ progress: `${index + 1}/${targets.length}`, message: null });
-            const answer = await recognizePhoto(target.blob);
-            if (answer.kind === "failed") {
-                stopped = true;
-                break;
+        try {
+            for (const [index, target] of targets.entries()) {
+                setAsking({ progress: `${index + 1}/${targets.length}`, message: null });
+                const answer = await recognizePhoto(target.photo);
+                if (answer.kind === "failed") {
+                    stopped = true;
+                    break;
+                }
+                if (answer.kind === "found") found += 1;
+                // 화면을 벗어나면 화면 상태는 버려진다 — 답은 대기함에 따로 적는다
+                void modifyInboxItem(target.id, (item) => withAiAnswer(item, answer)).catch(() => setUnsaved(true));
+                setDrafts((prev) =>
+                    prev.map((each) => (each.id === target.id ? { ...each, ...withAiAnswer(each, answer) } : each)),
+                );
             }
-            if (answer.kind === "found") found += 1;
-            setDrafts((prev) =>
-                prev.map((each) => {
-                    if (each.key !== target.key) return each;
-                    if (answer.kind !== "found") return { ...each, aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
-                    // 기다리는 사이에 적은 이름은 그대로 둔다
-                    return {
-                        ...each,
-                        name: each.name.trim() ? each.name : answer.fill.name,
-                        fill: answer.fill,
-                        aiNote: fillNote(answer.fill),
-                    };
-                }),
-            );
+        } finally {
+            askInFlight = false;
         }
         const summary = found > 0 ? `${found}개를 알아봤어요. 틀릴 수 있으니 이름을 확인해 주세요.` : null;
         setAsking({
@@ -96,5 +133,5 @@ export function useQuickDrafts() {
         });
     };
 
-    return { drafts, room, addFiles, rename, remove, ask, asking, askableCount: askable.length };
+    return { drafts, room, pending, unsaved, addFiles, rename, remove, ask, asking, askableCount: askable.length };
 }
