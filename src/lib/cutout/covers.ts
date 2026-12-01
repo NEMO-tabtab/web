@@ -62,6 +62,12 @@ export async function cutOutCovers(productIds: string[], options: CutOutOptions 
     return count;
 }
 
+/** 대기함에서 미리 오려 둔 모양을 대표 사진에 붙인다(#293). 사진이 없거나 이미 오린 모양이 있으면 그대로 둔다 */
+export async function saveCoverCutout(productId: string, mask: Blob): Promise<void> {
+    const cover = await getCoverImage(productId);
+    if (cover && !cover.cutout) await saveCutout(cover.id, mask, "auto");
+}
+
 /**
  * 보통 등록·수정을 저장한 뒤 대표 사진을 오린다(#270). 이 기기에서 모델을 받은 적이 있을 때만 — 묻지 않고 받지 않는다.
  * 기다리지 않는다. 앱은 한 페이지라 목록으로 옮겨 가도 이어서 돌고, 다 오리면 목록의 카드가 스티커로 바뀐다(#269).
