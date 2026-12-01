@@ -97,12 +97,16 @@ export async function getCoverImage(productId: string): Promise<ProductImage | u
 /**
  * 사진 Blob 은 미리 줄여서 넘길 것 — 트랜잭션 안에서 IndexedDB 가 아닌 비동기 작업을
  * 기다리면 트랜잭션이 저절로 닫힌다.
+ *
+ * `id` 를 넘기면 그 id 로 저장하고, 이미 있으면 아무것도 하지 않는다. 등록 대기함처럼 저장과 "대기에서 빼기"가
+ * 다른 DB 라 한 번에 묶이지 않는 곳에서, 다시 눌러도 같은 물건이 두 번 생기지 않게 한다(#289).
  */
-export async function createProduct(input: ProductInput, images: Blob[] = []): Promise<string> {
-    const id = newId();
+export async function createProduct(input: ProductInput, images: Blob[] = [], id: string = newId()): Promise<string> {
     const now = Date.now();
 
     await db.transaction("rw", db.products, db.images, async () => {
+        // 지운 기록(삭제 표시)이어도 되살리지 않는다
+        if (await db.products.get(id)) return;
         await db.products.add({
             ...normalize(input),
             id,
