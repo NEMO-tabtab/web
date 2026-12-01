@@ -7,14 +7,14 @@ import { useRouter } from "next/navigation";
 import { Button, Card, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
 import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
-import { removeInboxItems, saveInboxCommon } from "@/lib/db/inbox";
+import { rememberSeen, removeInboxItems, saveInboxCommon } from "@/lib/db/inbox";
+import { inboxRecords, needsName } from "@/lib/inbox/records";
 import { createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PullResultCard } from "@/components/product/PullResultCard";
-import { fillRegistration } from "@/lib/ai/photoFill";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
-import { QUICK_CATEGORY, QUICK_MAX, localDay, quickDefaults, quickInputs } from "@/lib/quickAdd";
+import { QUICK_CATEGORY, QUICK_MAX, quickDefaults } from "@/lib/quickAdd";
 import { readPendingIntake } from "@/lib/inbox/intake";
 import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
 import { mySeries } from "@/lib/series";
@@ -42,7 +42,7 @@ export default function QuickAddPage() {
     const savingRef = useRef(false);
 
     const stored = useInboxSnapshot();
-    const { drafts, room, pending, unsaved, addFiles, rename, remove, ask, asking, askableCount } =
+    const { drafts, room, pending, unsaved, warnings, addFiles, patch, remove, ask, asking, askableCount } =
         useQuickDrafts(stored);
     const [price, setPrice] = useState("");
     const [purchasePlace, setPurchasePlace] = useState("");
@@ -137,18 +137,13 @@ export default function QuickAddPage() {
         setError(null);
 
         const batch = drafts;
-        const inputs = quickInputs(
-            // 시리즈를 골랐으면 사진마다의 이름은 그 시리즈의 종류다 — AI 가 채운 이름은 종류가 아니라서 넘기지 않는다
-            batch.map((draft) => (hasSeries && draft.fill && draft.name === draft.fill.name ? "" : draft.name)),
-            { price, purchasePlace, category: defaults?.category ?? QUICK_CATEGORY, seriesName },
-            localDay(new Date()),
-            // AI 가 알아본 카테고리·브랜드·메모를 함께 넣는다. 이름은 위에서 칸에 적힌 대로 들어갔다
-        ).map((input, index) => {
-            const { fill, addedDay } = batch[index];
-            // 구매일은 사진을 넣은 날 — 며칠 뒤에 기록해도 그날로
-            const dated = { ...input, purchaseDate: addedDay };
-            return fill ? fillRegistration(dated, fill).next : dated;
+        const records = inboxRecords(batch, {
+            price,
+            purchasePlace,
+            category: defaults?.category ?? QUICK_CATEGORY,
+            seriesName,
         });
+        const inputs = records.map((record) => record.input);
 
         // 저장하기 전의 기록 — 방금 넣은 것이 새 종류인지 가를 기준이다
         const before = products ?? [];
@@ -157,12 +152,14 @@ export default function QuickAddPage() {
         const created: string[] = [];
         try {
             // 하나씩 저장한다 — 중간에 실패해도 앞의 것은 남고, 남은 사진은 화면에 그대로 둔다
-            for (const [index, input] of inputs.entries()) {
+            for (const [index, { id, input, photos }] of records.entries()) {
                 // 대기 항목의 id 를 물건의 id 로 — 중간에 끊겨 다시 눌러도 두 번 저장되지 않는다
-                created.push(await createProduct(input, [batch[index].photo], batch[index].id));
+                created.push(await createProduct(input, photos, id));
                 done += 1;
-                // 빼지 못해도 위의 id 덕분에 다시 눌러 같은 물건이 생기지는 않는다
-                await removeInboxItems([batch[index].id]).catch(() => {});
+                const { hash } = batch[index];
+                // 같은 사진을 다음에 알아보려는 것. 못 적거나 못 빼도 위의 id 덕분에 같은 물건이 두 번 생기지는 않는다
+                if (hash) await rememberSeen([{ hash, productId: id }]).catch(() => {});
+                await removeInboxItems([id]).catch(() => {});
                 // 시리즈를 골랐으면 이름을 안 적어도 시리즈 이름으로 저장된다
                 if (!batch[index].name.trim() && !hasSeries) unnamed += 1;
             }
@@ -185,6 +182,8 @@ export default function QuickAddPage() {
         savingRef.current = false;
         setIsSaving(false);
     };
+
+    const unnamedWithoutPhoto = drafts.filter((draft) => needsName(draft, seriesName)).length;
 
     return (
         <PageShell className="space-y-6">
@@ -274,7 +273,9 @@ export default function QuickAddPage() {
                                 draft={draft}
                                 index={index}
                                 hasSeries={hasSeries}
-                                onRename={(name) => rename(draft.id, name)}
+                                commonPrice={price}
+                                warnings={warnings[draft.id]}
+                                onChange={(change) => patch(draft.id, change)}
                                 onRemove={() => remove(new Set([draft.id]))}
                             />
                         ))}
@@ -297,7 +298,7 @@ export default function QuickAddPage() {
 
             <Card padding="sm" className="space-y-4">
                 <Text size="sm" tone="muted">
-                    아래 값은 이번에 등록하는 모든 물건에 똑같이 들어가요. 구매일은 사진을 넣은 날이에요.
+                    아래 값은 따로 적지 않은 물건에 똑같이 들어가요. 구매일은 사진을 넣은 날이에요.
                 </Text>
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />
                 <div className="grid grid-cols-2 gap-3">
@@ -347,11 +348,16 @@ export default function QuickAddPage() {
 
             {/* 화면당 먹 채움 버튼은 하나 — 기록하기가 그 자리를 가져간다 */}
             <div className="space-y-2 pt-2">
+                {unnamedWithoutPhoto > 0 && (
+                    <Text size="xs" tone="danger" role="alert">
+                        사진을 남기지 않는 물건 {unnamedWithoutPhoto}개에 이름을 적어 주세요.
+                    </Text>
+                )}
                 <Button
                     fullWidth
                     size="lg"
                     isLoading={isSaving}
-                    disabled={drafts.length === 0}
+                    disabled={drafts.length === 0 || unnamedWithoutPhoto > 0}
                     className="font-display text-lg"
                     onClick={handleSave}
                 >

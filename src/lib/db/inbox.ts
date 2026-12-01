@@ -26,6 +26,27 @@ export interface InboxItem {
     fill?: GoodsRegistration;
     /** AI 에게 물어본 결과 한 줄. 있으면 이미 물어본 사진이다 */
     aiNote?: string;
+    /** 이름을 AI 나 바코드가 채웠으면 그 글자 — 시리즈를 고르면 종류 이름으로 쓰지 않는다(#292) */
+    autoName?: string;
+    /** 원본 파일 내용의 SHA-256 — 같은 사진을 알아본다 */
+    hash?: string;
+    /** 사진에서 읽은 상품 바코드(검증 숫자가 맞는 것) */
+    barcode?: string;
+    brandName?: string;
+    /** 이 물건만의 1개 값. 비어 있으면 함께 넣는 값 */
+    price?: string;
+    /** 이 물건만의 구매일(YYYY-MM-DD). 비어 있으면 넣은 날 */
+    purchaseDate?: string;
+    /** false 면 기록할 때 사진을 붙이지 않고, AI 에게 보내거나 오리지도 않는다(구매 화면 캡처 등) */
+    keepPhoto?: boolean;
+}
+
+/** 바코드로 찾은 것 중 비어 있는 칸에 넣을 것. 사용자가 적은 이름은 건드리지 않는다 */
+export function withBarcodeInfo(item: InboxItem, info: { name?: string; brandName?: string }): Partial<InboxItem> {
+    return {
+        ...(info.name && !item.name.trim() && { name: info.name, autoName: info.name }),
+        ...(info.brandName && !item.brandName && { brandName: info.brandName }),
+    };
 }
 
 /** 대기 중인 사진 모두에 함께 넣을 값 */
@@ -91,6 +112,11 @@ export async function modifyInboxItem(id: string, change: (item: InboxItem) => P
         .modify((item) => {
             Object.assign(item, change(item));
         });
+}
+
+/** 늦게 온 바코드 조회 결과를 넣는다 — 그 사이에 적은 이름은 그대로다 */
+export function applyBarcodeInfo(id: string, info: { name?: string; brandName?: string }): Promise<void> {
+    return modifyInboxItem(id, (item) => withBarcodeInfo(item, info));
 }
 
 export async function removeInboxItems(ids: readonly string[]): Promise<void> {
