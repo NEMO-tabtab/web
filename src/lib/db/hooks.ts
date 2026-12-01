@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import type { Product, ProductImage } from "./index";
-import { listInboxItems, readInboxCommon, type InboxCommon, type InboxItem } from "./inbox";
+import { countInboxItems, listInboxItems, readInboxCommon, type InboxCommon, type InboxItem } from "./inbox";
 import { getCoverImage, getProduct, listImages, listPendingUploads, listProducts } from "./products";
 
 /*
@@ -29,6 +29,11 @@ export function useProductImages(productId: string | null | undefined): ProductI
 /** 아직 계정에 올리지 않은 기록의 수. undefined = 읽는 중 */
 export function usePendingUploadCount(): number | undefined {
     return useLiveQuery(async () => (await listPendingUploads()).length, []);
+}
+
+/** 등록 대기 중인 사진 수. 대기함을 못 읽는 기기에서는 0 — 홈이 이것 때문에 깨지지 않게 */
+export function useInboxCount(): number | undefined {
+    return useLiveQuery(() => countInboxItems().catch(() => 0), []);
 }
 
 export interface InboxSnapshot {

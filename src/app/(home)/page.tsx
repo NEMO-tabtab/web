@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { Badge, Chip, EmptyState, PageShell, Price, Section, StatTile } from "@/components/common";
+import { Badge, Chip, EmptyState, Icon, PageShell, Price, Section, StatTile } from "@/components/common";
 import { Tabs } from "@/components/common/Tabs";
 import { NemoFace } from "@/components/NemoFace";
 import { NemoLogo } from "@/components/NemoLogo";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
-import { useProducts } from "@/lib/db/hooks";
+import { useInboxCount, useProducts } from "@/lib/db/hooks";
 import { productValue } from "@/lib/db/products";
 import { EMPTY_QUERY, facetOptions, productQueryHref, type FacetField } from "@/lib/productSearch";
 
@@ -32,6 +32,8 @@ export default function Home() {
     const [selectedTab, setSelectedTab] = useState<TabValue>("category");
     // 기기 저장소를 읽는다 — 다른 화면에서 등록·삭제하면 저절로 다시 그려진다
     const stored = useProducts();
+    /** 넣어 두고 아직 기록하지 않은 사진(#294) */
+    const waiting = useInboxCount() ?? 0;
     const loading = stored === undefined;
     const products = useMemo(() => stored ?? [], [stored]);
     const totalCount = products.length;
@@ -70,16 +72,16 @@ export default function Home() {
                 <NemoLogo size={42} />
                 <div className="min-w-0">
                     <h1 className="font-display text-2xl leading-none">NEMO</h1>
-                    <p className="text-ink-soft mt-1 text-[11px]">가진 물건을 기록하고, 그 가치를 한눈에</p>
+                    <p className="mt-1 text-[11px] text-ink-soft">가진 물건을 기록하고, 그 가치를 한눈에</p>
                 </div>
             </header>
 
             {loading ? (
-                <p className="text-ink-soft py-16 text-center text-sm">여는 중…</p>
+                <p className="py-16 text-center text-sm text-ink-soft">여는 중…</p>
             ) : (
                 <div className="flex flex-col gap-4">
                     {/* 인사 카드 — 캐릭터 옆에 자산 요약 한 줄, 그리고 유일한 먹 채움 버튼 */}
-                    <section className="sticker rounded-nemo bg-paper flex items-center gap-3 px-4 py-4">
+                    <section className="sticker flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
                         <span className="shrink-0 leading-none">
                             <NemoFace size={76} />
                         </span>
@@ -89,7 +91,7 @@ export default function Home() {
                             </p>
                             {/* 금액은 손글씨 대신 sans + 고정폭 숫자 (Price 가 보장한다) */}
                             {totalCount === 0 ? (
-                                <p className="text-ink-soft mt-0.5 text-[12px]">
+                                <p className="mt-0.5 text-[12px] text-ink-soft">
                                     첫 물건을 등록하면 가치를 합산해 보여줘요.
                                 </p>
                             ) : (
@@ -98,12 +100,27 @@ export default function Home() {
                             {/* 금액(인라인)과 같은 줄에 붙어 겹치지 않도록 버튼은 다음 줄에 둔다 */}
                             <Link
                                 href="/product/quick"
-                                className="sticker sticker-press bg-ink text-paper mt-2 block w-fit rounded-full px-4 py-1.5 text-[13px] font-bold"
+                                className="sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-[13px] font-bold text-paper"
                             >
                                 + 물건 등록
                             </Link>
                         </div>
                     </section>
+
+                    {waiting > 0 && (
+                        <Link
+                            href="/product/quick"
+                            className="sticker sticker-press flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+                        >
+                            <span className="min-w-0">
+                                <span className="block text-sm font-bold">등록 대기 {waiting}개</span>
+                                <span className="block text-xs text-ink-soft">
+                                    넣어 둔 사진을 이어서 기록해 주세요.
+                                </span>
+                            </span>
+                            <Icon name="chevron-right" className="text-lg text-ink-soft" />
+                        </Link>
+                    )}
 
                     {/* 스탯 3칸 — 색이 아니라 먹선 아웃라인으로 나란히 */}
                     <section className="grid grid-cols-3 gap-2.5">
@@ -134,7 +151,7 @@ export default function Home() {
                                         </Chip>
                                     ))}
                                     {restCount > 0 && (
-                                        <Chip as="span" className="text-ink-soft tabular-nums">
+                                        <Chip as="span" className="tabular-nums text-ink-soft">
                                             그 외 {restCount}
                                             {selectedTab === "category" ? "종" : "곳"}
                                         </Chip>
@@ -147,7 +164,7 @@ export default function Home() {
                                 title="최근 등록"
                                 titleClassName="scribble"
                                 action={
-                                    <Link href="/product" className="text-ink-soft text-[12px] font-bold">
+                                    <Link href="/product" className="text-[12px] font-bold text-ink-soft">
                                         전체 보기 →
                                     </Link>
                                 }
