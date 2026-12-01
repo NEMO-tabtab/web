@@ -40,11 +40,13 @@ describe("pointFacts", () => {
             attendanceDays: 0,
             barcodes: null,
             invites: null,
+            approvals: null,
         });
-        expect(pointFacts([], { attendanceDays: 3, barcodes: 0, invites: 2 })).toMatchObject({
+        expect(pointFacts([], { attendanceDays: 3, barcodes: 0, invites: 2, approvals: 1 })).toMatchObject({
             attendanceDays: 3,
             barcodes: 0,
             invites: 2,
+            approvals: 1,
         });
     });
 });
@@ -120,6 +122,25 @@ describe("scorePoints", () => {
         expect(line(known, "invite")).toMatchObject({ count: 1, points: 50 });
         // 바코드 60 + 초대 50 + 첫 바코드 기여 30
         expect(known.total).toBe(140);
+    });
+
+    it("심사를 처음 통과하면 업적을 얻는다 — 0건이면 잠겨 있고, 모르면 모름", () => {
+        const approval = (approvals?: number | null) => {
+            const summary = scorePoints(pointFacts([], { approvals }));
+            return {
+                summary,
+                progress: summary.achievements.find((each) => each.achievement.id === "first-approval")!,
+            };
+        };
+
+        expect(approval().progress).toMatchObject({ done: false, unknown: true });
+        expect(approval(0).progress).toMatchObject({ done: false, unknown: false, remaining: 1 });
+
+        const passed = approval(1);
+        expect(passed.progress).toMatchObject({ done: true, unknown: false, remaining: 0 });
+        expect(passed.summary.newlyMet).toEqual(["first-approval"]);
+        // 업적 30점뿐 — 통과 건마다의 활동 포인트는 아직 정하지 않았다(#303)
+        expect(passed.summary.total).toBe(30);
     });
 
     it("업적을 모두 얻으면 다음 업적은 없다", () => {

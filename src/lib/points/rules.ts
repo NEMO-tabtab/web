@@ -5,7 +5,7 @@
 
 /**
  * 포인트를 셈하는 사실. 잔액을 저장하지 않고 이 값들로 그때그때 셈한다.
- * 서버만 아는 개수(바코드·초대)는 로그인 전이거나 받지 못했으면 null — "0개"와 "모름"을 가른다.
+ * 서버만 아는 개수(바코드·초대·심사 통과)는 로그인 전이거나 받지 못했으면 null — "0개"와 "모름"을 가른다.
  */
 export interface PointFacts {
     /** 살아 있는 물건 기록 수(`deletedAt` 없음). 수량이 아니라 기록 한 건이 하나다 */
@@ -22,6 +22,8 @@ export interface PointFacts {
     barcodes: number | null;
     /** 내가 초대해 가입한 사람 수(서버, #185). 모르면 null */
     invites: number | null;
+    /** 내가 올린 것 중 사용자 심사를 통과한 수(서버, #303). 모르면 null */
+    approvals: number | null;
 }
 
 export type ActivityId = "item" | "photo" | "origin" | "shop" | "attendance" | "barcode" | "invite";
@@ -115,6 +117,14 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
         description: "못 찾은 바코드를 처음 올려요(로그인)",
         points: 30,
         fact: "barcodes",
+        goal: 1,
+    },
+    {
+        id: "first-approval",
+        title: "첫 심사 통과",
+        description: "내가 올린 정보가 처음 심사를 통과해요(로그인)",
+        points: 30,
+        fact: "approvals",
         goal: 1,
     },
 ];
