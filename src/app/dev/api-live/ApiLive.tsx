@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Badge, Button, Card, Input, PageHeader, PageShell, Text } from "@/components/common";
+import { Badge, Button, Card, Icon, Input, PageHeader, PageShell, Text } from "@/components/common";
 import { API_CONFIGURED, API_MOCK_ENABLED, ApiError, DEFAULT_API_BASE } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/errors";
 import { DEV_TOOLS_ALWAYS_ON, lockDevTools } from "@/lib/devTools";
@@ -117,6 +117,18 @@ export default function ApiLive() {
                     {runningAll ? "확인하는 중…" : "모두 확인"}
                 </Button>
             </Card>
+
+            {/* 여기서 부를 수 없는 것 — 아직 붙이지 않은 기능은 따로 정리한다(#314) */}
+            <Link
+                href="/dev/pending-api"
+                className="sticker sticker-press mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+            >
+                <span className="min-w-0">
+                    <span className="block text-sm font-bold">아직 연결 안 된 기능</span>
+                    <span className="block text-xs text-ink-soft">무엇이 남았고 어떻게 붙일지 정리했어요.</span>
+                </span>
+                <Icon name="chevron-right" className="text-lg text-ink-soft" />
+            </Link>
 
             <ul className="mt-4 space-y-3">
                 {LIVE_CHECKS.map((check) => {
