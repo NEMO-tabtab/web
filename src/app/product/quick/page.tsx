@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { Button, Card, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
-import { useProducts } from "@/lib/db/hooks";
+import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
+import { removeInboxItems, saveInboxCommon } from "@/lib/db/inbox";
 import { createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PullResultCard } from "@/components/product/PullResultCard";
@@ -14,6 +15,7 @@ import { fillRegistration } from "@/lib/ai/photoFill";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
 import { QUICK_CATEGORY, QUICK_MAX, localDay, quickDefaults, quickInputs } from "@/lib/quickAdd";
+import { readPendingIntake } from "@/lib/inbox/intake";
 import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
 import { mySeries } from "@/lib/series";
 import { SeriesField } from "../components/SeriesField";
@@ -39,7 +41,9 @@ export default function QuickAddPage() {
     // 저장 중 표시는 다시 그려진 뒤에야 버튼을 막는다 — 같은 순간 두 번 눌리는 것은 ref 로 막는다
     const savingRef = useRef(false);
 
-    const { drafts, room, addFiles, rename, remove, ask, asking, askableCount } = useQuickDrafts();
+    const stored = useInboxSnapshot();
+    const { drafts, room, pending, unsaved, addFiles, rename, remove, ask, asking, askableCount } =
+        useQuickDrafts(stored);
     const [price, setPrice] = useState("");
     const [purchasePlace, setPurchasePlace] = useState("");
     const [seriesName, setSeriesName] = useState("");
@@ -62,16 +66,34 @@ export default function QuickAddPage() {
     const [defaults, setDefaults] = useState<ReturnType<typeof quickDefaults>>(null);
     const defaultsRead = useRef(false);
     useEffect(() => {
-        if (!products || defaultsRead.current) return;
+        if (!products || !stored || defaultsRead.current) return;
         defaultsRead.current = true;
         const found = quickDefaults(products, new Date());
         setDefaults(found);
+        // 대기 중이거나 담는 중인 사진이 있으면 그때 적어 둔 값을 그대로 잇는다
+        const waiting = stored.items.length > 0 || readPendingIntake() > 0;
         // 오늘 이미 등록했다면 같은 자리에서 이어 뽑는 중으로 보고 미리 채운다
-        if (found?.fromToday) {
-            setPrice(found.price ? String(found.price) : "");
-            setPurchasePlace(found.purchasePlace);
-        }
-    }, [products]);
+        const today = found?.fromToday ? found : null;
+        const common = waiting
+            ? stored.common
+            : {
+                  price: today?.price ? String(today.price) : "",
+                  purchasePlace: today?.purchasePlace ?? "",
+                  seriesName: "",
+              };
+        setPrice(common.price);
+        setPurchasePlace(common.purchasePlace);
+        setSeriesName(common.seriesName);
+        // 바뀐 것이 없어도 적는다 — 지난 묶음의 값이 남아 있다가 새 사진에 붙지 않게
+        void saveInboxCommon(common).catch(() => {});
+    }, [products, stored]);
+
+    // 함께 넣을 값도 대기함에 적어 둔다 — 읽어 오기 전의 빈 값으로 덮지 않게, 읽은 뒤에만
+    useEffect(() => {
+        if (!defaultsRead.current) return;
+        // 적지 못해도 화면의 값은 그대로 쓴다
+        void saveInboxCommon({ price, purchasePlace, seriesName }).catch(() => {});
+    }, [price, purchasePlace, seriesName]);
 
     // 기록하기 버튼은 화면 아래에 있다 — 저장하면 맨 위의 결과가 보이도록 올려 준다
     const resultRef = useRef<HTMLDivElement>(null);
@@ -99,13 +121,13 @@ export default function QuickAddPage() {
         [defaults, price, purchasePlace],
     );
 
-    const handleFiles = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files ?? []);
         // 같은 사진을 다시 고를 수 있게 비운다
         event.target.value = "";
         if (files.length === 0) return;
         setError(null);
-        await addFiles(files);
+        void addFiles(files);
     };
 
     const handleSave = async () => {
@@ -122,8 +144,10 @@ export default function QuickAddPage() {
             localDay(new Date()),
             // AI 가 알아본 카테고리·브랜드·메모를 함께 넣는다. 이름은 위에서 칸에 적힌 대로 들어갔다
         ).map((input, index) => {
-            const fill = batch[index].fill;
-            return fill ? fillRegistration(input, fill).next : input;
+            const { fill, addedDay } = batch[index];
+            // 구매일은 사진을 넣은 날 — 며칠 뒤에 기록해도 그날로
+            const dated = { ...input, purchaseDate: addedDay };
+            return fill ? fillRegistration(dated, fill).next : dated;
         });
 
         // 저장하기 전의 기록 — 방금 넣은 것이 새 종류인지 가를 기준이다
@@ -134,8 +158,11 @@ export default function QuickAddPage() {
         try {
             // 하나씩 저장한다 — 중간에 실패해도 앞의 것은 남고, 남은 사진은 화면에 그대로 둔다
             for (const [index, input] of inputs.entries()) {
-                created.push(await createProduct(input, [batch[index].blob]));
+                // 대기 항목의 id 를 물건의 id 로 — 중간에 끊겨 다시 눌러도 두 번 저장되지 않는다
+                created.push(await createProduct(input, [batch[index].photo], batch[index].id));
                 done += 1;
+                // 빼지 못해도 위의 id 덕분에 다시 눌러 같은 물건이 생기지는 않는다
+                await removeInboxItems([batch[index].id]).catch(() => {});
                 // 시리즈를 골랐으면 이름을 안 적어도 시리즈 이름으로 저장된다
                 if (!batch[index].name.trim() && !hasSeries) unnamed += 1;
             }
@@ -144,7 +171,7 @@ export default function QuickAddPage() {
             setError(`${batch.length - done}개를 기록하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.`);
         }
 
-        const savedKeys = new Set(batch.slice(0, done).map((draft) => draft.key));
+        const savedKeys = new Set(batch.slice(0, done).map((draft) => draft.id));
         remove(savedKeys);
         setSaved((prev) => ({ count: prev.count + done, unnamed: prev.unnamed + unnamed }));
         if (done > 0) {
@@ -179,7 +206,10 @@ export default function QuickAddPage() {
                 </div>
             )}
 
-            <Section title="사진" description={`사진 한 장이 물건 하나예요. 한 번에 ${QUICK_MAX}장까지.`}>
+            <Section
+                title="사진"
+                description={`사진 한 장이 물건 하나예요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.`}
+            >
                 {/* 카메라는 찍을 때마다 한 장씩, 앨범은 여러 장을 한꺼번에 */}
                 <input
                     ref={cameraRef}
@@ -201,7 +231,8 @@ export default function QuickAddPage() {
                     <button
                         type="button"
                         className={pickButton}
-                        disabled={room <= 0}
+                        // 대기함을 읽기 전에는 몇 장이 남았는지 모른다
+                        disabled={!stored || room <= 0}
                         onClick={() => cameraRef.current?.click()}
                     >
                         <Icon name="camera" className="text-2xl" />
@@ -210,7 +241,8 @@ export default function QuickAddPage() {
                     <button
                         type="button"
                         className={pickButton}
-                        disabled={room <= 0}
+                        // 대기함을 읽기 전에는 몇 장이 남았는지 모른다
+                        disabled={!stored || room <= 0}
                         onClick={() => galleryRef.current?.click()}
                     >
                         <Icon name="image" className="text-2xl" />
@@ -223,16 +255,27 @@ export default function QuickAddPage() {
                     </Link>
                 </div>
 
+                {pending > 0 && (
+                    <Text size="xs" tone="muted" className="mt-3" role="status">
+                        사진 {pending}장을 담는 중이에요…
+                    </Text>
+                )}
+                {unsaved && (
+                    <Text size="xs" tone="danger" className="mt-3" role="alert">
+                        기기에 담아 두지 못했어요. 이 화면을 벗어나기 전에 기록해 주세요.
+                    </Text>
+                )}
+
                 {drafts.length > 0 && (
                     <ul className="mt-4 space-y-3">
                         {drafts.map((draft, index) => (
                             <DraftRow
-                                key={draft.key}
+                                key={draft.id}
                                 draft={draft}
                                 index={index}
                                 hasSeries={hasSeries}
-                                onRename={(name) => rename(draft.key, name)}
-                                onRemove={() => remove(new Set([draft.key]))}
+                                onRename={(name) => rename(draft.id, name)}
+                                onRemove={() => remove(new Set([draft.id]))}
                             />
                         ))}
                     </ul>
@@ -254,7 +297,7 @@ export default function QuickAddPage() {
 
             <Card padding="sm" className="space-y-4">
                 <Text size="sm" tone="muted">
-                    아래 값은 이번에 등록하는 모든 물건에 똑같이 들어가요. 구매일은 오늘이에요.
+                    아래 값은 이번에 등록하는 모든 물건에 똑같이 들어가요. 구매일은 사진을 넣은 날이에요.
                 </Text>
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />
                 <div className="grid grid-cols-2 gap-3">
