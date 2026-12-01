@@ -354,3 +354,23 @@ describe("productValue", () => {
         expect(productValue({ price: 1500, count: 3 })).toBe(4500);
     });
 });
+
+describe("id 를 정해 등록하기", () => {
+    it("같은 id 로 다시 등록해도 기록과 사진이 하나만 남는다", async () => {
+        const first = await createProduct(input({ name: "키링" }), [blob("a")], "draft-1");
+        const second = await createProduct(input({ name: "다른 이름" }), [blob("b")], "draft-1");
+
+        expect([first, second]).toEqual(["draft-1", "draft-1"]);
+        expect((await getProduct("draft-1"))?.name).toBe("키링");
+        expect(await listImages("draft-1")).toHaveLength(1);
+    });
+
+    it("지운 기록은 같은 id 로 되살리지 않는다", async () => {
+        await createProduct(input(), [], "draft-2");
+        await deleteProduct("draft-2");
+
+        await createProduct(input(), [], "draft-2");
+
+        expect(await getProduct("draft-2")).toBeUndefined();
+    });
+});
