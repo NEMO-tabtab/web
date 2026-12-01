@@ -1,17 +1,38 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button, Checkbox, Icon, Input, Text } from "@/components/common";
+import { stickerCache } from "@/lib/cutout/stickerCache";
 import { useObjectUrl } from "@/lib/db/hooks";
 
 import type { Draft } from "./useQuickDrafts";
 
-function Thumbnail({ blob, alt }: { blob: Blob; alt: string }) {
-    const url = useObjectUrl(blob);
-    if (!url) return null;
-    return <Image src={url} alt={alt} fill sizes="72px" className="object-cover" />;
+/** 대기 목록 썸네일의 긴 변(px) — 72px 칸의 고해상도 화면까지 */
+const THUMB_EDGE = 192;
+
+/** 오린 모양이 있으면 누끼 스티커로, 없으면 사진으로 */
+function Thumbnail({ draft, alt }: { draft: Draft; alt: string }) {
+    const { id, photo, mask, addedAt } = draft;
+    const photoUrl = useObjectUrl(photo);
+    const [sticker, setSticker] = useState<string | null>(null);
+
+    useEffect(() => {
+        setSticker(null);
+        if (!mask) return;
+        let alive = true;
+        void stickerCache.url({ id, blob: photo, cutout: { mask, createdAt: addedAt } }, THUMB_EDGE).then((url) => {
+            if (alive) setSticker(url);
+        });
+        return () => {
+            alive = false;
+        };
+    }, [id, photo, mask, addedAt]);
+
+    if (sticker) return <Image src={sticker} alt={alt} fill sizes="72px" unoptimized className="object-contain p-1" />;
+    if (!photoUrl) return null;
+    return <Image src={photoUrl} alt={alt} fill sizes="72px" className="object-cover" />;
 }
 
 export interface DraftRowProps {
@@ -41,7 +62,7 @@ export function DraftRow({ draft, index, hasSeries, commonPrice, warnings, onCha
         <li className="space-y-2">
             <div className="flex items-center gap-3">
                 <div className="sticker checker relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-nemo">
-                    <Thumbnail blob={draft.photo} alt={`${number} 사진`} />
+                    <Thumbnail draft={draft} alt={`${number} 사진`} />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                     <Input

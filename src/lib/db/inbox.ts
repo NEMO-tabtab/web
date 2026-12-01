@@ -39,6 +39,10 @@ export interface InboxItem {
     purchaseDate?: string;
     /** false 면 기록할 때 사진을 붙이지 않고, AI 에게 보내거나 오리지도 않는다(구매 화면 캡처 등) */
     keepPhoto?: boolean;
+    /** 기기에서 오린 모양(누끼 마스크 PNG, #293) */
+    mask?: Blob;
+    /** 오려 봤지만 쓸 만하지 않았다 */
+    uncut?: boolean;
 }
 
 /** 바코드로 찾은 것 중 비어 있는 칸에 넣을 것. 사용자가 적은 이름은 건드리지 않는다 */

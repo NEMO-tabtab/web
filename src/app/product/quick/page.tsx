@@ -9,6 +9,8 @@ import { cn } from "@/lib/cn";
 import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
 import { rememberSeen, removeInboxItems, saveInboxCommon } from "@/lib/db/inbox";
 import { inboxRecords, needsName } from "@/lib/inbox/records";
+import { saveCoverCutout } from "@/lib/cutout/covers";
+import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
 import { createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PullResultCard } from "@/components/product/PullResultCard";
@@ -21,6 +23,9 @@ import { mySeries } from "@/lib/series";
 import { SeriesField } from "../components/SeriesField";
 import { DraftRow } from "./_components/DraftRow";
 import { useQuickDrafts } from "./_components/useQuickDrafts";
+
+/** 휴대폰 저장 공간 표시와 같은 단위(MiB)로 — 결정 기록 0010 의 "약 19MB" 와 같은 값이다 */
+const FIRST_DOWNLOAD_MB = Math.round(FIRST_DOWNLOAD_BYTES / 1024 / 1024);
 
 const pickButton = cn(
     "sticker sticker-press rounded-nemo bg-cream text-ink",
@@ -42,8 +47,23 @@ export default function QuickAddPage() {
     const savingRef = useRef(false);
 
     const stored = useInboxSnapshot();
-    const { drafts, room, pending, unsaved, warnings, addFiles, patch, remove, ask, asking, askableCount } =
-        useQuickDrafts(stored);
+    const {
+        drafts,
+        room,
+        pending,
+        unsaved,
+        warnings,
+        addFiles,
+        patch,
+        remove,
+        ask,
+        asking,
+        askableCount,
+        askableAllCut,
+        cutter,
+        hasUncut,
+        startCutting,
+    } = useQuickDrafts(stored);
     const [price, setPrice] = useState("");
     const [purchasePlace, setPurchasePlace] = useState("");
     const [seriesName, setSeriesName] = useState("");
@@ -159,6 +179,9 @@ export default function QuickAddPage() {
                 const { hash } = batch[index];
                 // 같은 사진을 다음에 알아보려는 것. 못 적거나 못 빼도 위의 id 덕분에 같은 물건이 두 번 생기지는 않는다
                 if (hash) await rememberSeen([{ hash, productId: id }]).catch(() => {});
+                // 대기함에서 오려 둔 모양은 그대로 붙인다. 못 붙여도 기록은 남고 나중에 다시 오릴 수 있다
+                const { mask } = batch[index];
+                if (mask && photos.length > 0) await saveCoverCutout(id, mask).catch(() => {});
                 await removeInboxItems([id]).catch(() => {});
                 // 시리즈를 골랐으면 이름을 안 적어도 시리즈 이름으로 저장된다
                 if (!batch[index].name.trim() && !hasSeries) unnamed += 1;
@@ -281,6 +304,20 @@ export default function QuickAddPage() {
                         ))}
                     </ul>
                 )}
+                {/* 오리는 도구를 받은 적이 없으면 눌러야 받는다 — 모바일 데이터로 모르는 사이에 받지 않게(0010) */}
+                {hasUncut && (cutter === "ask" || cutter === "failed") && (
+                    <div className="mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
+                        <Text size="xs" weight="bold" role="status">
+                            {cutter === "failed" ? "지금은 오리지 못했어요." : "물건만 오려서 볼까요?"}
+                            <span className="block font-normal text-ink-soft">
+                                처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요
+                            </span>
+                        </Text>
+                        <Button size="sm" variant="secondary" className="shrink-0" onClick={startCutting}>
+                            {cutter === "failed" ? "다시 해 보기" : "오려 보기"}
+                        </Button>
+                    </div>
+                )}
                 {/* 시리즈를 골랐으면 이름은 시리즈 이름으로 들어가므로 물어볼 것이 없다 */}
                 {drafts.length > 0 && !hasSeries && (
                     <div className="mt-4">
@@ -289,6 +326,7 @@ export default function QuickAddPage() {
                             busyLabel={`물어보는 중… ${asking.progress ?? ""}`}
                             busy={asking.progress !== null}
                             disabled={askableCount === 0}
+                            alreadyCut={askableAllCut}
                             onAsk={() => void ask()}
                             message={asking.message}
                         />

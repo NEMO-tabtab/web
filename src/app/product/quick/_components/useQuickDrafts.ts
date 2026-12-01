@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 
 import type { GoodsRegistration } from "@/lib/ai/goodsRecognition";
 import { PHOTO_FILL_MESSAGES, recognizePhoto, type PhotoAnswer } from "@/lib/ai/photoFill";
+import { isCutterReady } from "@/lib/cutout/engine";
 import type { InboxSnapshot } from "@/lib/db/hooks";
 import { modifyInboxItem, removeInboxItems, updateInboxItem, withBarcodeInfo, type InboxItem } from "@/lib/db/inbox";
+import { cutInboxPhoto, needsCut } from "@/lib/inbox/cutouts";
 import { intakePhotos, readPendingIntake, subscribeIntake } from "@/lib/inbox/intake";
 import { findWarnings } from "@/lib/inbox/warnings";
 import { AI_PER_PRESS, QUICK_MAX } from "@/lib/quickAdd";
@@ -35,6 +37,11 @@ function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed"
 
 /** 화면을 벗어났다 돌아와도 같은 사진을 두 번 묻지 않게 */
 let askInFlight = false;
+
+/**
+ * checking = 확인 중, ask = 도구를 받은 적이 없어 눌러야 받는다(0010), on = 저절로 오린다, failed = 도구를 못 받았다
+ */
+export type CutterPhase = "checking" | "ask" | "on" | "failed";
 
 /** 읽어 온 것과 화면에 있는 것을 합친다. 같은 사진은 화면 쪽(더 새것)을 남긴다 */
 function merge(stored: Draft[], shown: Draft[]): Draft[] {
@@ -97,6 +104,39 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         };
     }, [checked]);
 
+    const [cutter, setCutter] = useState<CutterPhase>("checking");
+    useEffect(() => {
+        let alive = true;
+        void isCutterReady().then((ready) => {
+            if (alive) setCutter(ready ? "on" : "ask");
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
+
+    // 한 장씩 오린다 — 하나가 끝나면 상태가 바뀌어 다음 것을 집는다. 화면을 벗어나면 남은 것은 다음에 오린다
+    const uncutNext = drafts.find(needsCut);
+    const nextId = cutter === "on" ? uncutNext?.id : undefined;
+    const nextPhoto = cutter === "on" ? uncutNext?.photo : undefined;
+    useEffect(() => {
+        if (!nextId || !nextPhoto) return;
+        let alive = true;
+        cutInboxPhoto(nextPhoto)
+            .then((change) => {
+                // 그 사이에 뺀 항목이면 대기함은 아무것도 바꾸지 않는다
+                void updateInboxItem(nextId, change).catch(() => {});
+                if (alive)
+                    setDrafts((prev) => prev.map((each) => (each.id === nextId ? { ...each, ...change } : each)));
+            })
+            .catch(() => {
+                if (alive) setCutter("failed");
+            });
+        return () => {
+            alive = false;
+        };
+    }, [nextId, nextPhoto]);
+
     const room = Math.max(0, QUICK_MAX - drafts.length - pending);
 
     const addFiles = (picked: File[]) => intakePhotos(picked.slice(0, room));
@@ -135,7 +175,8 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         try {
             for (const [index, target] of targets.entries()) {
                 setAsking({ progress: `${index + 1}/${targets.length}`, message: null });
-                const answer = await recognizePhoto(target.photo);
+                // 이미 오려 둔 모양이 있으면 다시 오리지 않는다
+                const answer = await recognizePhoto(target.photo, target.mask);
                 if (answer.kind === "failed") {
                     stopped = true;
                     break;
@@ -171,5 +212,11 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         ask,
         asking,
         askableCount: askable.length,
+        /** 물어볼 사진이 모두 이미 오려져 있다 — 오리는 도구를 받을 일이 없다 */
+        askableAllCut: askable.length > 0 && askable.every((draft) => draft.mask),
+        cutter,
+        /** 아직 오려 보지 않은 사진이 있다 */
+        hasUncut: uncutNext !== undefined,
+        startCutting: () => setCutter("on"),
     };
 }
