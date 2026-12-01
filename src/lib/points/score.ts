@@ -16,11 +16,12 @@ export interface PointRecord {
     hasPhoto: boolean;
 }
 
-/** 기기 밖에서 오는 사실. 출석일은 #182, 서버 개수는 #185가 채운다 */
+/** 기기 밖에서 오는 사실. 출석일은 #182, 서버 개수는 #185(바코드·초대)와 #303(심사 통과)이 채운다 */
 export interface ExtraFacts {
     attendanceDays?: number;
     barcodes?: number | null;
     invites?: number | null;
+    approvals?: number | null;
 }
 
 /** 물건 기록에서 사실을 뽑는다. 지운 물건은 어느 개수에도 들지 않는다 */
@@ -50,6 +51,7 @@ export function pointFacts(records: readonly PointRecord[], extra: ExtraFacts = 
         attendanceDays: extra.attendanceDays ?? 0,
         barcodes: extra.barcodes ?? null,
         invites: extra.invites ?? null,
+        approvals: extra.approvals ?? null,
     };
 }
 
