@@ -166,9 +166,12 @@ export const PENDING_FEATURES: readonly PendingFeature[] = [
         steps: [
             { who: "함께", text: "본인 확인 방식과 로그아웃이 무엇을 무효로 하는지 정하기 (#97 3-1)" },
             { who: "앱", text: "src/lib/api 를 거치는 화면으로 다시 열기" },
-            { who: "앱", text: "탈퇴 — Google Play는 계정을 만들 수 있는 앱에 앱 안과 웹의 계정 삭제 길을 요구해요" },
+            {
+                who: "앱",
+                text: "탈퇴(#317) — Google Play는 계정을 만들 수 있는 앱에 앱 안과 웹의 계정 삭제 길을 요구해요",
+            },
         ],
-        issues: [97, 104],
+        issues: [317, 97, 104],
         link: {
             label: "Google Play 계정 삭제 요구사항",
             href: "https://support.google.com/googleplay/android-developer/answer/13327111",
