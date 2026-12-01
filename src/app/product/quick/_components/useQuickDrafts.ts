@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import type { GoodsRegistration } from "@/lib/ai/goodsRecognition";
 import { PHOTO_FILL_MESSAGES, recognizePhoto, type PhotoAnswer } from "@/lib/ai/photoFill";
 import type { InboxSnapshot } from "@/lib/db/hooks";
-import { modifyInboxItem, removeInboxItems, updateInboxItem, type InboxItem } from "@/lib/db/inbox";
+import { modifyInboxItem, removeInboxItems, updateInboxItem, withBarcodeInfo, type InboxItem } from "@/lib/db/inbox";
 import { intakePhotos, readPendingIntake, subscribeIntake } from "@/lib/inbox/intake";
+import { findWarnings } from "@/lib/inbox/warnings";
 import { AI_PER_PRESS, QUICK_MAX } from "@/lib/quickAdd";
 
 /** 대기 중인 사진 한 장 = 물건 하나 */
@@ -26,7 +27,7 @@ function fillNote(fill: GoodsRegistration): string {
 function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed" }>): Partial<Draft> {
     if (answer.kind !== "found") return { aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
     return {
-        ...(!item.name.trim() && { name: answer.fill.name }),
+        ...(!item.name.trim() && { name: answer.fill.name, autoName: answer.fill.name }),
         fill: answer.fill,
         aiNote: fillNote(answer.fill),
     };
@@ -61,15 +62,40 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         setPending(readPendingIntake());
         return subscribeIntake((event) => {
             setPending(readPendingIntake());
-            if (event.kind !== "added") return;
-            setDrafts((prev) => merge(prev, [event.item]));
-            if (!event.stored) setUnsaved(true);
+            if (event.kind === "added") {
+                setDrafts((prev) => merge(prev, [event.item]));
+                if (!event.stored) setUnsaved(true);
+            }
+            // 대기함에는 이미 적혔다 — 화면도 그 사이에 적은 이름은 두고 빈 칸만 채운다
+            if (event.kind === "found") {
+                setDrafts((prev) =>
+                    prev.map((each) =>
+                        each.id === event.id ? { ...each, ...withBarcodeInfo(each, event.info) } : each,
+                    ),
+                );
+            }
         });
     }, []);
 
     useEffect(() => {
         if (stored) setDrafts((prev) => merge(stored.items, prev));
     }, [stored]);
+
+    /** 이미 있는 것 같다는 말. 이름을 적을 때마다 다시 찾지 않게, 해시·바코드가 바뀔 때만 본다 */
+    const [warnings, setWarnings] = useState<Record<string, string[]>>({});
+    const checked = JSON.stringify(drafts.map(({ id, hash, barcode }) => ({ id, hash, barcode })));
+    useEffect(() => {
+        let alive = true;
+        findWarnings(JSON.parse(checked))
+            .then((found) => {
+                if (alive) setWarnings(found);
+            })
+            // 알림은 도우미다 — 저장소를 못 읽으면 알리지 않을 뿐이다
+            .catch(() => {});
+        return () => {
+            alive = false;
+        };
+    }, [checked]);
 
     const room = Math.max(0, QUICK_MAX - drafts.length - pending);
 
@@ -82,15 +108,15 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         void updateInboxItem(id, change).catch(() => setUnsaved(true));
     };
 
-    const rename = (id: string, name: string) => patch(id, { name });
-
     const remove = (ids: ReadonlySet<string>) => {
         setDrafts((prev) => prev.filter((each) => !ids.has(each.id)));
         void removeInboxItems([...ids]).catch(() => setUnsaved(true));
     };
 
-    // 이름을 안 적었고 아직 물어보지 않은 사진만 묻는다
-    const askable = drafts.filter((draft) => !draft.name.trim() && draft.aiNote === undefined);
+    // 이름을 안 적었고 아직 물어보지 않은 사진만 묻는다. 남기지 않기로 한 사진은 보내지 않는다
+    const askable = drafts.filter(
+        (draft) => !draft.name.trim() && draft.aiNote === undefined && draft.keepPhoto !== false,
+    );
 
     /**
      * 이름을 안 적은 사진을 차례로 AI 에게 물어 이름을 채운다(#279). 한 장씩, 한 번 누를 때 12장까지 묻는다(0011) —
@@ -133,5 +159,17 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         });
     };
 
-    return { drafts, room, pending, unsaved, addFiles, rename, remove, ask, asking, askableCount: askable.length };
+    return {
+        drafts,
+        room,
+        pending,
+        unsaved,
+        warnings,
+        addFiles,
+        patch,
+        remove,
+        ask,
+        asking,
+        askableCount: askable.length,
+    };
 }
