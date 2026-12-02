@@ -7,7 +7,7 @@
 
 1. 열린 이슈에서 중복을 찾아 정리하고, 맞는 이슈가 없으면 만든다. 이슈 없이 작업을 시작하지 않는다 → [docs/issues.md](docs/issues.md)의 I4
 2. `main`에서 브랜치를 만든다: `종류/이슈번호/짧은-설명`
-3. 작게 커밋하고 PR을 연다 → [docs/pull-requests.md](docs/pull-requests.md)
+3. 작게 커밋하고 PR을 연다 → [docs/pull-requests.md](docs/pull-requests.md). 이슈와 PR의 글은 [docs/writing.md](docs/writing.md)대로 쓴다
 4. PR에 이 작업으로 모두 해결된 이슈를 `Closes #번호`로 적는다(I3). 미리보기 빌드가 성공하면 머지한다. [위험 영역](docs/production.md#위험-영역)이면 다른 1명의 승인을 먼저 받는다.
 5. 머지 = 운영 배포다 → [docs/production.md](docs/production.md)
 
