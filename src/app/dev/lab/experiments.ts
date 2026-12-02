@@ -1,0 +1,62 @@
+/*
+ * 실험 목록(#320). `/dev/lab` 이 이 목록을 그린다.
+ *
+ * 실험으로 정한 기능은 앱 화면에 붙이기 전에 시험 화면에서 먼저 확인한다. 규칙과 순서는 docs/experiments.md.
+ * 실험을 시작하면 여기에 한 줄을 더하고, 상태가 바뀔 때마다 여기만 고친다.
+ * 이 저장소와 화면은 공개된다 — 개인 사진, 서버의 약점, 비공개 저장소의 내용은 적지 않는다.
+ */
+
+export const STATUSES = {
+    testing: { title: "시험 중", description: "시험 화면에서 확인하고 있어요. 앱 화면에는 아직 붙지 않았어요." },
+    verified: { title: "확인됨", description: "시험을 통과했어요. 앱 화면에 붙이는 PR을 기다려요." },
+    applied: { title: "앱에 붙임", description: "앱 화면에 붙였고 시험 화면은 지웠어요." },
+    dropped: { title: "접음", description: "쓰지 않기로 했어요. 까닭은 이슈에 있어요." },
+} as const;
+
+export type ExperimentStatus = keyof typeof STATUSES;
+
+/** 위에서부터 보여 주는 순서 */
+export const STATUS_ORDER: readonly ExperimentStatus[] = ["testing", "verified", "applied", "dropped"];
+
+export interface Experiment {
+    /** 실험으로 정한 이슈 번호. 시험 화면의 주소(`/dev/lab/<번호>`)에도 쓴다 */
+    issue: number;
+    title: string;
+    status: ExperimentStatus;
+    /** 지금 어디까지 왔는지 */
+    now: string;
+    /** 휴대폰에서 확인할 것. 시험 중·확인됨이면 한 줄 이상 */
+    checks: readonly string[];
+    /** 시험 화면이 데이터를 바꾸거나 밖으로 보내는가. 그러면 미리보기 배포에서만 열린다 */
+    writes: boolean;
+    /** `src/app/dev/lab/<issue>/page.tsx` 가 있는가. 앱에 붙이거나 접으면 지운다 */
+    hasPage: boolean;
+    /** 시험 화면 PR(시험 중·확인됨)이나 앱에 붙인 PR(앱에 붙임) */
+    pr?: number;
+}
+
+/** 시험 화면의 주소. 없으면 null */
+export function labPath(experiment: Pick<Experiment, "issue" | "hasPage">): string | null {
+    return experiment.hasPage ? `/dev/lab/${experiment.issue}` : null;
+}
+
+/** 실험이 끝날 때까지 밟는 순서 */
+export const FLOW: readonly { title: string; detail: string }[] = [
+    { title: "이슈에서 실험으로 정해요", detail: "제목에 '실험'을 넣고, 무엇을 확인하면 되는지 적어요." },
+    {
+        title: "시험 화면 PR을 먼저 올려요",
+        detail: "/dev/lab/<이슈 번호> 주소에 시험 화면을 만들고 이 목록에 '시험 중'으로 올려요. 앱 화면은 건드리지 않아요. 머지하면 운영 앱에는 숨겨진 채 나가요.",
+    },
+    {
+        title: "휴대폰에서 확인해요",
+        detail: "읽기만 하는 화면은 이 기기의 개발자 메뉴로 열어요. 데이터를 바꾸거나 밖으로 보내는 화면은 Vercel 미리보기에서만 열려요.",
+    },
+    { title: "결과를 이슈에 적어요", detail: "통과하면 '확인됨', 아니면 '접음'으로 바꿔요." },
+    {
+        title: "앱 화면 PR을 따로 올려요",
+        detail: "앱에 붙이고, 시험 화면을 지우고, '앱에 붙임'으로 바꿔요.",
+    },
+];
+
+/** 아직 실험이 없다. 첫 실험을 시작하는 PR에서 한 줄을 더한다 */
+export const EXPERIMENTS: readonly Experiment[] = [];

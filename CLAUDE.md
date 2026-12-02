@@ -28,6 +28,7 @@
 | 코드 고치기 | `docs/code-conventions.md` |
 | 화면·문구 고치기 | `docs/design-system.md`, 앱의 `/design-system` |
 | 저장소·서버·인증·배포 | `docs/production.md`, `docs/decisions/0001-local-first-sync.md` |
+| 실험으로 정한 기능을 앱에 붙이기 전 | `docs/experiments.md` |
 | 규칙을 바꾸고 싶을 때 | `docs/principles.md`의 "규칙을 바꾸는 방법" |
 
 ## 명령

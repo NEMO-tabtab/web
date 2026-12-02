@@ -130,6 +130,18 @@ export default function ApiLive() {
                 <Icon name="chevron-right" className="text-lg text-ink-soft" />
             </Link>
 
+            {/* 실험으로 정한 기능은 앱에 붙이기 전에 여기서 먼저 확인한다(#320) */}
+            <Link
+                href="/dev/lab"
+                className="sticker sticker-press mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+            >
+                <span className="min-w-0">
+                    <span className="block text-sm font-bold">실험 목록</span>
+                    <span className="block text-xs text-ink-soft">앱에 붙이기 전에 시험 화면에서 먼저 확인해요.</span>
+                </span>
+                <Icon name="chevron-right" className="text-lg text-ink-soft" />
+            </Link>
+
             <ul className="mt-4 space-y-3">
                 {LIVE_CHECKS.map((check) => {
                     const result = results[check.id];
