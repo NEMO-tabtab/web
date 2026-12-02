@@ -9,6 +9,7 @@
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | 협업 흐름: 브랜치, 제목, 승인 (C1~C4) |
 | [issues.md](issues.md) | 이슈 쓰기 (I1~I4) |
 | [pull-requests.md](pull-requests.md) | PR 쓰기와 머지 (PR1~PR4) |
+| [writing.md](writing.md) | 이슈와 PR의 문장·말투·칸 구성 (W1~W4) |
 | [code-conventions.md](code-conventions.md) | 코드 구조와 규칙 (K1~K7) |
 | [design-system.md](design-system.md) | 화면 규칙 (U1~U8) |
 | [production.md](production.md) | 위험 영역, 사용자 데이터, 배포와 되돌리기 (R1~R6) |
@@ -47,3 +48,4 @@
 | | **I4** 작업은 이슈에서 시작, 만들기 전에 중복 정리 | 리뷰·자율 |
 | | **I3** 모두 해결된 이슈는 PR이 닫는다 | 리뷰·자율 |
 | | I1 이슈 크기 / I2 완료 조건 | 자율 |
+| | W1 앞쪽 칸은 말로, 코드는 개발 메모에 / W2 말투 / W3 번호 풀기 / W4 확인·짐작·정할 것 나누기 | 자율 |

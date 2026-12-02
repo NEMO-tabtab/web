@@ -4,10 +4,10 @@
 
 ## 설명 쓰기
 
-`.github/PULL_REQUEST_TEMPLATE.md`의 세 칸을 채웁니다.
+`.github/PULL_REQUEST_TEMPLATE.md`의 세 칸을 채웁니다. 문장을 어떻게 쓰는지는 [writing.md](writing.md)에 있습니다.
 
-- **Work Description**: 사용자나 코드에 무엇이 달라졌는지. 화면이 바뀌면 스크린샷을 붙입니다.
-- **Share**: 리뷰어가 먼저 볼 곳, 고민한 점, 직접 확인한 것.
+- **Work Description**: 기존 문제 → 원인 → 해결 → 바뀐 모습 순서로, 코드 이름 없이 말로 씁니다. 화면이 바뀌면 스크린샷을 붙입니다.
+- **Share**: 리뷰어가 먼저 볼 곳, 고민한 점, 직접 확인한 것과 확인하지 못한 것. 파일·함수 이름 같은 코드 이야기는 맨 아래 '개발 메모'에 씁니다.
 - **Related issue**: 이 PR로 내용이 모두 해결되는 이슈는 전부 `Closes #번호`, 일부만 해결되면 `Refs #번호`([issues.md](issues.md)의 I3).
 
 ## 규칙
