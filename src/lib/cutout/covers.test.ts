@@ -96,6 +96,41 @@ describe("cutOutCovers", () => {
         expect((await listImages(b))[0].cutout ?? null).toBeNull();
     });
 
+    it("멈추라고 한 뒤에 끝난 오리기도 저장한다 — 이미 한 일을 헛수고로 만들지 않는다(#323)", async () => {
+        const id = await createProduct(input("a"), [photo("a")]);
+        const controller = new AbortController();
+
+        const count = await cutOutCovers([id], {
+            signal: controller.signal,
+            cut: async (blob) => {
+                controller.abort();
+                return fakeCut(blob);
+            },
+        });
+        expect(count).toBe(0);
+        expect((await listImages(id))[0].cutout?.method).toBe("auto");
+    });
+
+    it("같은 물건을 동시에 부르면 한 번만 오리고, 부른 쪽 모두 결과를 받는다(#323)", async () => {
+        const id = await createProduct(input("a"), [photo("a")]);
+        let calls = 0;
+        const slowCut = async (blob: Blob) => {
+            calls += 1;
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            return fakeCut(blob);
+        };
+        const first: CoverCutout[] = [];
+        const second: CoverCutout[] = [];
+
+        await Promise.all([
+            cutOutCovers([id], { cut: slowCut, onEach: (each) => first.push(each) }),
+            cutOutCovers([id], { cut: slowCut, onEach: (each) => second.push(each) }),
+        ]);
+        expect(calls).toBe(1);
+        expect(first).toHaveLength(1);
+        expect(second).toHaveLength(1);
+    });
+
     it("모델을 준비하지 못하면 던진다 — 화면이 알리고 다시 해 볼 수 있게", async () => {
         const id = await createProduct(input("a"), [photo("a")]);
         await expect(

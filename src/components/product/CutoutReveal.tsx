@@ -72,21 +72,22 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
 
     useEffect(() => {
         if (attempt === 0) return;
-        const controller = new AbortController();
+        // 이 카드가 사라져도 오리기는 멈추지 않는다 — 이어서 다음 물건을 등록하거나 다른 화면으로 가도 뒤에서 계속 오린다(#323).
+        // 사라진 카드의 상태는 건드리지 않게 `alive` 로만 가린다
+        let alive = true;
         let done = 0;
 
         void (async () => {
             try {
-                setPhase({ kind: "preparing" });
+                if (alive) setPhase({ kind: "preparing" });
                 await prepareCutter();
-                if (controller.signal.aborted) return;
-                setPhase({ kind: "cutting", done: 0 });
+                if (alive) setPhase({ kind: "cutting", done: 0 });
                 await cutOutCovers(productIds, {
-                    signal: controller.signal,
                     // 못 오린 사진은 목록의 "한꺼번에 오리기"가 다시 세지 않게 적어 둔다(#270)
                     onFail: (imageId) => rememberFailed(imageId),
                     onEach: (cutout) => {
                         done += 1;
+                        if (!alive) return;
                         setPhase({ kind: "cutting", done });
                         setCutCount(done);
                         if (done > MAX_SHOWN) return;
@@ -99,14 +100,16 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                         );
                     },
                 });
-                if (!controller.signal.aborted) setPhase({ kind: "done" });
+                if (alive) setPhase({ kind: "done" });
             } catch {
                 // 모델을 받지 못했다(연결 끊김·저장 공간 등). 사진은 그대로이니 알리고 다시 해 볼 수 있게 둔다
-                if (!controller.signal.aborted) setPhase({ kind: "failed" });
+                if (alive) setPhase({ kind: "failed" });
             }
         })();
 
-        return () => controller.abort();
+        return () => {
+            alive = false;
+        };
     }, [attempt, productIds, after]);
 
     const extra = Math.max(0, cutCount - MAX_SHOWN);
@@ -165,6 +168,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                     {phase.kind === "preparing"
                         ? "오릴 준비를 하고 있어요…"
                         : `물건을 오리는 중이에요… ${Math.min(phase.done, productIds.length)}/${productIds.length}`}
+                    <span className="block font-normal">다른 일을 해도 뒤에서 계속 오려요</span>
                 </p>
             )}
             {phase.kind === "done" && shown.length > 0 && (

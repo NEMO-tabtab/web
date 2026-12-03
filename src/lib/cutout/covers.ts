@@ -23,7 +23,10 @@ export interface CoverCutout {
 export interface CutOutOptions {
     /** 하나 오릴 때마다 — 화면이 하나씩 띄운다 */
     onEach?: (cutout: CoverCutout) => void;
-    /** 화면을 떠나거나 새로 등록하면 남은 것은 오리지 않는다 */
+    /**
+     * 사용자가 직접 멈추라고 하면 남은 것은 오리지 않는다("멈추기" 버튼).
+     * 화면이 사라지는 것은 멈추는 이유가 아니다 — 다음 물건을 등록하거나 다른 화면으로 가도 뒤에서 이어서 오린다(#323).
+     */
     signal?: AbortSignal;
     /** 쓸 만하게 오리지 못한 사진 — "한꺼번에 오리기"가 다시 세지 않게 적어 둔다(#270) */
     onFail?: (imageId: string) => void;
@@ -31,10 +34,37 @@ export interface CutOutOptions {
     cut?: (photo: Blob) => Promise<Pick<AutoCutout, "png"> | null>;
 }
 
+/** 한 물건의 결과. null = 오릴 것이 없음(사진이 없거나 그 사이에 지움) */
+type CoverResult = { cutout: CoverCutout } | { failedImageId: string } | null;
+
+async function cutCover(productId: string, cut: NonNullable<CutOutOptions["cut"]>): Promise<CoverResult> {
+    const cover = await getCoverImage(productId);
+    if (!cover) return null;
+    if (cover.cutout) {
+        return { cutout: { productId, imageId: cover.id, photo: cover.blob, mask: cover.cutout.mask, fresh: false } };
+    }
+    const result = await cut(cover.blob);
+    if (!result) return { failedImageId: cover.id };
+    if (!(await saveCutout(cover.id, result.png, "auto"))) return null;
+    return { cutout: { productId, imageId: cover.id, photo: cover.blob, mask: result.png, fresh: true } };
+}
+
+/** 지금 오리고 있는 물건. 같은 물건을 동시에 두 번 오리지 않고, 먼저 시작한 것의 결과를 같이 받는다(#323) */
+const cutting = new Map<string, Promise<CoverResult>>();
+
+function cutCoverOnce(productId: string, cut: NonNullable<CutOutOptions["cut"]>): Promise<CoverResult> {
+    const running = cutting.get(productId);
+    if (running) return running;
+    const started = cutCover(productId, cut).finally(() => cutting.delete(productId));
+    cutting.set(productId, started);
+    return started;
+}
+
 /**
  * 물건마다 대표 사진을 하나씩 오려 사진 기록에 저장한다. 오린 수를 돌려준다.
  * - 이미 오려 둔 사진은 다시 오리지 않고 그것을 쓴다(손으로 고친 것을 덮지 않는다).
  * - 사진이 없거나, 쓸 만하게 오리지 못했거나, 그 사이에 지운 물건은 건너뛴다.
+ * - 같은 물건을 여러 곳에서 동시에 부르면 한 번만 오린다.
  * - 모델을 받거나 준비하다 실패하면(연결 끊김 등) 그대로 던진다 — 화면이 알리고 다시 해 볼 수 있게.
  */
 export async function cutOutCovers(productIds: string[], options: CutOutOptions = {}): Promise<number> {
@@ -42,21 +72,14 @@ export async function cutOutCovers(productIds: string[], options: CutOutOptions 
     let count = 0;
     for (const productId of productIds) {
         if (signal?.aborted) break;
-        const cover = await getCoverImage(productId);
-        if (!cover) continue;
-        if (cover.cutout) {
-            onEach?.({ productId, imageId: cover.id, photo: cover.blob, mask: cover.cutout.mask, fresh: false });
-            count += 1;
+        const done = await cutCoverOnce(productId, cut);
+        // 멈추라고 한 뒤에 끝난 것은 이미 저장됐다. 알리거나 세지 않을 뿐이다
+        if (signal?.aborted || !done) continue;
+        if ("failedImageId" in done) {
+            onFail?.(done.failedImageId);
             continue;
         }
-        const result = await cut(cover.blob);
-        if (signal?.aborted) continue;
-        if (!result) {
-            onFail?.(cover.id);
-            continue;
-        }
-        if (!(await saveCutout(cover.id, result.png, "auto"))) continue;
-        onEach?.({ productId, imageId: cover.id, photo: cover.blob, mask: result.png, fresh: true });
+        onEach?.(done.cutout);
         count += 1;
     }
     return count;

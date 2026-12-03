@@ -35,7 +35,7 @@ export function CutoutBackfill() {
     useEffect(() => {
         setFailed(readFailed());
         void isCutterReady().then(setReady);
-        return () => controller.current?.abort();
+        // 화면을 떠나도 오리기는 멈추지 않는다(#323). 멈추는 것은 "멈추기"를 눌렀을 때뿐이다
     }, []);
 
     const pending = useMemo(() => (covers ? pendingCutouts(covers, failed) : []), [covers, failed]);
