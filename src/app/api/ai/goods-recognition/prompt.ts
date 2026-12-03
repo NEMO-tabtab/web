@@ -4,8 +4,22 @@
  * 모델을 바꿀 때는 그림을 받는지, 무료 등급이 있는지, 종료 예정일을 먼저 본다: https://aistudio.google.com/docs/models
  */
 
+/** 높은 모델. 2026-12-03 기준 모델 목록에서 안정판이고 무료 등급이 있다. 비교 실험(#325)의 결과로 정한다 */
+export const HIGH_MODEL = "gemini-3.8-flash";
 /** 그림을 받는 가장 싸고 빠른 모델. 2026-11-30 기준 안정판이고 무료 등급이 있다 */
-export const MODEL = "gemini-3.5-flash-lite";
+export const LITE_MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * 위에서부터 먼저 묻고, 무료 한도가 찼다는 답을 받으면 다음 모델로 내려간다(#327).
+ * 기다리는 시간을 모두 더해도 서버 함수의 제한(`route.ts` 의 maxDuration, 25초)을 넘지 않게 한다.
+ */
+export const MODEL_STEPS = [
+    { model: HIGH_MODEL, timeoutMs: 12_000 },
+    { model: LITE_MODEL, timeoutMs: 15_000 },
+];
+
+/** 모든 시도를 합쳐 기다리는 시간(ms) */
+export const BUDGET_MS = 22_000;
 
 export const SYSTEM = [
     "You look at one photo of a collectible item that was cut out from its background and placed on white.",
