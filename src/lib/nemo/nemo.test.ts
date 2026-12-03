@@ -59,8 +59,8 @@ describe("표정 목록", () => {
 });
 
 describe("자세 목록", () => {
-    it("자세는 12개이고 모두 이름과 쓰는 순간, 딸린 표정이 있다", () => {
-        expect(POSE_IDS).toHaveLength(12);
+    it("자세는 13개이고 모두 이름과 쓰는 순간, 딸린 표정이 있다", () => {
+        expect(POSE_IDS).toHaveLength(13);
         for (const id of POSE_IDS) {
             expect(pose(id).label.length).toBeGreaterThan(0);
             expect(pose(id).when.length).toBeGreaterThan(0);
@@ -97,6 +97,28 @@ describe("자세 목록", () => {
                 }
             }
         }
+    });
+
+    it("받아 들기는 두 팔로 사진을 든다 — 팔 끝이 사진의 양옆에 닿고, 사진은 얼굴 밑에 있다", () => {
+        expect(pose("catch").arms).toEqual(["hold", "hold"]);
+        expect(pose("catch").props).toEqual(["photo"]);
+        // 사진의 겉 테두리 — 첫 획. 지도(길 찾기)처럼 팔 끝(왼쪽 x=20, 오른쪽 x=100)이 양옆 가운데에 온다
+        const [sheet] = PROPS.photo;
+        expect(sheet.fill).toBe("paper");
+        const left = arm("left", "hold");
+        const right = arm("right", "hold");
+        const end = (d: string) => d.split(" ").slice(-2).map(Number);
+        const [leftX] = end(left.d);
+        const [rightX] = end(right.d);
+        expect(leftX).toBe(20);
+        expect(rightX).toBe(CANVAS - 20);
+        // 사진 윗변(첫 획의 시작점)은 입과 볼 아래다 — 얼굴을 가리지 않는다
+        const top = Number(sheet.d.slice(1).split(" ")[1]);
+        expect(top).toBeGreaterThan(FACE.cheekY + FACE.cheekR);
+        expect(top).toBeGreaterThan(FACE.mouthY + 4);
+        // 정서 표시가 사진과 겹치지 않는다
+        const drawing = composeNemo({ pose: "catch", expression: "surprised" });
+        expect(drawing.layers).toHaveLength(2);
     });
 
     it("소품을 든 자세는 기울지 않고, 표정의 표시가 소품 자리와 겹치지 않는다", () => {
