@@ -5,6 +5,8 @@ import { useId, useState } from "react";
 import { Button, InfoRow, Input, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
 import { suggestName } from "@/lib/ai/client";
+import { useAiAccess } from "@/lib/ai/useAiAccess";
+import { AiLoginNotice } from "@/components/product/AiLoginNotice";
 import {
     CONTRIBUTE_TEXT_LIMIT,
     contributeBarcode,
@@ -71,6 +73,7 @@ export function BarcodeShareDialog({ contribution, onFinish }: BarcodeShareDialo
     const [name, setName] = useState(() => tidyContributionText(contribution.name));
     const [brandName, setBrandName] = useState(() => tidyContributionText(contribution.brandName ?? ""));
     const [suggesting, setSuggesting] = useState<Suggesting>("idle");
+    const aiAccess = useAiAccess();
     const nameId = useId();
     const brandId = useId();
 
@@ -197,7 +200,11 @@ export function BarcodeShareDialog({ contribution, onFinish }: BarcodeShareDialo
                         error={brandError(brandName)}
                         hint={`${brandName.length}/${CONTRIBUTE_TEXT_LIMIT}`}
                     />
-                    {otherScript && (
+                    {otherScript && !aiAccess && (
+                        // AI 는 로그인한 사람만 쓴다(#324)
+                        <AiLoginNotice>로그인하면 AI가 한국어 이름을 제안해 줘요.</AiLoginNotice>
+                    )}
+                    {otherScript && aiAccess && (
                         <div className="space-y-1.5">
                             <Button
                                 variant="outline"

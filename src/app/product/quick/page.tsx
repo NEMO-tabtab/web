@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Button, Card, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
+import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
 import { rememberSeen, removeInboxItems, saveInboxCommon } from "@/lib/db/inbox";
 import { inboxRecords, needsName } from "@/lib/inbox/records";
@@ -47,6 +48,7 @@ export default function QuickAddPage() {
     const savingRef = useRef(false);
 
     const stored = useInboxSnapshot();
+    const aiAccess = useAiAccess();
     const {
         drafts,
         room,
@@ -288,6 +290,22 @@ export default function QuickAddPage() {
                     </Text>
                 )}
 
+                {/* 사진을 넣으면 AI 로 채우는 길이 먼저 보이게 목록 위에 둔다(#324). 시리즈를 골랐으면 이름은 시리즈 이름으로 들어가므로 물어볼 것이 없다 */}
+                {drafts.length > 0 && !hasSeries && (
+                    <div className="mt-4">
+                        <PhotoFillPanel
+                            label="사진으로 이름 채우기"
+                            busyLabel={`물어보는 중… ${asking.progress ?? ""}`}
+                            busy={asking.progress !== null}
+                            disabled={askableCount === 0}
+                            alreadyCut={askableAllCut}
+                            onAsk={() => void ask()}
+                            message={asking.message}
+                            loginNotice="로그인하면 AI가 사진을 보고 이름을 채워 줘요."
+                        />
+                    </div>
+                )}
+
                 {drafts.length > 0 && (
                     <ul className="mt-4 space-y-3">
                         {drafts.map((draft, index) => (
@@ -296,6 +314,7 @@ export default function QuickAddPage() {
                                 draft={draft}
                                 index={index}
                                 hasSeries={hasSeries}
+                                aiReady={aiAccess}
                                 commonPrice={price}
                                 warnings={warnings[draft.id]}
                                 onChange={(change) => patch(draft.id, change)}
@@ -316,20 +335,6 @@ export default function QuickAddPage() {
                         <Button size="sm" variant="secondary" className="shrink-0" onClick={startCutting}>
                             {cutter === "failed" ? "다시 해 보기" : "오려 보기"}
                         </Button>
-                    </div>
-                )}
-                {/* 시리즈를 골랐으면 이름은 시리즈 이름으로 들어가므로 물어볼 것이 없다 */}
-                {drafts.length > 0 && !hasSeries && (
-                    <div className="mt-4">
-                        <PhotoFillPanel
-                            label="사진으로 이름 채우기"
-                            busyLabel={`물어보는 중… ${asking.progress ?? ""}`}
-                            busy={asking.progress !== null}
-                            disabled={askableCount === 0}
-                            alreadyCut={askableAllCut}
-                            onAsk={() => void ask()}
-                            message={asking.message}
-                        />
                     </div>
                 )}
             </Section>

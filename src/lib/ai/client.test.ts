@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { hasAiAccess } from "./access";
 import { recognizeGoods, suggestName } from "./client";
+
+// 로그인 확인은 기본으로 통과시킨다. 로그인하지 않은 경우는 아래에서 따로 본다
+vi.mock("./access", () => ({ hasAiAccess: vi.fn(() => true) }));
 
 const respondWith = (status: number, body: unknown) =>
     vi.stubGlobal(
@@ -14,6 +18,20 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+describe("로그인하지 않았을 때(#324)", () => {
+    it("서버를 부르지 않는다", async () => {
+        respondWith(200, { success: true, code: 200, data: { name: "하치와레" } });
+
+        vi.mocked(hasAiAccess).mockReturnValueOnce(false);
+        expect(await suggestName({ name: "ハチワレ" })).toBeNull();
+
+        vi.mocked(hasAiAccess).mockReturnValueOnce(false);
+        expect(await recognizeGoods(new Blob(["x"], { type: "image/jpeg" }))).toEqual({ kind: "login" });
+
+        expect(fetch).not.toHaveBeenCalled();
+    });
 });
 
 describe("이름 제안 받기", () => {

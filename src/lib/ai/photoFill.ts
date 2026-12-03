@@ -9,6 +9,7 @@ import { autoCutout } from "@/lib/cutout/engine";
 import { cutoutForAi } from "@/lib/cutout/render";
 import { addMemoLine } from "@/lib/db/products";
 
+import { hasAiAccess } from "./access";
 import { recognizeGoods, type GoodsAnswer } from "./client";
 import {
     GOODS_IMAGE_EDGE,
@@ -20,13 +21,14 @@ import {
 
 /**
  * found = 알아봄, unknown = AI 도 모름, uncut = 물건만 오려 내지 못해 보내지 않음,
- * failed = 물어보지 못함(오리는 도구를 못 받음·키 없음·한도·오프라인)
+ * failed = 물어보지 못함(오리는 도구를 못 받음·키 없음·한도·오프라인), login = 로그인하지 않아 물어보지 않음(#324)
  */
 export type PhotoAnswer =
     | { kind: "found"; found: GoodsRecognition; fill: GoodsRegistration }
     | { kind: "unknown" }
     | { kind: "uncut" }
-    | { kind: "failed" };
+    | { kind: "failed" }
+    | { kind: "login" };
 
 /** 테스트에서 바꿔 끼우는 것 — 오리기와 그림 만들기는 브라우저(캔버스)에서만 돈다 */
 export interface PhotoFillDeps {
@@ -41,6 +43,9 @@ export interface PhotoFillDeps {
  */
 export async function recognizePhoto(photo: Blob, mask?: Blob | null, deps: PhotoFillDeps = {}): Promise<PhotoAnswer> {
     const { cut = autoCutout, picture = cutoutForAi, recognize = recognizeGoods } = deps;
+
+    // 로그인하지 않았으면 오리지도 않는다 — 오리는 도구(약 19MB)를 받게 하지 않으려는 것이다
+    if (!hasAiAccess()) return { kind: "login" };
 
     let image: Blob | null;
     try {
@@ -111,6 +116,7 @@ export const PHOTO_FILL_MESSAGES = {
     unknown: "AI도 잘 모르겠대요. 직접 적어 주세요.",
     uncut: "사진에서 물건만 오려 내지 못해서 보내지 않았어요. 직접 적어 주세요.",
     failed: "지금은 물어보지 못했어요. 잠시 뒤 다시 해 보세요.",
+    login: "로그인하면 AI가 사진을 보고 채워 줘요.",
 } as const satisfies Record<Exclude<PhotoAnswer["kind"], "found">, string>;
 
 /** 알아본 뒤 화면에 적는 말 — 무엇을 봤고 어느 칸을 채웠는지 */
