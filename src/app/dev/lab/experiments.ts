@@ -58,5 +58,19 @@ export const FLOW: readonly { title: string; detail: string }[] = [
     },
 ];
 
-/** 아직 실험이 없다. 첫 실험을 시작하는 PR에서 한 줄을 더한다 */
-export const EXPERIMENTS: readonly Experiment[] = [];
+export const EXPERIMENTS: readonly Experiment[] = [
+    {
+        issue: 285,
+        title: "시리즈별 보기를 종류별 스티커 칸으로",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 예시 데이터로 모양과 속도를 휴대폰에서 봐야 해요.",
+        checks: [
+            "좁은 화면에서 한 줄에 몇 칸이 들어가고 종류 이름이 읽히는지",
+            "종류가 150개여도 스크롤과 그리기가 느려지지 않는지",
+            "스티커·사진·그림 없음이 섞여도 어울리는지, ‘×2’ 표시가 읽히는지",
+            "한 시리즈에 몇 칸까지 보여 주고 나머지를 ‘외 n종’으로 접을지",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+];
