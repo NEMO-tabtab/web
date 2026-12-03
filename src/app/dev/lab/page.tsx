@@ -86,8 +86,8 @@ function ExperimentCard({ experiment }: { experiment: Experiment }) {
     return (
         <Card padding="sm" className="space-y-3">
             <div className="space-y-1">
-                <h3 className="text-sm font-bold break-keep">{experiment.title}</h3>
-                <p className="text-ink-soft text-[13px] break-keep">{experiment.now}</p>
+                <h3 className="break-keep text-sm font-bold">{experiment.title}</h3>
+                <p className="break-keep text-[13px] text-ink-soft">{experiment.now}</p>
             </div>
 
             {experiment.writes && (
@@ -99,7 +99,7 @@ function ExperimentCard({ experiment }: { experiment: Experiment }) {
             {experiment.checks.length > 0 && (
                 <ul className="list-disc space-y-1 pl-5">
                     {experiment.checks.map((check) => (
-                        <li key={check} className="text-[13px] break-keep">
+                        <li key={check} className="break-keep text-[13px]">
                             {check}
                         </li>
                     ))}
