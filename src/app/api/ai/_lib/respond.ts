@@ -10,8 +10,12 @@ import { GeminiError, type GeminiFailure } from "./gemini";
 /** 서비스 워커·브라우저·CDN 어디에도 남기지 않는다 */
 const HEADERS = { "Cache-Control": "no-store" };
 
-export function ok(data: unknown): Response {
-    return Response.json({ success: true, message: "OK", code: 200, data }, { status: 200, headers: HEADERS });
+/** `headers` 는 응답 본문과 따로 알릴 것(예: 어느 모델이 답했는가) — 앱의 응답 모양을 바꾸지 않는다 */
+export function ok(data: unknown, headers: Record<string, string> = {}): Response {
+    return Response.json(
+        { success: true, message: "OK", code: 200, data },
+        { status: 200, headers: { ...HEADERS, ...headers } },
+    );
 }
 
 /** `error` 는 화면에 내지 않는 짧은 이름표다. 내부 사정(키, Gemini 의 응답)은 넣지 않는다 */
