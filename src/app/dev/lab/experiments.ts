@@ -60,6 +60,21 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 325,
+        title: "AI 모델 두 개의 물건 인식 비교",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 시험용 배포에 AI 키를 넣은 뒤, 정답을 아는 사진으로 두 모델의 답을 견줘야 해요.",
+        checks: [
+            "사진 20장 안팎으로 가벼운 모델과 높은 모델 가운데 어느 쪽이 더 많이 맞히는지",
+            "높은 모델이 더 느리다면 얼마나 느린지(평균 시간)",
+            "물건만 오려 보낼 때와 그냥 보낼 때 정답률이 얼마나 다른지",
+            "'모르겠대요'와 '틀림' 가운데 어느 쪽이 더 많은지 — 틀리는 것이 모르는 것보다 나쁘다",
+        ],
+        writes: true,
+        hasPage: true,
+        pr: 331,
+    },
+    {
         issue: 285,
         title: "시리즈별 보기를 종류별 스티커 칸으로",
         status: "testing",
