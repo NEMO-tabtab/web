@@ -41,6 +41,8 @@ export interface DraftRowProps {
     index: number;
     /** 시리즈를 골랐으면 이름 칸은 그 시리즈의 종류다 */
     hasSeries: boolean;
+    /** AI 로 이름을 채울 수 있는가(로그인했다, #324) — 이름 칸의 안내가 달라진다 */
+    aiReady?: boolean;
     /** 함께 넣는 1개 값 — 이 물건의 값 칸이 비면 이 값이 들어간다 */
     commonPrice: string;
     /** 이미 있는 것 같다는 말(막지 않는다) */
@@ -50,7 +52,16 @@ export interface DraftRowProps {
 }
 
 /** 대기 중인 사진 한 줄 — 사진, 이름 칸, 알아낸 것, 이 물건만의 값 */
-export function DraftRow({ draft, index, hasSeries, commonPrice, warnings, onChange, onRemove }: DraftRowProps) {
+export function DraftRow({
+    draft,
+    index,
+    hasSeries,
+    aiReady = false,
+    commonPrice,
+    warnings,
+    onChange,
+    onRemove,
+}: DraftRowProps) {
     // 따로 적어 둔 것이 있으면 펼쳐서 보여 준다 — 안 보이는 값이 들어가지 않게
     const [open, setOpen] = useState(() => Boolean(draft.price || draft.purchaseDate) || draft.keepPhoto === false);
     const number = `물건 ${index + 1}`;
@@ -67,7 +78,13 @@ export function DraftRow({ draft, index, hasSeries, commonPrice, warnings, onCha
                 <div className="min-w-0 flex-1 space-y-1">
                     <Input
                         aria-label={hasSeries ? `${number} 종류` : `${number} 이름`}
-                        placeholder={hasSeries ? "종류 (몰라도 돼요)" : "이름 (나중에 적어도 돼요)"}
+                        placeholder={
+                            hasSeries
+                                ? "종류 (몰라도 돼요)"
+                                : aiReady
+                                  ? "이름 (AI가 채워 줄 수 있어요)"
+                                  : "이름 (나중에 적어도 돼요)"
+                        }
                         value={draft.name}
                         onChange={(event) => onChange({ name: event.target.value })}
                     />

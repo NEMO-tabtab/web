@@ -26,7 +26,7 @@ function fillNote(fill: GoodsRegistration): string {
 }
 
 /** AI 의 답을 항목에 넣는다. 기다리는 사이에 적은 이름은 그대로 둔다 */
-function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed" }>): Partial<Draft> {
+function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed" | "login" }>): Partial<Draft> {
     if (answer.kind !== "found") return { aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
     return {
         ...(!item.name.trim() && { name: answer.fill.name, autoName: answer.fill.name }),
@@ -171,14 +171,15 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         askInFlight = true;
         const targets = askable.slice(0, AI_PER_PRESS);
         let found = 0;
-        let stopped = false;
+        /** 더 묻지 못하고 멈춘 까닭 — 물어보지 못했거나(failed), 로그인하지 않았다(login) */
+        let stopped: "failed" | "login" | null = null;
         try {
             for (const [index, target] of targets.entries()) {
                 setAsking({ progress: `${index + 1}/${targets.length}`, message: null });
                 // 이미 오려 둔 모양이 있으면 다시 오리지 않는다
                 const answer = await recognizePhoto(target.photo, target.mask);
-                if (answer.kind === "failed") {
-                    stopped = true;
+                if (answer.kind === "failed" || answer.kind === "login") {
+                    stopped = answer.kind;
                     break;
                 }
                 if (answer.kind === "found") found += 1;
@@ -195,7 +196,7 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         setAsking({
             progress: null,
             message: stopped
-                ? [summary, PHOTO_FILL_MESSAGES.failed].filter(Boolean).join(" ")
+                ? [summary, PHOTO_FILL_MESSAGES[stopped]].filter(Boolean).join(" ")
                 : (summary ?? "알아본 물건이 없어요. 이름은 직접 적어 주세요."),
         });
     };

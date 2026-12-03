@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Button, InfoRow, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { AiLoginNotice } from "@/components/product/AiLoginNotice";
 import { recognizeGoods } from "@/lib/ai/client";
 import {
     GOODS_IMAGE_EDGE,
@@ -11,6 +12,7 @@ import {
     type GoodsRecognition,
     type GoodsRegistration,
 } from "@/lib/ai/goodsRecognition";
+import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { cn } from "@/lib/cn";
 import { cutoutForAi, stickerFromStored, toPngBlob } from "@/lib/cutout/render";
 import { useObjectUrl, useProduct, useProductImages } from "@/lib/db/hooks";
@@ -39,7 +41,8 @@ type Asking =
     | { kind: "loading" }
     | { kind: "found"; found: GoodsRecognition; used: boolean }
     | { kind: "unknown" }
-    | { kind: "failed" };
+    | { kind: "failed" }
+    | { kind: "login" };
 
 const UNSURE = "모르겠어요";
 
@@ -67,6 +70,7 @@ export function StickerSheet({
     const [failed, setFailed] = useState(false);
     const [notice, setNotice] = useState<string | null>(null);
     const [asking, setAsking] = useState<Asking>({ kind: "idle" });
+    const aiAccess = useAiAccess();
     const previewUrl = useObjectUrl(file);
     const photoUrl = useObjectUrl(image && !image.cutout ? image.blob : null);
 
@@ -224,6 +228,9 @@ export function StickerSheet({
                                     </Button>
                                 )}
                             </>
+                        ) : !aiAccess ? (
+                            // AI 는 로그인한 사람만 쓴다(#324)
+                            <AiLoginNotice>로그인하면 AI가 이 물건이 무엇인지 알려 줘요.</AiLoginNotice>
                         ) : (
                             <>
                                 <Button
@@ -243,6 +250,11 @@ export function StickerSheet({
                                 {asking.kind === "failed" && (
                                     <Text size="xs" role="status">
                                         지금은 물어보지 못했어요. 잠시 뒤 다시 해 보세요.
+                                    </Text>
+                                )}
+                                {asking.kind === "login" && (
+                                    <Text size="xs" role="status">
+                                        로그인하면 AI에게 물어볼 수 있어요.
                                     </Text>
                                 )}
                                 <Text size="xs" tone="muted">

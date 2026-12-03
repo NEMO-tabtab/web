@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { hasAiAccess } from "./access";
 import type { GoodsAnswer } from "./client";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "./photoFill";
+
+// 로그인 확인은 기본으로 통과시킨다. 로그인하지 않은 경우는 아래에서 따로 본다
+vi.mock("./access", () => ({ hasAiAccess: vi.fn(() => true) }));
 
 const PHOTO = new Blob(["photo"]);
 const MASK = new Blob(["mask"]);
@@ -15,6 +19,15 @@ const deps = (answer: GoodsAnswer = { kind: "found", found: FOUND }) => ({
 });
 
 describe("recognizePhoto", () => {
+    it("로그인하지 않았으면 오리지도 보내지도 않는다(#324)", async () => {
+        vi.mocked(hasAiAccess).mockReturnValueOnce(false);
+        const d = deps();
+
+        expect(await recognizePhoto(PHOTO, undefined, d)).toEqual({ kind: "login" });
+        expect(d.cut).not.toHaveBeenCalled();
+        expect(d.recognize).not.toHaveBeenCalled();
+    });
+
     it("오려 둔 모양이 없으면 기기에서 오리고, 오린 그림만 보낸다", async () => {
         const d = deps();
 
@@ -139,6 +152,6 @@ describe("화면에 적는 말", () => {
     });
 
     it("알아보지 못한 까닭마다 말이 있다", () => {
-        expect(Object.keys(PHOTO_FILL_MESSAGES).sort()).toEqual(["failed", "uncut", "unknown"]);
+        expect(Object.keys(PHOTO_FILL_MESSAGES).sort()).toEqual(["failed", "login", "uncut", "unknown"]);
     });
 });
