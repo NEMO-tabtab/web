@@ -60,6 +60,21 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 326,
+        title: "빠른 등록에서 앱 안 카메라로 연속 촬영",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 설치한 앱과 휴대폰 브라우저에서 카메라가 열리고 연속으로 찍히는지 봐야 해요.",
+        checks: [
+            "카메라 켜기를 누르면 권한을 묻고, 허락하면 뒤쪽 카메라 화면이 뜨는지(안드로이드 앱, 홈 화면에 추가한 앱, 브라우저 각각)",
+            "30장을 이어서 찍어도 느려지거나 앱이 꺼지지 않는지(한 장에 걸리는 시간과 전체 크기를 봐요)",
+            "찍은 사진의 크기와 화질이 기본 카메라 앱으로 찍은 것과 크게 다르지 않은지",
+            "홈으로 나갔다 돌아왔을 때 카메라가 이어지는지, 아니면 꺼지는지(상태 줄의 live·ended)",
+            "권한을 거절했을 때 알아볼 말이 나오는지",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+    {
         issue: 285,
         title: "시리즈별 보기를 종류별 스티커 칸으로",
         status: "testing",
