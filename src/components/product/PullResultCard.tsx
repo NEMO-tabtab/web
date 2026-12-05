@@ -56,6 +56,8 @@ export interface PullResultCardProps {
     hasUnnamed: boolean;
     /** 방금 등록한 물건의 id. 주면 대표 사진을 오려 스티커로 띄운다(누끼, #262) */
     productIds?: string[];
+    /** 이어서 더 등록할 수 있는가. 로그인하지 않아 10개를 다 담았으면 false(#311) — 그때는 권하지 않는다 */
+    canContinue?: boolean;
 }
 
 /**
@@ -64,7 +66,13 @@ export interface PullResultCardProps {
  * 시리즈를 적은 가챠를 기록했으면 먼저 가챠 기계가 한 번 돈다(#244) — 손잡이가 돌고 캡슐이 나온 뒤에 나머지가 움직인다.
  * 움직임을 줄이도록 설정한 기기에서는 어느 것도 움직이지 않는다(globals.css).
  */
-export function PullResultCard({ placements, totalCount, hasUnnamed, productIds }: PullResultCardProps) {
+export function PullResultCard({
+    placements,
+    totalCount,
+    hasUnnamed,
+    productIds,
+    canContinue = true,
+}: PullResultCardProps) {
     const summary = summarize(placements);
     const rows = placements.filter((each): each is Exclude<Placement, { kind: "plain" }> => each.kind !== "plain");
     /** 가챠를 뽑아 기록했는가 — 시리즈를 적은 물건이 하나라도 있다 */
@@ -84,8 +92,8 @@ export function PullResultCard({ placements, totalCount, hasUnnamed, productIds 
                 <div className="min-w-0">
                     <p className="break-keep font-display text-xl leading-snug">{summary.headline}</p>
                     <p className="mt-0.5 text-[13px] font-bold text-ink-soft">
-                        지금까지 <span className="font-sans tabular-nums">{totalCount}</span>개 기록했어요. 이어서 더
-                        등록할 수 있어요.
+                        지금까지 <span className="font-sans tabular-nums">{totalCount}</span>개 기록했어요.
+                        {canContinue && " 이어서 더 등록할 수 있어요."}
                     </p>
                 </div>
             </div>

@@ -22,6 +22,7 @@ import { Modal } from "@/components/common/Modal";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
 import {
@@ -45,6 +46,8 @@ import {
 } from "@/lib/db/products";
 import { compressImage } from "@/lib/image";
 import { productListHref } from "@/lib/productSearch";
+import { isProductLimitError } from "@/lib/quota/productLimit";
+import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
@@ -199,6 +202,9 @@ export default function ProductForm(props: ProductFormProps) {
     );
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
+    // 로그인하지 않으면 10개까지만 담는다(#311). 이미 찼으면 새로 담는 화면에서 저장을 막고 로그인 길을 보여 준다
+    const quota = useProductRoom();
+    const limitReached = mode === "add" && quota.ready && !quota.loggedIn && quota.room <= 0;
     const [confirmDelete, setConfirmDelete] = useState(false);
     /** 누끼를 볼(#273)·고칠(#263) 사진. 이미 저장된 사진만 — 고친 모양은 그 자리에서 바로 저장된다 */
     const [cutoutImageId, setCutoutImageId] = useState<string | null>(null);
@@ -363,7 +369,7 @@ export default function ProductForm(props: ProductFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (savingRef.current) return;
+        if (savingRef.current || limitReached) return;
 
         // 사진이 있으면 이름은 나중에 적어도 된다(#199). 이름도 사진도 없는 기록만 막는다
         if (!formData.name.trim() && photos.length === 0) {
@@ -405,6 +411,12 @@ export default function ProductForm(props: ProductFormProps) {
             // 수정은 보던 목록(검색어·정렬·필터)으로 돌아간다. 새로 등록한 물건은 조건에 걸려 안 보일 수 있어 전체 목록으로 간다
             router.push(props.mode === "edit" ? productListHref() : "/product");
         } catch (error) {
+            // 다른 탭에서 먼저 찼을 때 — 안내가 저절로 뜨므로 실패 알림은 띄우지 않는다
+            if (isProductLimitError(error)) {
+                savingRef.current = false;
+                setIsSaving(false);
+                return;
+            }
             console.error(`${mode === "add" ? "등록" : "수정"} 실패:`, error);
             alert(`제품 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
             savingRef.current = false;
@@ -437,6 +449,8 @@ export default function ProductForm(props: ProductFormProps) {
             {/* 내비가 숨는 몰입 화면이라 빠져나갈 길을 헤더가 책임진다.
                 설치형 PWA(display: fullscreen)에는 주소창도 뒤로가기도 없다. */}
             <PageHeader title={pageTitle} description={pageDescription} backHref={productListHref()} />
+
+            {mode === "add" && <ProductLimitNotice quota={quota} />}
 
             {barcodeNotice && (
                 <Text size="sm" tone={barcodeNotice.tone} weight="bold" role="status">
@@ -741,9 +755,10 @@ export default function ProductForm(props: ProductFormProps) {
                         fullWidth
                         size="lg"
                         isLoading={isSaving}
+                        disabled={limitReached}
                         className="font-display text-lg"
                     >
-                        {submitButtonText}
+                        {limitReached ? "로그인하면 더 담을 수 있어요" : submitButtonText}
                     </Button>
                     {mode === "edit" && (
                         <Button
