@@ -60,6 +60,20 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 337,
+        title: "중복을 아크릴 키링 더미로 쌓아 3D로 돌려 보기",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 휴대폰에서 쌓이는 모습과 돌릴 때의 부드러움을 봐야 해요.",
+        checks: [
+            "쏟아져 쌓이는 모습과 더미의 모양이 자연스러운지",
+            "손가락으로 돌릴 때 150개에서도 끊기지 않는지(화면의 ‘초당 그림 수’ 확인)",
+            "물건 모양 그대로 오린 키링으로 읽히는지",
+            "쌓는 데 걸리는 시간과 기기 발열이 참을 만한지",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+    {
         issue: 326,
         title: "빠른 등록에서 앱 안 카메라로 연속 촬영",
         status: "testing",
