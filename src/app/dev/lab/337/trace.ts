@@ -143,16 +143,29 @@ export function smoothClosed(points: readonly Point[], rounds: number): Point[] 
     return current;
 }
 
+export interface TraceOptions {
+    /** 점을 줄일 때 허용하는 오차(칸). 클수록 점이 적다 */
+    epsilon?: number;
+    /** 모서리를 깎는 횟수. 한 번마다 점이 두 배가 된다 */
+    rounds?: number;
+}
+
 /**
  * 모양 칸(`mask` 가 0이 아닌 곳)의 바깥 윤곽을 0~1 범위의 점들로 돌려준다. 위쪽이 y가 큰 쪽이다.
  * 모양이 없으면 null.
  */
-export function traceOutline(mask: ArrayLike<number>, width: number, height: number): Point[] | null {
+export function traceOutline(
+    mask: ArrayLike<number>,
+    width: number,
+    height: number,
+    options: TraceOptions = {},
+): Point[] | null {
+    const { epsilon = 2.2, rounds = 1 } = options;
     const loop = boundaryLoop(mask, width, height);
     if (!loop) return null;
-    const simple = simplifyClosed(loop, 2.2);
+    const simple = simplifyClosed(loop, epsilon);
     if (simple.length < 3) return null;
-    const smooth = smoothClosed(simple, 1);
+    const smooth = smoothClosed(simple, rounds);
     return smooth.map((p) => ({ x: p.x / width, y: 1 - p.y / height }));
 }
 

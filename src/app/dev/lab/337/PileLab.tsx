@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, Chip, PageHeader, PageShell, Section, Text } from "@/components/common";
 
 import type { PileStats } from "./engine";
+import { TIERS, type Quality } from "./tiers";
 
 // three 는 무거우므로 이 화면에서만, 열린 뒤에 내려받는다
 const PileViewer = dynamic(() => import("./PileViewer"), { ssr: false });
@@ -18,11 +19,16 @@ const DESIGN_CHOICES = [
     { id: 12, label: "12종" },
 ] as const;
 
+const QUALITIES: readonly { id: Quality; label: string }[] = [
+    { id: "light", label: `${TIERS.light.label} (S10급)` },
+    { id: "rich", label: `${TIERS.rich.label} (무거움)` },
+];
+
 const CHECKS = [
     "쏟아져 쌓이는 모습과 더미의 모양이 자연스러운지",
-    "손가락으로 돌릴 때 150개에서도 끊기지 않는지(아래 ‘초당 그림 수’가 30을 넘는지)",
+    "S10급 휴대폰에서 150개를 돌릴 때 끊기지 않는지(아래 ‘초당 그림 수’가 30을 넘는지, ‘해상도 배율’이 많이 내려가지 않는지)",
     "물건 모양 그대로 오린 키링으로 읽히는지, 앞면 그림을 알아볼 수 있는지",
-    "쌓는 데 걸리는 시간(계산)이 참을 만한지",
+    "쌓는 데 걸리는 시간(계산)이 참을 만한지. ‘가볍게’와 ‘예쁘게’의 모양 차이가 받아들일 만한지",
     "오래 돌려도 기기가 뜨거워지지 않는지",
 ];
 
@@ -40,6 +46,7 @@ export default function PileLab() {
     const [designs, setDesigns] = useState<number>(4);
     const [runId, setRunId] = useState(1);
     const [autoRotate, setAutoRotate] = useState(false);
+    const [quality, setQuality] = useState<Quality>("light");
     const [stats, setStats] = useState<PileStats | null>(null);
 
     // 슬라이더를 끌 때마다 다시 쌓지 않도록, 멈춘 뒤에 반영한다
@@ -80,6 +87,7 @@ export default function PileLab() {
                             designs={designs}
                             runId={runId}
                             autoRotate={autoRotate}
+                            quality={quality}
                             onStats={setStats}
                         />
                         {(busy || stats?.phase === "error") && (
@@ -145,6 +153,31 @@ export default function PileLab() {
 
                     <div className="space-y-1.5">
                         <Text size="xs" tone="muted" weight="bold">
+                            화질
+                        </Text>
+                        <div className="flex flex-wrap gap-1.5" role="group" aria-label="화질">
+                            {QUALITIES.map((choice) => (
+                                <Chip
+                                    key={choice.id}
+                                    selected={quality === choice.id}
+                                    aria-pressed={quality === choice.id}
+                                    onClick={() => {
+                                        setStats(null);
+                                        setQuality(choice.id);
+                                    }}
+                                >
+                                    {choice.label}
+                                </Chip>
+                            ))}
+                        </div>
+                        <Text size="xs" tone="muted">
+                            ‘가볍게’는 2019년 휴대폰(갤럭시 S10)에서도 돌아가도록 줄인 방식이고, ‘예쁘게’는 지금까지의
+                            무거운 방식이에요.
+                        </Text>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <Text size="xs" tone="muted" weight="bold">
                             물건 종류 수
                         </Text>
                         <div className="flex flex-wrap gap-1.5" role="group" aria-label="물건 종류 수">
@@ -186,6 +219,8 @@ export default function PileLab() {
                         <Stat label="초당 그림 수" value={stats?.fps != null ? `${stats.fps}` : "—"} />
                         <Stat label="그리는 삼각형" value={stats ? stats.triangles.toLocaleString("ko-KR") : "—"} />
                         <Stat label="그리기 횟수" value={stats ? `${stats.calls}` : "—"} />
+                        <Stat label="해상도 배율" value={stats ? `${stats.pixelRatio}배` : "—"} />
+                        <Stat label="화질" value={TIERS[quality].label} />
                     </dl>
                 </Card>
             </Section>
