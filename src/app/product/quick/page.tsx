@@ -14,10 +14,13 @@ import { saveCoverCutout } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
 import { createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PullResultCard } from "@/components/product/PullResultCard";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
 import { QUICK_CATEGORY, QUICK_MAX, quickDefaults } from "@/lib/quickAdd";
+import { isProductLimitError } from "@/lib/quota/productLimit";
+import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { readPendingIntake } from "@/lib/inbox/intake";
 import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
 import { mySeries } from "@/lib/series";
@@ -49,6 +52,8 @@ export default function QuickAddPage() {
 
     const stored = useInboxSnapshot();
     const aiAccess = useAiAccess();
+    // 로그인하지 않으면 10개까지만 담는다(#311)
+    const quota = useProductRoom();
     const {
         drafts,
         room,
@@ -159,6 +164,9 @@ export default function QuickAddPage() {
         setError(null);
 
         const batch = drafts;
+        // 로그인하지 않았으면 남은 자리만큼만 기록하고, 나머지는 화면에 그대로 둔다(#311). 읽기 전이면 담을 때 저장소가 막는다
+        const allowed = quota.ready ? Math.min(batch.length, quota.room) : batch.length;
+        let left = batch.length - allowed;
         const records = inboxRecords(batch, {
             price,
             purchasePlace,
@@ -175,6 +183,7 @@ export default function QuickAddPage() {
         try {
             // 하나씩 저장한다 — 중간에 실패해도 앞의 것은 남고, 남은 사진은 화면에 그대로 둔다
             for (const [index, { id, input, photos }] of records.entries()) {
+                if (index >= allowed) break;
                 // 대기 항목의 id 를 물건의 id 로 — 중간에 끊겨 다시 눌러도 두 번 저장되지 않는다
                 created.push(await createProduct(input, photos, id));
                 done += 1;
@@ -188,10 +197,17 @@ export default function QuickAddPage() {
                 // 시리즈를 골랐으면 이름을 안 적어도 시리즈 이름으로 저장된다
                 if (!batch[index].name.trim() && !hasSeries) unnamed += 1;
             }
-        } catch {
-            // 무엇을 적었는지는 로그에 남기지 않는다(R4). 화면에서 알리고 남은 사진은 다시 시도할 수 있게 둔다
-            setError(`${batch.length - done}개를 기록하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.`);
+        } catch (caught) {
+            if (isProductLimitError(caught)) {
+                // 다른 탭에서 먼저 찼다 — 남은 사진은 그대로 둔다
+                left = batch.length - done;
+            } else {
+                // 무엇을 적었는지는 로그에 남기지 않는다(R4). 화면에서 알리고 남은 사진은 다시 시도할 수 있게 둔다
+                left = 0;
+                setError(`${batch.length - done}개를 기록하지 못했어요. 저장 공간을 확인하고 다시 눌러 주세요.`);
+            }
         }
+        if (left > 0) setError(`${left}개는 남겨 뒀어요. 로그인하면 이어서 담을 수 있어요.`);
 
         const savedKeys = new Set(batch.slice(0, done).map((draft) => draft.id));
         remove(savedKeys);
@@ -209,6 +225,9 @@ export default function QuickAddPage() {
     };
 
     const unnamedWithoutPhoto = drafts.filter((draft) => needsName(draft, seriesName)).length;
+    const limitReached = quota.ready && !quota.loggedIn && quota.room <= 0;
+    // 이번에 기록할 수 있는 수 — 로그인하지 않았으면 남은 자리까지
+    const savable = quota.ready ? Math.min(drafts.length, quota.room) : drafts.length;
 
     return (
         <PageShell className="space-y-6">
@@ -218,6 +237,8 @@ export default function QuickAddPage() {
                 onBack={handleBack}
             />
 
+            <ProductLimitNotice quota={quota} wanted={drafts.length} />
+
             {result && (
                 <div ref={resultRef} className="scroll-mt-4">
                     <PullResultCard
@@ -226,6 +247,7 @@ export default function QuickAddPage() {
                         totalCount={saved.count}
                         hasUnnamed={result.hasUnnamed}
                         productIds={result.productIds}
+                        canContinue={!limitReached}
                     />
                 </div>
             )}
@@ -400,11 +422,15 @@ export default function QuickAddPage() {
                     fullWidth
                     size="lg"
                     isLoading={isSaving}
-                    disabled={drafts.length === 0 || unnamedWithoutPhoto > 0}
+                    disabled={drafts.length === 0 || unnamedWithoutPhoto > 0 || limitReached}
                     className="font-display text-lg"
                     onClick={handleSave}
                 >
-                    {drafts.length > 0 ? `${drafts.length}개 기록하기` : "사진을 먼저 넣어 주세요"}
+                    {limitReached
+                        ? "로그인하면 더 담을 수 있어요"
+                        : drafts.length > 0
+                          ? `${savable}개 기록하기`
+                          : "사진을 먼저 넣어 주세요"}
                 </Button>
             </div>
         </PageShell>

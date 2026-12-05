@@ -1,5 +1,8 @@
 import Dexie from "dexie";
 
+import { currentProductLimit } from "@/lib/quota/currentLimit";
+import { ProductLimitError } from "@/lib/quota/productLimit";
+
 import { db, type ImageCutout, type Product, type ProductCatalog, type ProductImage } from "./index";
 
 /** 제품 한 건에 붙일 수 있는 사진 수 */
@@ -73,6 +76,11 @@ export async function listProducts(): Promise<Product[]> {
     return products.filter(isAlive);
 }
 
+/** 지금 담아 둔 물건 수. 삭제한 물건은 세지 않는다 */
+export async function countProducts(): Promise<number> {
+    return db.products.filter(isAlive).count();
+}
+
 /** 없거나 삭제됐으면 undefined */
 export async function getProduct(id: string): Promise<Product | undefined> {
     const product = await db.products.get(id);
@@ -100,13 +108,21 @@ export async function getCoverImage(productId: string): Promise<ProductImage | u
  *
  * `id` 를 넘기면 그 id 로 저장하고, 이미 있으면 아무것도 하지 않는다. 등록 대기함처럼 저장과 "대기에서 빼기"가
  * 다른 DB 라 한 번에 묶이지 않는 곳에서, 다시 눌러도 같은 물건이 두 번 생기지 않게 한다(#289).
+ *
+ * 로그인하지 않았으면 담아 둔 물건이 한도(10개)에 닿은 뒤로는 새로 담지 않고 `ProductLimitError` 를 던진다(#311).
+ * 세는 것과 담는 것이 한 트랜잭션이라, 탭 두 개에서 동시에 눌러도 한도를 넘지 않는다.
  */
 export async function createProduct(input: ProductInput, images: Blob[] = [], id: string = newId()): Promise<string> {
     const now = Date.now();
+    const limit = currentProductLimit();
 
     await db.transaction("rw", db.products, db.images, async () => {
         // 지운 기록(삭제 표시)이어도 되살리지 않는다
         if (await db.products.get(id)) return;
+        // 같은 id 로 다시 눌러도 이미 담은 것은 위에서 끝난다. 새로 담는 것만 센다
+        if (limit !== Infinity && (await db.products.filter(isAlive).count()) >= limit) {
+            throw new ProductLimitError(limit);
+        }
         await db.products.add({
             ...normalize(input),
             id,
