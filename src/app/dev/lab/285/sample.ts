@@ -40,34 +40,85 @@ const NAMES = [
     "푸른 별",
 ];
 
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const INK = "#222";
 
-/** 누끼 스티커처럼 배경이 투명한 그림 — 캡슐 하나 */
-function stickerPicture(hue: number): SamplePicture {
+/** 예시 캐릭터 네 가지. 윤곽(silhouette)은 스티커 테두리를 두를 때, 속(detail)은 색을 칠해 그릴 때 쓴다 */
+const SHAPES = [
+    {
+        // 가챠 캡슐
+        silhouette: `<circle cx="50" cy="52" r="30"/>`,
+        detail: (hue: number) =>
+            `<path d="M20 52 A30 30 0 0 1 80 52 Z" fill="hsl(${(hue + 40) % 360} 80% 88%)"/>` +
+            `<path d="M20 52 A30 30 0 0 0 80 52 Z" fill="hsl(${hue} 70% 72%)"/>` +
+            `<circle cx="50" cy="52" r="30" fill="none"/><line x1="20" y1="52" x2="80" y2="52"/>` +
+            `<ellipse cx="38" cy="38" rx="7" ry="4" fill="#fff" stroke="none" transform="rotate(-30 38 38)"/>`,
+    },
+    {
+        // 곰
+        silhouette: `<circle cx="50" cy="56" r="27"/><circle cx="29" cy="31" r="10"/><circle cx="71" cy="31" r="10"/>`,
+        detail: (hue: number) =>
+            `<circle cx="29" cy="31" r="10" fill="hsl(${hue} 55% 76%)"/><circle cx="71" cy="31" r="10" fill="hsl(${hue} 55% 76%)"/>` +
+            `<circle cx="50" cy="56" r="27" fill="hsl(${hue} 55% 76%)"/>` +
+            `<circle cx="40" cy="52" r="2.6" fill="${INK}" stroke="none"/><circle cx="60" cy="52" r="2.6" fill="${INK}" stroke="none"/>` +
+            `<ellipse cx="50" cy="61" rx="5" ry="3.5" fill="#fff"/><circle cx="33" cy="61" r="3.5" fill="#f4a3a3" stroke="none"/><circle cx="67" cy="61" r="3.5" fill="#f4a3a3" stroke="none"/>`,
+    },
+    {
+        // 별
+        silhouette: `<polygon points="50,12 61,38 89,40 67,58 74,86 50,70 26,86 33,58 11,40 39,38"/>`,
+        detail: (hue: number) =>
+            `<polygon points="50,12 61,38 89,40 67,58 74,86 50,70 26,86 33,58 11,40 39,38" fill="hsl(${(hue + 50) % 360} 85% 74%)"/>` +
+            `<circle cx="43" cy="50" r="2.4" fill="${INK}" stroke="none"/><circle cx="57" cy="50" r="2.4" fill="${INK}" stroke="none"/>` +
+            `<path d="M45 58 Q50 63 55 58" fill="none"/>`,
+    },
+    {
+        // 유령
+        silhouette: `<path d="M22 84 V48 A28 28 0 0 1 78 48 V84 L68 76 L59 84 L50 76 L41 84 L32 76 Z"/>`,
+        detail: (hue: number) =>
+            `<path d="M22 84 V48 A28 28 0 0 1 78 48 V84 L68 76 L59 84 L50 76 L41 84 L32 76 Z" fill="hsl(${hue} 60% 86%)"/>` +
+            `<circle cx="41" cy="48" r="3" fill="${INK}" stroke="none"/><circle cx="59" cy="48" r="3" fill="${INK}" stroke="none"/>` +
+            `<ellipse cx="50" cy="58" rx="4" ry="3" fill="#fff"/><circle cx="32" cy="57" r="3.5" fill="#f4a3a3" stroke="none"/><circle cx="68" cy="57" r="3.5" fill="#f4a3a3" stroke="none"/>`,
+    },
+] as const;
+
+const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+const detailGroup = (inner: string) =>
+    `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${inner}</g>`;
+
+/** 누끼 스티커 — 배경이 투명하고, 앱의 누끼처럼 먹선과 종이색 테두리를 두른다 */
+function stickerPicture(index: number): SamplePicture {
+    const hue = (index * 47) % 360;
+    const shape = SHAPES[index % SHAPES.length];
+    const outline = (color: string, width: number) =>
+        `<g fill="${color}" stroke="${color}" stroke-width="${width}" stroke-linejoin="round">${shape.silhouette}</g>`;
     const svg =
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-        `<ellipse cx="50" cy="56" rx="30" ry="34" fill="hsl(${hue} 70% 70%)" stroke="#222" stroke-width="3"/>` +
-        `<ellipse cx="50" cy="38" rx="30" ry="22" fill="hsl(${(hue + 40) % 360} 80% 82%)" stroke="#222" stroke-width="3"/>` +
-        `<circle cx="42" cy="50" r="3" fill="#222"/><circle cx="58" cy="50" r="3" fill="#222"/></svg>`;
+        outline(INK, 12) +
+        outline("#fff", 7) +
+        detailGroup(shape.detail(hue)) +
+        `</svg>`;
     return { url: svgUrl(svg), sticker: true };
 }
 
-/** 사진처럼 네모 전체를 채우는 그림 */
-function photoPicture(hue: number): SamplePicture {
+/** 사진 — 네모 전체를 채운다. 책상 위에 놓고 찍은 것처럼 그린다 */
+function photoPicture(index: number): SamplePicture {
+    const hue = (index * 47) % 360;
+    const shape = SHAPES[(index + 1) % SHAPES.length];
+    const table = (hue + 180) % 360;
     const svg =
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-        `<rect width="100" height="100" fill="hsl(${hue} 45% 78%)"/>` +
-        `<circle cx="50" cy="52" r="26" fill="hsl(${(hue + 120) % 360} 60% 60%)"/>` +
-        `<rect y="82" width="100" height="18" fill="hsl(${hue} 30% 45%)"/></svg>`;
+        `<rect width="100" height="100" fill="hsl(${table} 28% 88%)"/>` +
+        `<rect y="70" width="100" height="30" fill="hsl(${table} 22% 74%)"/>` +
+        `<ellipse cx="50" cy="82" rx="26" ry="5" fill="hsl(${table} 22% 60%)"/>` +
+        `<g transform="translate(50 50) scale(0.82) translate(-50 -52)">${detailGroup(shape.detail(hue))}</g>` +
+        `</svg>`;
     return { url: svgUrl(svg), sticker: false };
 }
 
 function pictureFor(index: number, mix: PictureMix): SamplePicture | null {
-    const hue = (index * 47) % 360;
     // 섞을 때는 셋이 번갈아 나온다
     const kind = mix === "mixed" ? (["sticker", "photo", "none"] as const)[index % 3] : mix;
-    if (kind === "sticker") return stickerPicture(hue);
-    if (kind === "photo") return photoPicture(hue);
+    if (kind === "sticker") return stickerPicture(index);
+    if (kind === "photo") return photoPicture(index);
     return null;
 }
 
