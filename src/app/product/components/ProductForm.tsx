@@ -25,14 +25,10 @@ import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { ListingCardSheet } from "@/components/product/ListingCardSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
-import {
-    fillEmptyFields,
-    lookupBarcode,
-    shouldOfferContribution,
-    type BarcodeContribution,
-} from "@/lib/api/barcode";
+import { fillEmptyFields, lookupBarcode, shouldOfferContribution, type BarcodeContribution } from "@/lib/api/barcode";
 import { API_CONFIGURED } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import type { Product, ProductCatalog, ProductImage, ProductOrigin, ProductStatus } from "@/lib/db";
@@ -50,6 +46,8 @@ import {
 import { compressImage } from "@/lib/image";
 import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
+import { isProductLimitError } from "@/lib/quota/productLimit";
+import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { track } from "@/lib/stats";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { GACHA_LABEL, isGacha } from "@/lib/gacha";
@@ -224,6 +222,9 @@ export default function ProductForm(props: ProductFormProps) {
     );
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
+    // 로그인하지 않으면 10개까지만 담는다(#311). 이미 찼으면 새로 담는 화면에서 저장을 막고 로그인 길을 보여 준다
+    const quota = useProductRoom();
+    const limitReached = mode === "add" && quota.ready && !quota.loggedIn && quota.room <= 0;
     const [confirmDelete, setConfirmDelete] = useState(false);
     /** 판매 카드로 만들 물건. 누른 순간의 값을 담아 둔다 — 창이 열려 있는 동안 입력이 바뀌어도 다시 그리지 않는다(#363) */
     const [cardSource, setCardSource] = useState<ListingCardSource | null>(null);
@@ -426,7 +427,9 @@ export default function ProductForm(props: ProductFormProps) {
         const listing = normalizeListing(input.listing ?? null);
         if (listing) {
             const changed =
-                !before || before.kind !== listing.kind || (before.askingPrice !== null) !== (listing.askingPrice !== null);
+                !before ||
+                before.kind !== listing.kind ||
+                (before.askingPrice !== null) !== (listing.askingPrice !== null);
             if (changed) track("listing_set", { kind: listing.kind, priced: listing.askingPrice !== null });
         } else if (before) {
             track("listing_cleared", {});
@@ -435,7 +438,7 @@ export default function ProductForm(props: ProductFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (savingRef.current) return;
+        if (savingRef.current || limitReached) return;
 
         // 사진이 있으면 이름은 나중에 적어도 된다(#199). 이름도 사진도 없는 기록만 막는다
         if (!formData.name.trim() && photos.length === 0) {
@@ -479,6 +482,12 @@ export default function ProductForm(props: ProductFormProps) {
             // 수정은 보던 목록(검색어·정렬·필터)으로 돌아간다. 새로 등록한 물건은 조건에 걸려 안 보일 수 있어 전체 목록으로 간다
             router.push(props.mode === "edit" ? productListHref() : "/product");
         } catch (error) {
+            // 다른 탭에서 먼저 찼을 때 — 안내가 저절로 뜨므로 실패 알림은 띄우지 않는다
+            if (isProductLimitError(error)) {
+                savingRef.current = false;
+                setIsSaving(false);
+                return;
+            }
             console.error(`${mode === "add" ? "등록" : "수정"} 실패:`, error);
             alert(`굿즈 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
             savingRef.current = false;
@@ -521,6 +530,8 @@ export default function ProductForm(props: ProductFormProps) {
                 action={gacha ? <Badge>{GACHA_LABEL}</Badge> : undefined}
             />
 
+            {mode === "add" && <ProductLimitNotice quota={quota} />}
+
             {barcodeNotice && (
                 <Text size="sm" tone={barcodeNotice.tone} weight="bold" role="status">
                     {barcodeNotice.message}
@@ -545,7 +556,7 @@ export default function ProductForm(props: ProductFormProps) {
                             className={cn(
                                 "sticker sticker-press rounded-nemo bg-cream text-ink",
                                 "flex aspect-square flex-col items-center justify-center gap-1",
-                                "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2",
+                                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
                             )}
                         >
                             <Icon name="camera" className="text-2xl" />
@@ -556,7 +567,7 @@ export default function ProductForm(props: ProductFormProps) {
                         // .checker 는 투명 PNG 를 올렸을 때 뚫린 자리를 드러낸다
                         <div
                             key={photo.key}
-                            className="sticker checker rounded-nemo relative aspect-square overflow-hidden"
+                            className="sticker checker relative aspect-square overflow-hidden rounded-nemo"
                         >
                             <PhotoPreview blob={photo.blob} alt={`굿즈 사진 ${index + 1}`} />
                             {/* 인쇄 질감 — absolute 라서 부모가 relative 여야 한다 */}
@@ -567,8 +578,8 @@ export default function ProductForm(props: ProductFormProps) {
                                 aria-label={`굿즈 사진 ${index + 1} 삭제`}
                                 className={cn(
                                     "sticker sticker-press bg-paper text-danger",
-                                    "absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full",
-                                    "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2",
+                                    "absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full",
+                                    "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
                                 )}
                             >
                                 <Icon name="close" className="text-sm" />
@@ -584,7 +595,7 @@ export default function ProductForm(props: ProductFormProps) {
                                     className={cn(
                                         "sticker sticker-press bg-paper text-ink",
                                         "absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold",
-                                        "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2",
+                                        "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
                                     )}
                                 >
                                     누끼
@@ -596,7 +607,7 @@ export default function ProductForm(props: ProductFormProps) {
                         // 아직 안 채운 자리는 강조 위계 3~4단계 — 옅은 헤어라인 + cream 면
                         <div
                             key={`empty-${index}`}
-                            className="border-line bg-cream text-ink-soft rounded-nemo flex aspect-square items-center justify-center border"
+                            className="flex aspect-square items-center justify-center rounded-nemo border border-line bg-cream text-ink-soft"
                         >
                             <Icon name="image" className="text-2xl" />
                         </div>
@@ -836,10 +847,14 @@ export default function ProductForm(props: ProductFormProps) {
                         fullWidth
                         size="lg"
                         isLoading={isSaving}
-                        disabled={!canSave}
+                        disabled={!canSave || limitReached}
                         className="font-display text-lg"
                     >
-                        {canSave ? submitButtonText : "사진이나 이름을 넣어 주세요"}
+                        {limitReached
+                            ? "로그인하면 더 담을 수 있어요"
+                            : canSave
+                              ? submitButtonText
+                              : "사진이나 이름을 넣어 주세요"}
                     </Button>
                     {mode === "edit" && (
                         <Button
@@ -870,7 +885,7 @@ export default function ProductForm(props: ProductFormProps) {
                     </>
                 }
             >
-                <p className="text-ink-soft text-sm">사진도 함께 지워지고 되돌릴 수 없어요.</p>
+                <p className="text-sm text-ink-soft">사진도 함께 지워지고 되돌릴 수 없어요.</p>
             </Modal>
 
             {contribution && (

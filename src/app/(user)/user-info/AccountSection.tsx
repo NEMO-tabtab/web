@@ -11,6 +11,7 @@ import { NemoFace } from "@/components/NemoFace";
 import { cn } from "@/lib/cn";
 import { clearSession } from "@/lib/auth/session";
 import { useSession } from "@/lib/auth/useSession";
+import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { PRODUCT_UPLOAD_ENABLED } from "@/lib/sync/config";
 
 import { UploadStatus } from "./UploadStatus";
@@ -24,6 +25,8 @@ const rowClassName = (index: number) =>
 /** 프로필 — 네모가 곧 프로필 그림. 사진 없이도 카드가 비어 보이지 않는다 */
 export function ProfileCard() {
     const session = useSession();
+    // 로그인하지 않으면 물건을 10개까지만 담는다(#311) — 얼마나 담았는지 미리 보여 준다
+    const quota = useProductRoom();
 
     return (
         <section className="sticker flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
@@ -45,7 +48,11 @@ export function ProfileCard() {
                     <p className="mt-0.5 text-[12px] text-ink-soft">
                         {session
                             ? "기록한 물건은 아직 이 기기에만 저장돼요. 계정에 올리는 기능은 준비 중이에요."
-                            : "기록한 물건은 이 기기에만 저장돼요."}
+                            : `기록한 물건은 이 기기에만 저장돼요.${
+                                  quota.ready
+                                      ? ` 담은 물건 ${quota.count}/${quota.limit}개, 로그인하면 제한이 없어요.`
+                                      : ""
+                              }`}
                     </p>
                 )}
             </div>
