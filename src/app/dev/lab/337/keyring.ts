@@ -9,6 +9,14 @@ export const THICKNESS = 0.05;
 
 const HOLE_RADIUS = 0.028;
 
+/** 키링 모양의 세밀함. 가벼운 화질은 모서리 깎기와 고리의 면 수를 줄인다 */
+export interface KeyringDetail {
+    /** 가장자리를 둥글게 깎는가 */
+    bevel: boolean;
+    /** 고리의 둘레 쪽·단면 쪽 조각 수 */
+    ring: readonly [number, number];
+}
+
 export interface KeyringGeometry {
     /** 앞뒤 면(0번 재질)과 옆 면(1번 재질)이 있는 아크릴 판 */
     plate: THREE.BufferGeometry;
@@ -19,7 +27,7 @@ export interface KeyringGeometry {
 }
 
 /** 윤곽(0~1, 위가 y 큰 쪽)으로 아크릴 키링의 모양을 만든다 */
-export function buildKeyring(outline: readonly Point[]): KeyringGeometry {
+export function buildKeyring(outline: readonly Point[], detail: KeyringDetail): KeyringGeometry {
     const points = outline.map((p) => new THREE.Vector2(p.x, p.y));
     if (THREE.ShapeUtils.isClockWise(points)) points.reverse();
     const shape = new THREE.Shape(points);
@@ -36,7 +44,7 @@ export function buildKeyring(outline: readonly Point[]): KeyringGeometry {
     // 앞뒷면의 그림 좌표(UV)는 윤곽의 x, y 그대로 — 그림 한 장이 0~1에 놓여 있기 때문이다
     const plate = new THREE.ExtrudeGeometry(shape, {
         depth,
-        bevelEnabled: true,
+        bevelEnabled: detail.bevel,
         bevelThickness: bevel,
         bevelSize: bevel,
         bevelSegments: 1,
@@ -65,7 +73,7 @@ export function buildKeyring(outline: readonly Point[]): KeyringGeometry {
         const ry = (top - bottom) / 2;
         const rz = THICKNESS / 2 + 0.03;
         const tube = 0.18;
-        const torus = new THREE.TorusGeometry(1, tube, 8, 24);
+        const torus = new THREE.TorusGeometry(1, tube, detail.ring[1], detail.ring[0]);
         torus.rotateY(Math.PI / 2);
         torus.scale(0.009 / tube, ry, rz);
         torus.translate(holeX, (top + bottom) / 2, 0);

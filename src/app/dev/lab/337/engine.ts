@@ -5,6 +5,8 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { ART_SIZE, DESIGN_COUNT, loadDesign } from "./art";
 import { buildKeyring, createTexture, type KeyringGeometry } from "./keyring";
 import { POSE_SIZE, STEPS_PER_FRAME, STEP_SECONDS, simulatePile } from "./pile";
+import { stackPile } from "./stack";
+import { TIERS, type Quality, type Tier } from "./tiers";
 import { traceOutline } from "./trace";
 
 /*
@@ -13,6 +15,8 @@ import { traceOutline } from "./trace";
  */
 
 export type PilePhase = "preparing" | "computing" | "playing" | "ready" | "error";
+
+export type { Quality };
 
 export interface PileStats {
     phase: PilePhase;
@@ -25,6 +29,8 @@ export interface PileStats {
     triangles: number;
     calls: number;
     pieces: number;
+    /** 지금 쓰는 해상도 배율. 그림이 느리면 자동으로 내려간다 */
+    pixelRatio: number;
     message?: string;
 }
 
@@ -38,11 +44,36 @@ export interface PileOptions {
 
 interface Design {
     geometry: KeyringGeometry;
-    face: THREE.MeshStandardMaterial;
+    face: THREE.Material;
     texture: THREE.CanvasTexture;
 }
 
 const FPS_WINDOW = 30;
+/** 이 시간(ms)보다 느리게 그려지면 해상도를 한 단계 낮춘다 — 약 40장/초 */
+const SLOW_FRAME_MS = 25;
+const RATIO_STEP = 0.25;
+
+/** 번쩍이는 재질을 빛 계산 없이 내는 그림(매트캡) — 공 하나를 그린 것으로, 면이 향한 방향에 따라 밝기가 정해진다 */
+function createMatcap(
+    disposables: { dispose(): void }[],
+    stops: readonly (readonly [number, string])[],
+): THREE.CanvasTexture {
+    const size = 128;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext("2d");
+    if (context) {
+        const gradient = context.createRadialGradient(size * 0.36, size * 0.3, 0, size / 2, size / 2, size * 0.62);
+        for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, size, size);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    disposables.push(texture);
+    return texture;
+}
 
 export class PileEngine {
     private readonly renderer: THREE.WebGLRenderer;
@@ -50,27 +81,23 @@ export class PileEngine {
     private readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
     private readonly controls: OrbitControls;
     private readonly pileGroup = new THREE.Group();
-    private readonly edgeMaterial: THREE.MeshStandardMaterial;
-    private readonly ringMaterial: THREE.MeshStandardMaterial;
+    private readonly edgeMaterial: THREE.Material;
+    private readonly ringMaterial: THREE.Material;
     private readonly designs = new Map<number, Promise<Design>>();
     private readonly resizeObserver: ResizeObserver;
     private readonly disposables: { dispose(): void }[] = [];
     private readonly reducedMotion: boolean;
+    private readonly tier: Tier;
 
+    private pixelRatio: number;
+    /** 이어서 느리게 그려진 장면 수 */
+    private slowFrames = 0;
     private token = 0;
     private raf = 0;
     private lastTime = 0;
     private frameTimes: number[] = [];
     private lastEmit = 0;
-    private stats: PileStats = {
-        phase: "preparing",
-        progress: 0,
-        computeMs: null,
-        fps: null,
-        triangles: 0,
-        calls: 0,
-        pieces: 0,
-    };
+    private stats: PileStats;
 
     private instances: { plate: THREE.InstancedMesh; ring: THREE.InstancedMesh | null }[] = [];
     private usedDesigns = 1;
@@ -87,43 +114,80 @@ export class PileEngine {
 
     constructor(
         private readonly container: HTMLElement,
+        readonly quality: Quality,
         private readonly onStats: (stats: PileStats) => void,
     ) {
+        this.tier = TIERS[quality];
         this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer = new THREE.WebGLRenderer({
+            antialias: this.tier.antialias,
+            alpha: true,
+            powerPreference: this.tier.physics ? "high-performance" : "default",
+        });
+        this.pixelRatio = Math.min(window.devicePixelRatio || 1, this.tier.maxPixelRatio);
+        this.renderer.setPixelRatio(this.pixelRatio);
         this.renderer.setClearColor(0x000000, 0);
         this.renderer.toneMapping = THREE.NoToneMapping;
+        this.stats = {
+            phase: "preparing",
+            progress: 0,
+            computeMs: null,
+            fps: null,
+            triangles: 0,
+            calls: 0,
+            pieces: 0,
+            pixelRatio: this.pixelRatio,
+        };
         const canvas = this.renderer.domElement;
         canvas.style.display = "block";
         canvas.style.width = "100%";
         canvas.style.height = "100%";
         container.appendChild(canvas);
 
-        // 반짝이는 아크릴의 비침은 방 하나의 빛(환경 지도)으로 낸다 — 그림자 지도보다 가볍다
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        const room = new RoomEnvironment();
-        this.scene.environment = pmrem.fromScene(room, 0.04).texture;
-        room.dispose();
-        pmrem.dispose();
+        if (this.tier.environment) {
+            // 반짝이는 아크릴의 비침은 방 하나의 빛(환경 지도)으로 낸다 — 그림자 지도보다 가볍다
+            const pmrem = new THREE.PMREMGenerator(this.renderer);
+            const room = new RoomEnvironment();
+            this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+            room.dispose();
+            pmrem.dispose();
 
-        const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-        sun.position.set(2.5, 5, 3);
-        this.scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xe9e3d6, 0.35));
+            const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+            sun.position.set(2.5, 5, 3);
+            this.scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xe9e3d6, 0.35));
 
-        this.edgeMaterial = new THREE.MeshStandardMaterial({
-            color: 0xeaf2ff,
-            roughness: 0.08,
-            metalness: 0,
-            envMapIntensity: 1.5,
-        });
-        this.ringMaterial = new THREE.MeshStandardMaterial({
-            color: 0xd9dde3,
-            roughness: 0.28,
-            metalness: 0.95,
-            envMapIntensity: 1.2,
-        });
+            this.edgeMaterial = new THREE.MeshStandardMaterial({
+                color: 0xeaf2ff,
+                roughness: 0.08,
+                metalness: 0,
+                envMapIntensity: 1.5,
+            });
+            this.ringMaterial = new THREE.MeshStandardMaterial({
+                color: 0xd9dde3,
+                roughness: 0.28,
+                metalness: 0.95,
+                envMapIntensity: 1.2,
+            });
+        } else {
+            // 가볍게: 환경 지도 없이 빛 두 개만 쓰고, 번쩍임은 그림 한 장(매트캡)으로 낸다
+            const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+            sun.position.set(2.5, 5, 3);
+            this.scene.add(sun, new THREE.AmbientLight(0xffffff, 1.9));
+            const acrylic = createMatcap(this.disposables, [
+                [0, "#ffffff"],
+                [0.55, "#e4eefb"],
+                [1, "#a9bad0"],
+            ]);
+            const metal = createMatcap(this.disposables, [
+                [0, "#ffffff"],
+                [0.35, "#cfd3d9"],
+                [0.75, "#8b929c"],
+                [1, "#5c626b"],
+            ]);
+            this.edgeMaterial = new THREE.MeshMatcapMaterial({ matcap: acrylic });
+            this.ringMaterial = new THREE.MeshMatcapMaterial({ matcap: metal });
+        }
         this.disposables.push(this.edgeMaterial, this.ringMaterial);
 
         this.addBase();
@@ -152,8 +216,10 @@ export class PileEngine {
     /** 받침과 바닥에 드리운 옅은 그림자 */
     private addBase() {
         const base = new THREE.Mesh(
-            new THREE.CylinderGeometry(2.55, 2.65, 0.08, 72),
-            new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: 0.92 }),
+            new THREE.CylinderGeometry(2.55, 2.65, 0.08, this.tier.physics ? 72 : 40),
+            this.tier.physics
+                ? new THREE.MeshStandardMaterial({ color: 0xe9e3d6, roughness: 0.92 })
+                : new THREE.MeshLambertMaterial({ color: 0xe9e3d6 }),
         );
         base.position.y = -0.04;
         this.scene.add(base);
@@ -204,16 +270,21 @@ export class PileEngine {
         let found = this.designs.get(index);
         if (!found) {
             found = loadDesign(index).then((art) => {
-                const outline = traceOutline(art.mask, ART_SIZE, ART_SIZE);
+                const outline = traceOutline(art.mask, ART_SIZE, ART_SIZE, this.tier.trace);
                 if (!outline) throw new Error("그림에서 윤곽을 찾지 못했어요");
-                const geometry = buildKeyring(outline);
-                const texture = createTexture(art.canvas, this.renderer.capabilities.getMaxAnisotropy());
-                const face = new THREE.MeshStandardMaterial({
-                    map: texture,
-                    roughness: 0.34,
-                    metalness: 0,
-                    envMapIntensity: 0.9,
-                });
+                const geometry = buildKeyring(outline, this.tier.detail);
+                const texture = createTexture(
+                    art.canvas,
+                    this.tier.physics ? this.renderer.capabilities.getMaxAnisotropy() : 1,
+                );
+                const face = this.tier.physics
+                    ? new THREE.MeshStandardMaterial({
+                          map: texture,
+                          roughness: 0.5,
+                          metalness: 0,
+                          envMapIntensity: 0.45,
+                      })
+                    : new THREE.MeshLambertMaterial({ map: texture });
                 this.disposables.push(geometry.plate, texture, face);
                 if (geometry.ring) this.disposables.push(geometry.ring);
                 return { geometry, face, texture };
@@ -242,6 +313,7 @@ export class PileEngine {
         const token = ++this.token;
         this.clearPile();
         this.frameTimes = [];
+        this.slowFrames = 0;
         this.emit({
             phase: "preparing",
             progress: 0,
@@ -264,11 +336,14 @@ export class PileEngine {
 
             this.emit({ phase: "computing", progress: 0 });
             const startedAt = performance.now();
-            const frames = await simulatePile(specs, {
-                seed: runId * 7919 + count,
-                onProgress: (progress) => this.emit({ progress }, false),
-                isCancelled: () => token !== this.token,
-            });
+            const seed = runId * 7919 + count;
+            const frames = this.tier.physics
+                ? await simulatePile(specs, {
+                      seed,
+                      onProgress: (progress) => this.emit({ progress }, false),
+                      isCancelled: () => token !== this.token,
+                  })
+                : stackPile(specs, seed);
             if (!frames || token !== this.token) return;
             const computeMs = Math.round(performance.now() - startedAt);
 
@@ -384,6 +459,24 @@ export class PileEngine {
         if (!this.raf) this.raf = requestAnimationFrame(this.tick);
     };
 
+    /** 느리게 그려지는 기기에서 해상도를 한 단계씩 낮춘다. 한 번 낮추면 이 화면을 닫을 때까지 유지한다 */
+    private adaptResolution(average: number) {
+        if (average * 1000 <= SLOW_FRAME_MS) {
+            this.slowFrames = 0;
+            return;
+        }
+        // 한두 장 느린 것은 넘기고, 이어서 느릴 때만 낮춘다
+        if (++this.slowFrames < 12) return;
+        this.slowFrames = 0;
+        const next = Math.max(this.tier.minPixelRatio, this.pixelRatio - RATIO_STEP);
+        if (next >= this.pixelRatio) return;
+        this.pixelRatio = next;
+        this.renderer.setPixelRatio(next);
+        this.resize();
+        this.frameTimes = [];
+        this.emit({ pixelRatio: next });
+    }
+
     private tick = (now: number) => {
         this.raf = 0;
         const dt = this.lastTime ? Math.min(0.05, (now - this.lastTime) / 1000) : 1 / 60;
@@ -409,6 +502,7 @@ export class PileEngine {
             this.frameTimes.push(dt);
             if (this.frameTimes.length > FPS_WINDOW) this.frameTimes.shift();
             const average = this.frameTimes.reduce((sum, t) => sum + t, 0) / this.frameTimes.length;
+            if (this.frameTimes.length >= 12) this.adaptResolution(average);
             const info = this.renderer.info.render;
             this.emit({ fps: Math.round(1 / average), triangles: info.triangles, calls: info.calls }, false);
             this.raf = requestAnimationFrame(this.tick);
