@@ -1,63 +1,48 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Card, Chip, Icon, PageHeader, PageShell, Section, Text } from "@/components/common";
+import { Badge, Card, Chip, Icon, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
 
-import { PICTURE_MIXES, VARIANT_COUNTS, sampleVariants, type PictureMix, type SampleVariant } from "./sample";
+import { CurrentShelf } from "./CurrentShelf";
+import { PICTURE_MIXES, VARIANT_COUNTS, sampleVariants, type PictureMix } from "./sample";
+import { MoreTile, VariantTile, type SlotLook } from "./VariantTile";
+
+const LOOKS = [
+    { id: "album", label: "앨범 칸" },
+    { id: "checker", label: "체크무늬 칸" },
+] as const satisfies readonly { id: SlotLook; label: string }[];
 
 const SIZES = [
     { id: "small", label: "작게", min: 56 },
-    { id: "large", label: "크게", min: 80 },
+    { id: "medium", label: "보통", min: 72 },
+    { id: "large", label: "크게", min: 96 },
 ] as const;
 type SizeId = (typeof SIZES)[number]["id"];
 
 const SHOWN = [
     { id: 8, label: "8칸까지" },
-    { id: 16, label: "16칸까지" },
+    { id: 12, label: "12칸까지" },
     { id: 0, label: "전부" },
 ] as const;
 
 interface Settings {
     count: (typeof VARIANT_COUNTS)[number];
     mix: PictureMix;
+    look: SlotLook;
     size: SizeId;
     /** 0 이면 전부 */
     shown: (typeof SHOWN)[number]["id"];
 }
 
-/** 종류 하나를 스티커 한 칸으로. 앱 화면에서는 그림만 대표 기록에서 가져온다 */
-function VariantTile({ variant }: { variant: SampleVariant }) {
-    const { picture } = variant;
-    return (
-        <li className="flex min-w-0 flex-col items-center gap-1">
-            <div className="sticker checker relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-nemo bg-cream text-ink-soft">
-                {picture ? (
-                    <Image
-                        src={picture.url}
-                        alt=""
-                        fill
-                        unoptimized
-                        sizes="80px"
-                        className={picture.sticker ? "object-contain p-1" : "object-cover"}
-                    />
-                ) : (
-                    <Icon name="box" className="text-2xl" />
-                )}
-                {variant.count > 1 && (
-                    <span className="absolute bottom-0.5 right-0.5 rounded-full bg-ink px-1.5 font-sans text-[11px] font-bold tabular-nums leading-4 text-paper">
-                        ×{variant.count}
-                    </span>
-                )}
-            </div>
-            <span className="line-clamp-2 w-full break-keep text-center text-[11px] font-bold leading-tight">
-                {variant.name}
-            </span>
-        </li>
-    );
-}
+const CHECKS = [
+    "종류마다 그림 한 칸이라 무엇을 모았는지 한눈에 들어오는지",
+    "한 줄에 들어가는 칸 수와 이름이 읽히는지",
+    "‘앨범 칸’과 ‘체크무늬 칸’ 중 어느 쪽이 나은지",
+    "몇 칸까지 보여 주고 나머지를 ‘외 n종’으로 접을지",
+    "종류가 150개여도 스크롤이 부드러운지",
+];
 
 function Choices<T extends string | number>({
     label,
@@ -92,15 +77,23 @@ function Choices<T extends string | number>({
 }
 
 export default function VariantLab() {
-    const [settings, setSettings] = useState<Settings>({ count: 20, mix: "mixed", size: "small", shown: 0 });
+    const [settings, setSettings] = useState<Settings>({
+        count: 20,
+        mix: "mixed",
+        look: "album",
+        size: "medium",
+        shown: 8,
+    });
     const [elapsed, setElapsed] = useState<number | null>(null);
     const startedAt = useRef<number | null>(null);
 
     const variants = useMemo(() => sampleVariants(settings.count, settings.mix), [settings.count, settings.mix]);
-    const shown = settings.shown === 0 ? variants : variants.slice(0, settings.shown);
+    // 접을 때는 '외 n종' 칸도 한 칸으로 세어, 줄이 꽉 차게 한다
+    const folds = settings.shown !== 0 && variants.length > settings.shown;
+    const shown = folds ? variants.slice(0, settings.shown - 1) : variants;
     const more = variants.length - shown.length;
     const total = variants.reduce((sum, variant) => sum + variant.count, 0);
-    const minWidth = SIZES.find((size) => size.id === settings.size)?.min ?? 56;
+    const minWidth = SIZES.find((size) => size.id === settings.size)?.min ?? 72;
 
     // 값을 바꾼 순간부터 두 번 그려질 때까지를 잰다. 기기마다 다르니 눈으로 본 느낌과 함께 본다
     function change(patch: Partial<Settings>) {
@@ -124,33 +117,66 @@ export default function VariantLab() {
     }, [settings]);
 
     return (
-        <PageShell className="space-y-6">
+        <PageShell className="space-y-8">
             <PageHeader
                 title="시험: 종류별 스티커 칸"
-                description="예시 데이터로 모양과 속도만 봐요. 내 기록은 읽지 않아요."
+                description="시리즈마다 모은 종류를 글자 대신 스티커 한 칸씩으로 보여 주려는 실험이에요. 도감의 첫걸음이에요."
                 backHref="/dev/lab"
             />
 
-            <Section title="확인할 것">
-                <Card padding="sm">
-                    <ul className="list-disc space-y-1 pl-5">
-                        <li className="break-keep text-[13px]">
-                            좁은 화면에서 한 줄에 몇 칸이 들어가고 이름이 읽히는지
-                        </li>
-                        <li className="break-keep text-[13px]">종류가 150개여도 스크롤과 그리기가 느려지지 않는지</li>
-                        <li className="break-keep text-[13px]">스티커·사진·그림 없음이 섞여도 어울리는지</li>
-                        <li className="break-keep text-[13px]">‘×2’ 표시가 읽히는지</li>
-                    </ul>
-                </Card>
+            <Section
+                title="지금과 바꾼 모습"
+                description="같은 시리즈를 두 가지로 그렸어요. 그림은 예시이고 내 기록은 읽지 않아요."
+            >
+                <div className="space-y-2">
+                    <Badge variant="neutral">지금</Badge>
+                    <CurrentShelf variants={variants} />
+                    <Text size="xs" tone="muted">
+                        그림은 시리즈에 하나, 종류는 글자로만 나와요.
+                    </Text>
+                </div>
+
+                <div className="space-y-2">
+                    <Badge variant="ink">바꾸면</Badge>
+                    <div className="sticker rounded-nemo bg-paper p-4 text-ink">
+                        <div className="flex items-center gap-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="line-clamp-2 break-keep font-display text-lg leading-snug">예시 시리즈</p>
+                                <p className="mt-1 font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                                    모은 종류 {variants.length} · 모두 {total}개
+                                </p>
+                            </div>
+                            <Icon name="chevron-right" className="shrink-0 text-xl text-ink-soft" />
+                        </div>
+                        <ul
+                            className={cn("mt-3 grid gap-x-2 gap-y-3", settings.look === "album" && "paste-grid")}
+                            style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))` }}
+                        >
+                            {shown.map((variant) => (
+                                <VariantTile key={variant.key} variant={variant} look={settings.look} />
+                            ))}
+                            {folds && <MoreTile more={more} />}
+                        </ul>
+                    </div>
+                    <Text size="xs" tone="muted">
+                        종류마다 스티커 한 칸. 여러 개 가진 종류는 ‘×2’로 써요. 칸은 자동으로 놓여요.
+                    </Text>
+                </div>
             </Section>
 
-            <Section title="조건 바꾸기">
+            <Section title="조건 바꿔 보기" description="바꾸면 위의 ‘바꾸면’ 그림이 바로 달라져요.">
                 <Card padding="sm" className="space-y-4">
                     <Choices
                         label="종류 수"
                         value={settings.count}
                         options={VARIANT_COUNTS.map((count) => ({ id: count, label: `${count}종` }))}
                         onChange={(count) => change({ count })}
+                    />
+                    <Choices
+                        label="칸 모양"
+                        value={settings.look}
+                        options={LOOKS}
+                        onChange={(look) => change({ look })}
                     />
                     <Choices
                         label="그림"
@@ -178,22 +204,16 @@ export default function VariantLab() {
                 </Card>
             </Section>
 
-            <Section title="이렇게 보여요" description="시리즈별 보기의 시리즈 한 장을 흉내 냈어요.">
-                <div className="sticker rounded-nemo bg-paper p-4 text-ink">
-                    <p className="break-keep font-display text-lg leading-snug">예시 시리즈</p>
-                    <p className="mt-1 font-sans text-[13px] font-bold tabular-nums text-ink-soft">
-                        모은 종류 {variants.length} · 모두 {total}개
-                    </p>
-                    <ul
-                        className={cn("mt-3 grid gap-x-2 gap-y-3")}
-                        style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))` }}
-                    >
-                        {shown.map((variant) => (
-                            <VariantTile key={variant.key} variant={variant} />
+            <Section title="휴대폰에서 확인할 것">
+                <Card padding="sm">
+                    <ol className="list-decimal space-y-1.5 pl-5">
+                        {CHECKS.map((check) => (
+                            <li key={check} className="break-keep text-[13px]">
+                                {check}
+                            </li>
                         ))}
-                    </ul>
-                    {more > 0 && <p className="mt-3 text-[12px] font-bold text-ink-soft">외 {more}종</p>}
-                </div>
+                    </ol>
+                </Card>
             </Section>
         </PageShell>
     );
