@@ -1,3 +1,6 @@
+import { isAssetCached } from "@/lib/models/prefetch";
+import { assetBytes, findAsset } from "@/lib/models/registry";
+
 import { componentsAt, coverage, keepSoft, normalizeRange, resizeMask, type Mask } from "./mask";
 import { loadToCanvas, maskToPng } from "./render";
 
@@ -16,10 +19,11 @@ export const ORT_BASE = `/vendor/onnxruntime-web/${ORT_VERSION}/`;
 /** 파일 이름에 해시 앞자리를 넣어, 모델을 바꾸면 주소도 바뀌게 한다(서비스 워커 캐시가 옛 파일을 내주지 않게) */
 export const MODEL_URL = "/models/u2netp-309c8469.onnx";
 export const MODEL_SHA256 = "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8";
+/** 오리기에 쓰는 파일의 목록(src/lib/models/registry.json). 미리 받아 두는 일(#340)도 이 목록을 쓴다 */
+export const CUTOUT_ASSET = findAsset("cutout");
 /** 처음 한 번 받는 크기(바이트) — 모델과 실행 파일 셋. 안내 문구에 쓴다. 테스트가 실제 파일 크기와 맞춰 본다 */
-export const FIRST_DOWNLOAD_BYTES = 4_574_861 + 53_725 + 24_738 + 14_848_852;
+export const FIRST_DOWNLOAD_BYTES = assetBytes(CUTOUT_ASSET);
 
-const WASM_URL = `${ORT_BASE}ort-wasm-simd-threaded.wasm`;
 /** 한 번 준비를 마친 기기에 남기는 표시. 버전이 바뀌면 다시 묻도록 값에 버전을 넣는다 */
 const READY_KEY = "nemo:cutout-ready";
 const READY_VALUE = `${ORT_VERSION}|${MODEL_URL}`;
@@ -121,19 +125,20 @@ export function prepareCutter(): Promise<void> {
 }
 
 /**
- * 이 기기에서 묻지 않고 바로 오려도 되는가 — 전에 준비를 마쳤고, 받은 파일이 아직 캐시에 있다.
+ * 이 기기에서 묻지 않고 바로 오려도 되는가 — 모델과 실행 파일이 모두 기기에 받아져 있으면 된다.
+ * 앱이 한가할 때 미리 받아 두거나(#340) 전에 한 번 받았으면 네트워크를 쓰지 않으니 물을 까닭이 없다.
  * 저장 공간 정리 등으로 캐시가 지워졌으면 다시 19MB 를 받아야 하니 false 다.
  */
 export async function isCutterReady(): Promise<boolean> {
-    try {
-        if (localStorage.getItem(READY_KEY) !== READY_VALUE) return false;
-    } catch {
-        return false;
+    // 서비스 워커가 없으면(개발 서버 등) 브라우저 캐시에 맡긴다 — 전에 준비를 마쳤는지만 본다
+    if (typeof caches === "undefined" || !navigator.serviceWorker?.controller) {
+        try {
+            return localStorage.getItem(READY_KEY) === READY_VALUE;
+        } catch {
+            return false;
+        }
     }
-    // 서비스 워커가 없으면(개발 서버 등) 브라우저 캐시에 맡긴다
-    if (typeof caches === "undefined" || !navigator.serviceWorker?.controller) return true;
-    const [model, wasm] = await Promise.all([caches.match(MODEL_URL), caches.match(WASM_URL)]);
-    return Boolean(model && wasm);
+    return isAssetCached(CUTOUT_ASSET);
 }
 
 /** 한 번에 하나씩 돌린다 — 실행기는 한 세션을 동시에 두 번 돌리지 못한다 */

@@ -1,10 +1,11 @@
 /** @type {import('next').NextConfig} */
 
-import { createHash, randomUUID } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import withSerwistInit from "@serwist/next";
+
+import { installUrls, publicEntries } from "./scripts/public-entries.mjs";
 
 /**
  * 오프라인에서도 바로 열려야 하는 화면. 서비스 워커가 설치될 때 HTML 을 미리 받아 둔다.
@@ -33,25 +34,11 @@ const buildRevision = randomUUID();
 
 /**
  * 설치 때 미리 받지 않는 public/ 의 폴더. 누끼(자동 오리기)의 모델과 실행 파일(약 19MB, 결정 기록 0010)이다.
- * 쓰는 사람만 처음 쓸 때 받고, sw.ts 의 런타임 캐시가 담는다. vendor/ 는 빌드 전에 scripts/vendor-ort.mjs 가 놓는다.
+ * 이 파일들은 앱을 쓰다 한가할 때 Wi-Fi 에서 받아 두거나(src/lib/models/background.ts) 처음 쓸 때 받고,
+ * sw.ts 의 런타임 캐시가 담는다. vendor/ 는 빌드 전에 scripts/vendor-ort.mjs 가 놓는다.
+ * 모델 목록(src/lib/models/registry.json)에서 받는 방식을 `install` 로 바꾸면 그 파일만 설치 때 함께 받는다(#340).
  */
 const NOT_PRECACHED = new Set(["/models", "/vendor"]);
-
-/**
- * `additionalPrecacheEntries` 를 직접 주면 Serwist 가 public/ 을 훑지 않는다. 그래서 같은 일을 여기서 한다.
- * 외장 드라이브에서 생기는 `._*`, 서비스 워커 산출물, `.well-known`, 위의 NOT_PRECACHED 는 뺀다.
- */
-function publicEntries(dir = "public", base = "") {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-        if (entry.name.startsWith(".")) return [];
-        if (/^(sw\.js|swe-worker-.*|workbox-.*)$/.test(entry.name)) return [];
-        if (entry.isDirectory() && NOT_PRECACHED.has(`${base}/${entry.name}`)) return [];
-        const full = path.join(dir, entry.name);
-        const url = `${base}/${entry.name}`;
-        if (entry.isDirectory()) return publicEntries(full, url);
-        return [{ url, revision: createHash("md5").update(readFileSync(full)).digest("hex") }];
-    });
-}
 
 const withSerwist = withSerwistInit({
     swSrc: "src/app/sw.ts",
@@ -65,7 +52,7 @@ const withSerwist = withSerwistInit({
     exclude: [/\.map$/, /^manifest.*\.js$/, /\.woff2?$/],
     additionalPrecacheEntries: [
         ...OFFLINE_PAGES.map((url) => ({ url, revision: buildRevision })),
-        ...publicEntries(),
+        ...publicEntries({ heavyDirs: NOT_PRECACHED, keep: installUrls() }),
     ],
 });
 

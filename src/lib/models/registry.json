@@ -1,0 +1,16 @@
+{
+    "assets": [
+        {
+            "id": "cutout",
+            "label": "물건 오리기",
+            "delivery": "background",
+            "cache": "cutout-model",
+            "files": [
+                { "url": "/models/u2netp-309c8469.onnx", "bytes": 4574861 },
+                { "url": "/vendor/onnxruntime-web/1.31.1/ort.wasm.min.mjs", "bytes": 53725 },
+                { "url": "/vendor/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.mjs", "bytes": 24738 },
+                { "url": "/vendor/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.wasm", "bytes": 14848852 }
+            ]
+        }
+    ]
+}
