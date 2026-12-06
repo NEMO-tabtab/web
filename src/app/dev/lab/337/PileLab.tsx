@@ -209,7 +209,10 @@ export default function PileLab() {
                 </Card>
             </Section>
 
-            <Section title="속도와 크기" description="휴대폰에서 이 숫자를 함께 봐 주세요.">
+            <Section
+                title="속도와 크기"
+                description="휴대폰에서 이 숫자를 함께 봐 주세요. ‘그리라고 시키는 시간’이 짧은데 ‘초당 그림 수’가 낮으면 그래픽 칩 쪽이 느린 것이에요."
+            >
                 <Card padding="sm">
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                         <Stat
@@ -220,6 +223,10 @@ export default function PileLab() {
                         <Stat label="그리는 삼각형" value={stats ? stats.triangles.toLocaleString("ko-KR") : "—"} />
                         <Stat label="그리기 횟수" value={stats ? `${stats.calls}` : "—"} />
                         <Stat label="해상도 배율" value={stats ? `${stats.pixelRatio}배` : "—"} />
+                        <Stat
+                            label="한 장 그리라고 시키는 시간"
+                            value={stats?.cpuMs != null ? `${stats.cpuMs}ms` : "—"}
+                        />
                         <Stat label="화질" value={TIERS[quality].label} />
                     </dl>
                 </Card>

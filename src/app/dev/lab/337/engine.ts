@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 import { ART_SIZE, DESIGN_COUNT, loadDesign } from "./art";
+import { createFrameLoop } from "./frameLoop";
 import { buildKeyring, createTexture, type KeyringGeometry } from "./keyring";
 import { POSE_SIZE, STEPS_PER_FRAME, STEP_SECONDS, simulatePile } from "./pile";
 import { stackPile } from "./stack";
@@ -31,6 +32,8 @@ export interface PileStats {
     pieces: number;
     /** 지금 쓰는 해상도 배율. 그림이 느리면 자동으로 내려간다 */
     pixelRatio: number;
+    /** 한 장을 그리라고 시키는 데 걸린 시간(ms, 자바스크립트 쪽). 이게 짧은데 초당 그림 수가 낮으면 그래픽 칩 쪽이 느린 것이다 */
+    cpuMs: number | null;
     message?: string;
 }
 
@@ -93,9 +96,11 @@ export class PileEngine {
     /** 이어서 느리게 그려진 장면 수 */
     private slowFrames = 0;
     private token = 0;
-    private raf = 0;
+    /** 한 번 갱신에 한 번만 그린다(#342) */
+    private readonly loop = createFrameLoop((now) => this.tick(now));
     private lastTime = 0;
     private frameTimes: number[] = [];
+    private cpuTimes: number[] = [];
     private lastEmit = 0;
     private stats: PileStats;
 
@@ -138,6 +143,7 @@ export class PileEngine {
             calls: 0,
             pieces: 0,
             pixelRatio: this.pixelRatio,
+            cpuMs: null,
         };
         const canvas = this.renderer.domElement;
         canvas.style.display = "block";
@@ -313,6 +319,7 @@ export class PileEngine {
         const token = ++this.token;
         this.clearPile();
         this.frameTimes = [];
+        this.cpuTimes = [];
         this.slowFrames = 0;
         this.emit({
             phase: "preparing",
@@ -455,9 +462,7 @@ export class PileEngine {
         this.invalidate();
     }
 
-    private invalidate = () => {
-        if (!this.raf) this.raf = requestAnimationFrame(this.tick);
-    };
+    private invalidate = () => this.loop.invalidate();
 
     /** 느리게 그려지는 기기에서 해상도를 한 단계씩 낮춘다. 한 번 낮추면 이 화면을 닫을 때까지 유지한다 */
     private adaptResolution(average: number) {
@@ -477,8 +482,9 @@ export class PileEngine {
         this.emit({ pixelRatio: next });
     }
 
-    private tick = (now: number) => {
-        this.raf = 0;
+    /** 한 번 갱신에서 그린다. 움직임이 남아 있어 이어서 그려야 하면 true */
+    private tick(now: number): boolean {
+        const startedAt = performance.now();
         const dt = this.lastTime ? Math.min(0.05, (now - this.lastTime) / 1000) : 1 / 60;
         this.lastTime = now;
         let again = false;
@@ -497,26 +503,38 @@ export class PileEngine {
         if (this.controls.autoRotate) again = true;
 
         this.renderer.render(this.scene, this.camera);
+        const cpu = performance.now() - startedAt;
 
         if (again) {
+            this.cpuTimes.push(cpu);
+            if (this.cpuTimes.length > FPS_WINDOW) this.cpuTimes.shift();
+            const cpuAverage = this.cpuTimes.reduce((sum, t) => sum + t, 0) / this.cpuTimes.length;
             this.frameTimes.push(dt);
             if (this.frameTimes.length > FPS_WINDOW) this.frameTimes.shift();
             const average = this.frameTimes.reduce((sum, t) => sum + t, 0) / this.frameTimes.length;
             if (this.frameTimes.length >= 12) this.adaptResolution(average);
             const info = this.renderer.info.render;
-            this.emit({ fps: Math.round(1 / average), triangles: info.triangles, calls: info.calls }, false);
-            this.raf = requestAnimationFrame(this.tick);
-        } else {
-            // 멈추면 다음에 다시 움직일 때 첫 시간 차이가 크지 않게 한다
-            this.lastTime = 0;
-            const info = this.renderer.info.render;
-            this.emit({ triangles: info.triangles, calls: info.calls });
+            this.emit(
+                {
+                    fps: Math.round(1 / average),
+                    cpuMs: Math.round(cpuAverage * 10) / 10,
+                    triangles: info.triangles,
+                    calls: info.calls,
+                },
+                false,
+            );
+            return true;
         }
-    };
+        // 멈추면 다음에 다시 움직일 때 첫 시간 차이가 크지 않게 한다
+        this.lastTime = 0;
+        const info = this.renderer.info.render;
+        this.emit({ triangles: info.triangles, calls: info.calls });
+        return false;
+    }
 
     dispose() {
         this.token++;
-        if (this.raf) cancelAnimationFrame(this.raf);
+        this.loop.cancel();
         this.resizeObserver.disconnect();
         this.controls.dispose();
         this.clearPile();
