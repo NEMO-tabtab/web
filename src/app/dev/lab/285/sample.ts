@@ -10,7 +10,7 @@ export const PICTURE_MIXES = [
     { id: "mixed", label: "섞어서" },
     { id: "sticker", label: "전부 스티커" },
     { id: "photo", label: "전부 사진" },
-    { id: "none", label: "전부 그림 없음" },
+    { id: "none", label: "전부 그림 없음(시안)" },
 ] as const;
 export type PictureMix = (typeof PICTURE_MIXES)[number]["id"];
 
@@ -23,8 +23,11 @@ export interface SamplePicture {
 export interface SampleVariant {
     key: string;
     name: string;
+    /** 가진 개수. '지금' 그림(글자 칩의 ×2)에만 쓴다 — 도감의 칸은 중복을 보이지 않는다 */
     count: number;
     picture: SamplePicture | null;
+    /** 가게 목록에서 내가 가진 종류인가. 없으면 가진 것으로 본다 */
+    owned?: boolean;
 }
 
 const NAMES = [
@@ -134,4 +137,53 @@ export function sampleVariants(total: number, mix: PictureMix): SampleVariant[] 
             picture: pictureFor(index, mix),
         };
     });
+}
+
+export interface ShopSeries {
+    id: string;
+    name: string;
+    price: number;
+    /** 시리즈의 모든 종류(카탈로그의 라인업). 가진 것은 owned */
+    variants: SampleVariant[];
+}
+
+export interface ShopMachine {
+    /** 가게 안의 기기 번호 */
+    number: number;
+    /** 맨 위 단부터 */
+    tiers: ShopSeries[];
+}
+
+/** [이름, 값(원), 종류 수, 내가 가진 종류 수] */
+const SHOP_SERIES = [
+    ["치이카와 마스코트", 3000, 6, 4],
+    ["하치와레 키링", 3000, 5, 5],
+    ["모몽가 피규어", 5000, 8, 0],
+    ["우사기 캡슐 인형", 3000, 4, 2],
+    ["쿠리만주 스티커", 2000, 7, 3],
+] as const;
+
+/** 가게 목록 시험에 쓰는 기기 세 대. 종류마다 가졌는지(owned)와 그림이 다르다 */
+export function sampleShop(mix: PictureMix): ShopMachine[] {
+    let counter = 0;
+    const series = SHOP_SERIES.map(([name, price, total, owned], seriesIndex): ShopSeries => {
+        const variants = Array.from({ length: total }, (_, index): SampleVariant => {
+            const have = index < owned;
+            const picture = have ? pictureFor(counter, mix) : null;
+            counter++;
+            return {
+                key: `shop-${seriesIndex}-${index}`,
+                name: NAMES[(seriesIndex * 3 + index) % NAMES.length],
+                count: 1,
+                picture,
+                owned: have,
+            };
+        });
+        return { id: `shop-series-${seriesIndex}`, name, price, variants };
+    });
+    return [
+        { number: 1, tiers: [series[0], series[1], series[2]] },
+        { number: 2, tiers: [series[3], series[4]] },
+        { number: 3, tiers: [series[2]] },
+    ];
 }

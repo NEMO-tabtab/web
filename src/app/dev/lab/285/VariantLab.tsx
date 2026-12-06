@@ -6,6 +6,7 @@ import { Badge, Card, Chip, Icon, PageHeader, PageShell, Section, Text } from "@
 import { cn } from "@/lib/cn";
 
 import { CurrentShelf } from "./CurrentShelf";
+import { ShopListPreview } from "./ShopListPreview";
 import { PICTURE_MIXES, VARIANT_COUNTS, sampleVariants, type PictureMix } from "./sample";
 import { MoreTile, VariantTile, type SlotLook } from "./VariantTile";
 
@@ -38,6 +39,8 @@ interface Settings {
 
 const CHECKS = [
     "종류마다 그림 한 칸이라 무엇을 모았는지 한눈에 들어오는지",
+    "그림이 없는 종류를 채운 캐릭터 시안이 어울리는지(‘전부 그림 없음’으로 바꿔 보세요)",
+    "가게 목록: 제안 A(줄에 대표 스티커)와 제안 B(열면 종류별 스티커)가 읽히는지, 더 좋은 방법이 있는지",
     "한 줄에 들어가는 칸 수와 이름이 읽히는지",
     "‘앨범 칸’과 ‘체크무늬 칸’ 중 어느 쪽이 나은지",
     "몇 칸까지 보여 주고 나머지를 ‘외 n종’으로 접을지",
@@ -120,7 +123,7 @@ export default function VariantLab() {
         <PageShell className="space-y-8">
             <PageHeader
                 title="시험: 종류별 스티커 칸"
-                description="시리즈마다 모은 종류를 글자 대신 스티커 한 칸씩으로 보여 주려는 실험이에요. 도감의 첫걸음이에요."
+                description="시리즈마다 모은 종류를 글자 대신 스티커 한 칸씩으로 보여 주려는 실험이에요. 도감과 가게의 가챠 리스트에 써요."
                 backHref="/dev/lab"
             />
 
@@ -159,9 +162,17 @@ export default function VariantLab() {
                         </ul>
                     </div>
                     <Text size="xs" tone="muted">
-                        종류마다 스티커 한 칸. 여러 개 가진 종류는 ‘×2’로 써요. 칸은 자동으로 놓여요.
+                        종류마다 스티커 한 칸. 칸은 자동으로 놓여요. 도감이라 같은 종류를 여러 개 가졌는지는 보이지
+                        않아요. 그림이 없는 종류는 캐릭터 시안이 채워요.
                     </Text>
                 </div>
+            </Section>
+
+            <Section
+                title="가게의 가챠 리스트에서"
+                description="가게 지도 아래의 기기 목록과 기기 상세에도 스티커를 써요. 두 가지 방법을 나란히 놓았어요."
+            >
+                <ShopListPreview mix={settings.mix} look={settings.look} />
             </Section>
 
             <Section title="조건 바꿔 보기" description="바꾸면 위의 ‘바꾸면’ 그림이 바로 달라져요.">
