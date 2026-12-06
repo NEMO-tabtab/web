@@ -3,6 +3,7 @@ import { Gaegu, Noto_Sans_KR } from "next/font/google";
 
 import AppChrome from "./components/AppChrome";
 import LaunchSplash from "./components/LaunchSplash";
+import ModelPrefetcher from "./components/ModelPrefetcher";
 import ProductUpload from "./components/ProductUpload";
 import StoragePersist from "./components/StoragePersist";
 import TintProvider from "./components/TintProvider";
@@ -105,6 +106,8 @@ export default function RootLayout({
                     </div>
                 </TintProvider>
                 <StoragePersist />
+                {/* 오리기 모델 등을 Wi-Fi 에서 한가할 때 받아 둔다 — 처음 쓸 때 기다리지 않게(#340) */}
+                <ModelPrefetcher />
                 <ProductUpload />
             </body>
         </html>

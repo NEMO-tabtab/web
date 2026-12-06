@@ -142,6 +142,18 @@ export default function ApiLive() {
                 <Icon name="chevron-right" className="text-lg text-ink-soft" />
             </Link>
 
+            {/* 기기 안에서 도는 모델을 미리 받아 두었는지 본다(#340) */}
+            <Link
+                href="/dev/models"
+                className="sticker sticker-press mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+            >
+                <span className="min-w-0">
+                    <span className="block text-sm font-bold">모델 받기 상태</span>
+                    <span className="block text-xs text-ink-soft">오리기 모델 등을 미리 받아 두었는지 봐요.</span>
+                </span>
+                <Icon name="chevron-right" className="text-lg text-ink-soft" />
+            </Link>
+
             <ul className="mt-4 space-y-3">
                 {LIVE_CHECKS.map((check) => {
                     const result = results[check.id];
