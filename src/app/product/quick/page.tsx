@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Button, Card, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
+import { Button, Card, Heading, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
 import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
@@ -275,7 +275,7 @@ export default function QuickAddPage() {
                     {/* 사진이 없거나 바코드·메모까지 적고 싶을 때의 길 — 자세한 등록으로 간다(#250) */}
                     <Link href="/product/add" className={pickButton}>
                         <Icon name="pencil" className="text-2xl" />
-                        <span className="text-[13px] font-bold">직접 적기</span>
+                        <span className="text-[13px] font-bold">자세히 적기</span>
                     </Link>
                 </div>
 
@@ -340,9 +340,10 @@ export default function QuickAddPage() {
             </Section>
 
             <Card padding="sm" className="space-y-4">
-                <Text size="sm" tone="muted">
-                    아래 값은 따로 적지 않은 물건에 똑같이 들어가요. 구매일은 사진을 넣은 날이에요.
-                </Text>
+                {/* 문장으로 풀지 않고 제목이 누구에게 적용되는지 말한다(#350) */}
+                <Heading level={3} as="h2">
+                    모든 물건에 같이 넣기
+                </Heading>
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />
                 <div className="grid grid-cols-2 gap-3">
                     {/* 금액은 손글씨를 쓰지 않는다 — Gaegu 는 숫자 글리프가 불규칙하다 */}
