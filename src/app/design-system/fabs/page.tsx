@@ -53,12 +53,28 @@ export default function FabsPage() {
                 </ExamplePreview>
             </DocSection>
 
+            <DocSection
+                title="글자와 함께"
+                description="아이콘만으로는 처음 보는 사람이 무엇인지 알기 어려울 때 label 을 줍니다. 둥근 버튼 대신 아이콘과 글자가 함께 있는 알약이 됩니다."
+            >
+                <ExamplePreview className="gap-4" caption='label="등록"  ·  label="바코드"'>
+                    <FAB variant="solid" label="바코드" icon={<PlusIcon />} aria-label="바코드 스캔" />
+                    <FAB variant="ink" label="등록" icon={<PlusIcon />} aria-label="빠른 등록" />
+                </ExamplePreview>
+                <Text size="sm" tone="muted">
+                    크기는 <ClassName>size</ClassName> 로 둘 중 고릅니다(<ClassName>md</ClassName> 40px,{" "}
+                    <ClassName>lg</ClassName> 48px). 이름표(<ClassName>aria-label</ClassName>)는 보이는 글자를
+                    포함하게 답니다.
+                </Text>
+            </DocSection>
+
             <DocSection title="쓰는 규칙">
                 <Card variant="sunken" padding="md">
                     <ul className="space-y-2.5">
                         <li>
                             <Text size="sm" tone="muted">
-                                아이콘만 남으므로 <ClassName>aria-label</ClassName> 은 선택이 아니라 필수입니다.
+                                아이콘만 남으므로 <ClassName>aria-label</ClassName> 은 선택이 아니라 필수입니다. 눈에 보이는
+                                이름도 필요한 동작(등록, 바코드)에는 <ClassName>label</ClassName> 을 함께 줍니다.
                             </Text>
                         </li>
                         <li>
