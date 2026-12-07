@@ -6,7 +6,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
     return (
         <PageShell width="wide">
             <ErrorState
-                title="제품 목록을 불러오지 못했어요"
+                title="물건 목록을 불러오지 못했어요"
                 description="잠시 후 다시 시도해주세요."
                 action={
                     // 이 화면의 유일한 동작이므로 강조 1(먹 채움)을 준다

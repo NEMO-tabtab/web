@@ -105,11 +105,11 @@ describe("fillRegistration", () => {
                 memo: "작품: 치이카와 / 캐릭터: 하치와레",
                 price: "3000",
             },
-            filled: ["제품명", "카테고리", "브랜드", "메모"],
+            filled: ["이름", "카테고리", "브랜드", "메모"],
         });
     });
 
-    it("사용자가 적은 제품명·브랜드는 바꾸지 않고, 메모는 지우지 않고 한 줄을 더한다", () => {
+    it("사용자가 적은 이름·브랜드는 바꾸지 않고, 메모는 지우지 않고 한 줄을 더한다", () => {
         const current = { ...EMPTY, name: "언니가 준 하치와레", brandName: "가챠", memo: "생일 선물" };
 
         const { next, filled } = fillRegistration(current, FILL);
@@ -136,15 +136,15 @@ describe("fillRegistration", () => {
     it("AI 가 모르는 칸은 건드리지 않는다", () => {
         expect(fillRegistration(EMPTY, { name: "하치와레" })).toEqual({
             next: { ...EMPTY, name: "하치와레" },
-            filled: ["제품명"],
+            filled: ["이름"],
         });
     });
 });
 
 describe("화면에 적는 말", () => {
     it("무엇을 봤고 어느 칸을 채웠는지 적는다", () => {
-        expect(filledMessage(FOUND, ["제품명", "카테고리"])).toBe(
-            "AI가 본 것: 치이카와 · 하치와레 · 인형 · 반다이. 제품명, 카테고리 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요.",
+        expect(filledMessage(FOUND, ["이름", "카테고리"])).toBe(
+            "AI가 본 것: 치이카와 · 하치와레 · 인형 · 반다이. 이름, 카테고리 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요.",
         );
         expect(filledMessage({ character: "하치와레" }, [])).toBe(
             "AI가 본 것: 하치와레. 이미 적은 칸은 바꾸지 않았어요.",

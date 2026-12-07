@@ -78,7 +78,7 @@ function IconMy({ active }: { active: boolean }) {
 
 const TABS = [
     { href: "/", label: "홈", Icon: IconHome },
-    { href: "/product", label: "제품", Icon: IconProduct },
+    { href: "/product", label: "물건", Icon: IconProduct },
     // 등록은 떠 있는 퀵 메뉴(RegisterQuickMenu)로 한다 — 하단 메뉴는 다섯 칸을 지킨다(design-system/navigation)
     { href: "/shops", label: "지도", Icon: IconMap },
     { href: "/analysis", label: "분석", Icon: IconAnalysis },

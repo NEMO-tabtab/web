@@ -8,7 +8,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
     return (
         <PageShell>
             <ErrorState
-                title="제품 정보를 불러오지 못했어요"
+                title="물건 정보를 불러오지 못했어요"
                 description="잠시 후 다시 시도해주세요."
                 action={
                     // 수정 화면은 내비가 숨겨지는 몰입 흐름이라 빠져나갈 길을 함께 둔다

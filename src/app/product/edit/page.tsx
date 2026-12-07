@@ -21,7 +21,7 @@ function EditProduct() {
     if (product === undefined || images === undefined) {
         return (
             <PageShell>
-                <LoadingState label="제품 정보를 여는 중…" />
+                <LoadingState label="물건 정보를 여는 중…" />
             </PageShell>
         );
     }

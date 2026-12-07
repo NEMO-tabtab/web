@@ -90,7 +90,7 @@ export function fillRegistration<T extends RegistrationFields>(
 
     if (fill.name && !current.name.trim()) {
         patch.name = fill.name;
-        filled.push("제품명");
+        filled.push("이름");
     }
     if (fill.category && !keepCategory && fill.category !== current.category) {
         patch.category = fill.category;

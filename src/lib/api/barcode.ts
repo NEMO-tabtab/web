@@ -230,7 +230,7 @@ export async function contributeBarcode(input: BarcodeContribution): Promise<Con
 }
 
 const FIELD_LABELS: Record<keyof BarcodeInfo, string> = {
-    name: "제품명",
+    name: "이름",
     brandName: "브랜드",
     modelName: "모델명",
 };

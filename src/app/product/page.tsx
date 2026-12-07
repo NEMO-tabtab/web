@@ -44,7 +44,7 @@ export default function ProductPage() {
  * 목록 조건(검색어·정렬·필터)을 이 화면의 상태로 두고 주소(`?q=&sort=…`)에 따라 적는다.
  *
  * 상태가 기준인 이유: 주소를 기준으로 두고 글자마다 되읽으면, 주소 반영이 늦게 도착할 때 옛 값이
- * 한글 조합 중인 입력을 덮는다. 대신 밖에서 주소가 바뀐 경우(검색한 채로 하단 탭 "제품"을 누름 등)는
+ * 한글 조합 중인 입력을 덮는다. 대신 밖에서 주소가 바뀐 경우(검색한 채로 하단 탭 "물건"을 누름 등)는
  * 우리가 적은 값과 구별해 따라간다 — 같은 화면이라 다시 마운트되지 않아 상태가 그대로 남기 때문이다.
  */
 function useListQuery() {
@@ -93,7 +93,7 @@ function ProductList() {
             <PageShell width="wide" className="space-y-4">
                 {/* 제목은 손글씨 + 낙서 밑줄, 개수는 본문 서체 + 고정폭 숫자 */}
                 <PageHeader
-                    title="내 제품"
+                    title="내 물건"
                     action={
                         <span className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
                             {products.length}개
@@ -105,14 +105,14 @@ function ProductList() {
                     <ProductBrowser products={products} query={query} setQuery={setQuery} />
                 ) : (
                     <EmptyState
-                        title="아직 등록한 제품이 없어요"
+                        title="아직 등록한 물건이 없어요"
                         description="첫 물건을 네모에게 보여주세요!"
                         action={
                             <Link
                                 href="/product/quick"
                                 className="sticker sticker-press rounded-full bg-ink px-5 py-2.5 font-display text-paper"
                             >
-                                + 제품 등록하기
+                                + 물건 등록하기
                             </Link>
                         }
                     />
@@ -171,7 +171,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                 <Input
                     ref={inputRef}
                     type="search"
-                    aria-label="내 제품에서 찾기"
+                    aria-label="내 물건에서 찾기"
                     placeholder="이름, 브랜드, 보관 장소로 찾기"
                     enterKeyHint="search"
                     autoComplete="off"
