@@ -10,6 +10,7 @@ import TintProvider from "./components/TintProvider";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import { NavTrail } from "@/components/common/NavTrail";
 import { RegisterQuickMenu } from "@/components/product/RegisterQuickMenu";
+import { StatsConsentPrompt } from "@/components/stats/StatsConsentPrompt";
 import { LAUNCH_BOOT_SCRIPT } from "@/lib/launchSplash";
 import { TINT_BOOT_SCRIPT } from "@/lib/tint/storage";
 import "./globals.css";
@@ -108,6 +109,8 @@ export default function RootLayout({
                 <StoragePersist />
                 {/* 오리기 모델 등을 Wi-Fi 에서 한가할 때 받아 둔다 — 처음 쓸 때 기다리지 않게(#340) */}
                 <ModelPrefetcher />
+                {/* 사용 통계를 보낼지 처음 한 번 묻는다. 통계 설정이 꺼져 있으면 아무것도 그리지 않는다(#370) */}
+                <StatsConsentPrompt />
                 <ProductUpload />
             </body>
         </html>
