@@ -41,6 +41,22 @@ export interface ProductCatalog {
     variantName: string | null;
 }
 
+/** 내놓는 방법 — 팔아요 / 바꿔요 */
+export type ListingKind = "sell" | "swap";
+
+/**
+ * 이 물건을 내놓는지(#361, 결정 기록 0015). 내놓지 않은 물건은 null 이다.
+ * 거래를 하는 것이 아니라 "내놓았다"는 표시다 — 서버로 올리지 않고 판매 카드 그림에만 쓴다(0단계).
+ * 수량이 여럿이면 그 기록의 수량 전체를 내놓는 것으로 본다.
+ */
+export interface ProductListing {
+    kind: ListingKind;
+    /** 희망 가격(원). 팔아요이고 적었을 때만 있고, 가격을 적지 않았거나 바꿔요이면 null */
+    askingPrice: number | null;
+    /** 짧은 메모. 비면 빈 문자열 */
+    note: string;
+}
+
 /**
  * 기기에 저장되는 물건 한 건.
  *
@@ -83,6 +99,11 @@ export interface Product {
      * origin 처럼 색인이 아니라서 Dexie 버전을 올리지 않았다 — 읽을 때 없는 것과 null 을 같게 다룬다.
      */
     catalog?: ProductCatalog | null;
+    /**
+     * 내놓기. 내놓지 않았으면 null, 이 필드가 생기기 전(2026-12)에 만든 기록에는 아예 없다.
+     * origin·catalog 처럼 색인이 아니라서 Dexie 버전을 올리지 않았다 — 읽을 때 없는 것과 null 을 같게 다룬다.
+     */
+    listing?: ProductListing | null;
 }
 
 /**

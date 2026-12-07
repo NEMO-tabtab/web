@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { z } from "zod";
 
 import { db, type Product, type ProductImage } from "./index";
-import { MAX_IMAGES } from "./products";
+import { LISTING_NOTE_MAX, MAX_IMAGES } from "./products";
 
 /*
  * 백업 파일 — ZIP 하나.
@@ -23,8 +23,9 @@ export const BACKUP_FORMAT = "nemo-backup";
  *      버전을 올린 까닭 — 1 만 아는 앱이 2 를 읽으면 origin 을 모르는 필드로 버려 기록이 사라진다. 대신 "새 버전 파일"로 거부하게 한다.
  *   3: 물건에 시리즈·종류(catalog) 추가(#167). 1·2 는 catalog 가 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  *   4: 사진에 오린 모양(cutout) 추가(#260, 결정 기록 0010). 1~3 은 cutout 이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
+ *   5: 물건에 내놓기(listing) 추가(#361, 결정 기록 0015). 1~4 는 listing 이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  */
-export const BACKUP_FORMAT_VERSION = 4;
+export const BACKUP_FORMAT_VERSION = 5;
 const MANIFEST_NAME = "backup.json";
 
 /**
@@ -60,6 +61,12 @@ const originSchema = z.object({
     seriesName: z.string().nullable(),
 });
 
+const listingSchema = z.object({
+    kind: z.enum(["sell", "swap"]),
+    askingPrice: z.number().int().positive().nullable(),
+    note: z.string().max(LISTING_NOTE_MAX),
+});
+
 const catalogSchema = z.object({
     seriesId: z.string().min(1).nullable(),
     seriesName: z.string().min(1),
@@ -91,6 +98,8 @@ const productSchema = z.object({
     origin: originSchema.nullable().optional(),
     // 형식 1·2 의 파일에는 없다
     catalog: catalogSchema.nullable().optional(),
+    // 형식 1~4 의 파일에는 없다
+    listing: listingSchema.nullable().optional(),
 });
 
 const imageEntrySchema = z.object({

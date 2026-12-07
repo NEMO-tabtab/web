@@ -146,6 +146,44 @@ describe("내보내기 → 가져오기", () => {
         expect((await getProduct(id))!.catalog).toEqual(catalog);
     });
 
+    it("내놓기(listing)도 내보냈다가 가져오면 그대로 남는다", async () => {
+        const listing = { kind: "sell", askingPrice: 4500, note: "미개봉" } as const;
+        const swap = { kind: "swap", askingPrice: null, note: "" } as const;
+        const sellId = await createProduct(input({ name: "팔아요", listing }));
+        const swapId = await createProduct(input({ name: "바꿔요", listing: swap }));
+        const plainId = await createProduct(input({ name: "안 내놓음" }));
+        const built = await buildBackup();
+        await clear();
+        await applyImport(await readBackup(built.blob));
+        expect((await getProduct(sellId))!.listing).toEqual(listing);
+        expect((await getProduct(swapId))!.listing).toEqual(swap);
+        expect((await getProduct(plainId))!.listing ?? null).toBeNull();
+    });
+
+    it("형식 4 백업(내놓기가 없던 때)도 그대로 가져온다", async () => {
+        const id = await createProduct(input({ name: "옛 기록", listing: { kind: "sell", askingPrice: 1, note: "" } }));
+        const old = await tamper((await buildBackup()).blob, (manifest) => {
+            manifest.formatVersion = 4;
+            for (const product of manifest.products as Record<string, unknown>[]) delete product.listing;
+        });
+        await clear();
+        await applyImport(await readBackup(old));
+        expect(await getProduct(id)).toMatchObject({ name: "옛 기록" });
+        expect((await getProduct(id))!.listing ?? null).toBeNull();
+    });
+
+    it("내놓기의 모양이 틀리면 백업 전체를 거부한다", async () => {
+        await createProduct(input({ listing: { kind: "sell", askingPrice: 100, note: "" } }));
+        const broken = await tamper((await buildBackup()).blob, (manifest) => {
+            (manifest.products as Record<string, unknown>[])[0].listing = {
+                kind: "auction",
+                askingPrice: -1,
+                note: "",
+            };
+        });
+        await expectRejected(broken, "invalid");
+    });
+
     it("형식 2 백업(시리즈·종류가 없던 때)도 그대로 가져온다", async () => {
         const id = await createProduct(input({ name: "옛 기록", origin }));
         const old = await tamper((await buildBackup()).blob, (manifest) => {
