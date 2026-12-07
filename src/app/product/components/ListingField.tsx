@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, Chip, Heading, Input } from "@/components/common";
+import { Button, Card, Chip, Heading, Input } from "@/components/common";
 import type { ListingKind } from "@/lib/db";
 import { LISTING_NOTE_MAX } from "@/lib/db/products";
 
@@ -27,13 +27,15 @@ const NOTE_PLACEHOLDER: Record<ListingKind, string> = {
 interface ListingFieldProps {
     value: ListingDraft;
     onChange: (next: ListingDraft) => void;
+    /** 주면 내놓기를 정했을 때 '카드 만들기' 버튼이 보인다(#363) */
+    onMakeCard?: () => void;
 }
 
 /**
  * 등록·수정 화면의 "내놓기" 칸(#362, 결정 기록 0015) — 이 물건을 팔지, 바꿀지.
  * 설명 문장은 두지 않는다. 칸 이름과 선택지 이름으로 쓸 수 있게 한다(#346).
  */
-export function ListingField({ value, onChange }: ListingFieldProps) {
+export function ListingField({ value, onChange, onMakeCard }: ListingFieldProps) {
     return (
         <Card padding="sm" className="space-y-4">
             <Heading level={3} as="h2">
@@ -74,6 +76,12 @@ export function ListingField({ value, onChange }: ListingFieldProps) {
                     value={value.note}
                     onChange={(event) => onChange({ ...value, note: event.target.value })}
                 />
+            )}
+
+            {value.kind && onMakeCard && (
+                <Button type="button" variant="secondary" shape="pill" size="sm" onClick={onMakeCard}>
+                    카드 만들기
+                </Button>
             )}
         </Card>
     );
