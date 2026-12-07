@@ -7,6 +7,7 @@ import { Modal } from "@/components/common/Modal";
 import { useObjectUrl } from "@/lib/db/hooks";
 import { buildListingCard, type ListingCardSource } from "@/lib/listingCardRender";
 import { canShareFile, shareOrDownload } from "@/lib/share";
+import { track } from "@/lib/stats";
 
 export interface ListingCardSheetProps {
     /** 카드로 만들 물건. null 이면 닫혀 있다. 열 때 한 번 받아 그린다 — 열려 있는 동안 바뀌어도 다시 그리지 않는다 */
@@ -48,6 +49,7 @@ export function ListingCardSheet({ source, onClose }: ListingCardSheetProps) {
     const share = async () => {
         if (!file || !source) return;
         const outcome = await shareOrDownload(file, `${source.name.trim() || "물건"} 판매 카드`);
+        track("card_shared", { outcome });
         if (outcome === "downloaded") setNotice("그림 파일로 저장했어요.");
     };
 

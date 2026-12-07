@@ -28,6 +28,7 @@ import {
     type ProductQuery,
     type ProductView,
 } from "@/lib/productSearch";
+import { track } from "@/lib/stats";
 import { isUnnamed } from "@/lib/quickAdd";
 import { collectSeries } from "@/lib/series";
 import Loading from "./loading";
@@ -227,7 +228,14 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                         </Chip>
                     )}
                     {(listedCount > 0 || query.listed) && (
-                        <Chip selected={query.listed} onClick={() => update({ listed: !query.listed })}>
+                        <Chip
+                            selected={query.listed}
+                            onClick={() => {
+                                // 통계(#371): 필터를 켠 것만. 동의하지 않았으면 아무 일도 없다
+                                if (!query.listed) track("list_filter", { filter: "listed" });
+                                update({ listed: !query.listed });
+                            }}
+                        >
                             내놓은 것
                             <span className="font-sans tabular-nums opacity-70">{listedCount}</span>
                         </Chip>

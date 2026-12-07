@@ -21,6 +21,7 @@ import { QUICK_CATEGORY, QUICK_MAX, quickDefaults } from "@/lib/quickAdd";
 import { readPendingIntake } from "@/lib/inbox/intake";
 import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
 import { mySeries } from "@/lib/series";
+import { track } from "@/lib/stats";
 import { SeriesField } from "../components/SeriesField";
 import { DraftRow } from "./_components/DraftRow";
 import { useQuickDrafts } from "./_components/useQuickDrafts";
@@ -178,6 +179,8 @@ export default function QuickAddPage() {
                 // 대기 항목의 id 를 물건의 id 로 — 중간에 끊겨 다시 눌러도 두 번 저장되지 않는다
                 created.push(await createProduct(input, photos, id));
                 done += 1;
+                // 통계(#371): 어디서 저장했는지, 사진·시리즈가 있는지만. 동의하지 않았으면 아무 일도 없다
+                track("product_saved", { source: "quick", photo: photos.length > 0, series: hasSeries });
                 const { hash } = batch[index];
                 // 같은 사진을 다음에 알아보려는 것. 못 적거나 못 빼도 위의 id 덕분에 같은 물건이 두 번 생기지는 않는다
                 if (hash) await rememberSeen([{ hash, productId: id }]).catch(() => {});

@@ -10,6 +10,7 @@ import TintProvider from "./components/TintProvider";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import { NavTrail } from "@/components/common/NavTrail";
 import { RegisterQuickMenu } from "@/components/product/RegisterQuickMenu";
+import { StatsBeacon } from "@/components/stats/StatsBeacon";
 import { StatsConsentPrompt } from "@/components/stats/StatsConsentPrompt";
 import { LAUNCH_BOOT_SCRIPT } from "@/lib/launchSplash";
 import { TINT_BOOT_SCRIPT } from "@/lib/tint/storage";
@@ -111,6 +112,8 @@ export default function RootLayout({
                 <ModelPrefetcher />
                 {/* 사용 통계를 보낼지 처음 한 번 묻는다. 통계 설정이 꺼져 있으면 아무것도 그리지 않는다(#370) */}
                 <StatsConsentPrompt />
+                {/* 동의한 사용자의 앱 열기·물건 수 구간을 하루에 한 번 남긴다(#371) */}
+                <StatsBeacon />
                 <ProductUpload />
             </body>
         </html>

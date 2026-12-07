@@ -48,6 +48,7 @@ import {
 import { compressImage } from "@/lib/image";
 import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
+import { track } from "@/lib/stats";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
@@ -322,6 +323,7 @@ export default function ProductForm(props: ProductFormProps) {
         const input = toInput(formData, knownCatalog.current);
         const listing = normalizeListing(input.listing ?? null);
         if (!listing) return;
+        track("card_opened", { kind: listing.kind });
         setCardSource({
             name: formData.name,
             catalog: input.catalog ?? null,
@@ -399,6 +401,23 @@ export default function ProductForm(props: ProductFormProps) {
         );
     };
 
+    /**
+     * 저장한 뒤 통계 항목을 남긴다(#371). 이름·가격·메모 같은 기록의 내용은 넘기지 않는다 — 어디서 저장했는지,
+     * 사진과 시리즈가 있는지, 내놓기를 정했거나 지웠는지뿐이다. 동의하지 않았거나 설정이 꺼져 있으면 아무 일도 없다.
+     */
+    const trackSaved = (input: ProductInput) => {
+        track("product_saved", { source: props.mode, photo: photos.length > 0, series: Boolean(input.catalog) });
+        const before = props.mode === "edit" ? (props.product.listing ?? null) : null;
+        const listing = normalizeListing(input.listing ?? null);
+        if (listing) {
+            const changed =
+                !before || before.kind !== listing.kind || (before.askingPrice !== null) !== (listing.askingPrice !== null);
+            if (changed) track("listing_set", { kind: listing.kind, priced: listing.askingPrice !== null });
+        } else if (before) {
+            track("listing_cleared", {});
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (savingRef.current) return;
@@ -421,6 +440,7 @@ export default function ProductForm(props: ProductFormProps) {
                     input,
                     photos.map((photo) => photo.blob),
                 );
+                trackSaved(input);
                 // 모델을 받은 기기면 목록으로 가는 사이에 대표 사진을 오린다(#270)
                 if (photos.length > 0) cutOutLater([id]);
 
@@ -436,6 +456,7 @@ export default function ProductForm(props: ProductFormProps) {
                     removeIds: props.images.map((image) => image.id).filter((id) => !keptIds.has(id)),
                     add: photos.filter((photo) => !photo.storedId).map((photo) => photo.blob),
                 });
+                trackSaved(input);
                 // 대표 사진이 바뀌었으면 새 사진을 오린다. 이미 오린 사진은 그대로 둔다(#270)
                 if (photos.length > 0) cutOutLater([props.product.id]);
             }
