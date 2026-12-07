@@ -5,6 +5,7 @@ import {
     EMPTY_QUERY,
     facetOptions,
     hasFacet,
+    isListed,
     isNarrowed,
     matchesSearch,
     parseProductQuery,
@@ -247,5 +248,51 @@ describe("주소 쿼리", () => {
         expect(isNarrowed(query({ sort: "name" }))).toBe(false);
         expect(isNarrowed(query({ q: "맥북" }))).toBe(true);
         expect(isNarrowed(query({ place: "" }))).toBe(true);
+    });
+});
+
+describe("내놓은 것 (listed, #362)", () => {
+    const sell = { kind: "sell", askingPrice: 4500, note: "" } as const;
+    const swap = { kind: "swap", askingPrice: null, note: "" } as const;
+    const items = () => [
+        product({ name: "팔 것", listing: sell }),
+        product({ name: "바꿀 것", listing: swap }),
+        product({ name: "안 내놓음", listing: null }),
+        product({ name: "칸이 없던 기록" }),
+    ];
+
+    it("팔아요·바꿔요만 내놓은 것이고, null 과 칸이 없는 기록은 아니다", () => {
+        const [a, b, c, d] = items();
+        expect([a, b, c, d].map(isListed)).toEqual([true, true, false, false]);
+    });
+
+    it("listed 를 켜면 내놓은 물건만 남는다", () => {
+        expect(names(queryProducts(items(), query({ listed: true })))).toEqual(["바꿀 것", "팔 것"]);
+        expect(queryProducts(items(), query())).toHaveLength(4);
+    });
+
+    it("주소에 listed=1 로 적고 읽는다", () => {
+        const search = productQuerySearch(query({ listed: true }));
+        expect(search).toBe("?listed=1");
+        expect(parseProductQuery(new URLSearchParams(search)).listed).toBe(true);
+        expect(parseProductQuery(new URLSearchParams("")).listed).toBe(false);
+    });
+
+    it("listed 는 목록을 좁히는 조건이다", () => {
+        expect(isNarrowed(query({ listed: true }))).toBe(true);
+        expect(isNarrowed(query())).toBe(false);
+    });
+
+    it("필터 칩의 개수는 내놓은 것만 센 값이다", () => {
+        const products = [
+            product({ category: "인형", listing: sell }),
+            product({ category: "인형" }),
+            product({ category: "기타", listing: swap }),
+        ];
+        const options = facetOptions(products, query({ listed: true }), "category");
+        expect(options.map((option) => [option.value, option.count])).toEqual([
+            ["기타", 1],
+            ["인형", 1],
+        ]);
     });
 });

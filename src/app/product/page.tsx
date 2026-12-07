@@ -17,6 +17,7 @@ import {
     SORT_OPTIONS,
     facetOptions,
     hasFacet,
+    isListed,
     isNarrowed,
     parseProductQuery,
     productQuerySearch,
@@ -140,6 +141,8 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
     const places = useMemo(() => facetOptions(products, shown, "place"), [products, shown]);
     // 빠른 등록(#199)으로 이름 없이 저장한 물건 — 다른 조건과 상관없이 전체에서 센다
     const unnamedCount = useMemo(() => products.filter(isUnnamed).length, [products]);
+    // 내놓은(팔아요·바꿔요) 물건(#362) — 다른 조건과 상관없이 전체에서 센다
+    const listedCount = useMemo(() => products.filter(isListed).length, [products]);
     // 시리즈별 모아 보기(#201) — 시리즈를 적은 기록이 하나라도 있어야 보기 전환을 띄운다
     const hasSeries = useMemo(() => products.some((product) => product.catalog), [products]);
     const shelves = useMemo(() => collectSeries(results), [results]);
@@ -215,12 +218,20 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                 </div>
             )}
 
-            {(unnamedCount > 0 || query.unnamed) && (
-                <div>
-                    <Chip selected={query.unnamed} onClick={() => update({ unnamed: !query.unnamed })}>
-                        이름을 안 적은 물건
-                        <span className="font-sans tabular-nums opacity-70">{unnamedCount}</span>
-                    </Chip>
+            {(unnamedCount > 0 || query.unnamed || listedCount > 0 || query.listed) && (
+                <div className="flex flex-wrap gap-2">
+                    {(unnamedCount > 0 || query.unnamed) && (
+                        <Chip selected={query.unnamed} onClick={() => update({ unnamed: !query.unnamed })}>
+                            이름을 안 적은 물건
+                            <span className="font-sans tabular-nums opacity-70">{unnamedCount}</span>
+                        </Chip>
+                    )}
+                    {(listedCount > 0 || query.listed) && (
+                        <Chip selected={query.listed} onClick={() => update({ listed: !query.listed })}>
+                            내놓은 것
+                            <span className="font-sans tabular-nums opacity-70">{listedCount}</span>
+                        </Chip>
+                    )}
                 </div>
             )}
 
@@ -299,6 +310,10 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                                 isUnnamed(product) ? (
                                     <Badge variant="ink" size="sm">
                                         이름 적기
+                                    </Badge>
+                                ) : product.listing ? (
+                                    <Badge variant="success" size="sm">
+                                        {product.listing.kind === "sell" ? "팔아요" : "바꿔요"}
                                     </Badge>
                                 ) : (
                                     <Badge variant="success" size="sm">

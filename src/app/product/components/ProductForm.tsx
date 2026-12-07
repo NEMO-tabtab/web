@@ -49,6 +49,7 @@ import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
+import { EMPTY_LISTING, ListingField, type ListingDraft } from "./ListingField";
 import { OriginField } from "./OriginField";
 import { SeriesField } from "./SeriesField";
 
@@ -87,6 +88,8 @@ interface FormState {
     /** 시리즈·종류 이름(#201). 저장할 때 catalog 로 바꾼다 */
     seriesName: string;
     variantName: string;
+    /** 내놓기(#362). 저장할 때 listing 으로 바꾼다 */
+    listing: ListingDraft;
 }
 
 /** 화면에 올린 사진 한 장. 이미 저장된 사진이면 storedId 가 있다. */
@@ -113,6 +116,7 @@ const EMPTY_FORM: FormState = {
     origin: null,
     seriesName: "",
     variantName: "",
+    listing: EMPTY_LISTING,
 };
 
 const fromProduct = (product: Product): FormState => ({
@@ -134,14 +138,28 @@ const fromProduct = (product: Product): FormState => ({
     origin: product.origin ?? null,
     seriesName: product.catalog?.seriesName ?? "",
     variantName: product.catalog?.variantName ?? "",
+    listing: product.listing
+        ? {
+              kind: product.listing.kind,
+              price: product.listing.askingPrice ? String(product.listing.askingPrice) : "",
+              note: product.listing.note,
+          }
+        : EMPTY_LISTING,
 });
 
 /** `known` — 고치기 전의 시리즈·종류나 굿즈샵 기기에서 고른 시리즈. 이름이 그대로면 그 id 를 잇는다 */
-const toInput = ({ seriesName, variantName, ...form }: FormState, known: ProductCatalog | null): ProductInput => ({
+const toInput = (
+    { seriesName, variantName, listing, ...form }: FormState,
+    known: ProductCatalog | null,
+): ProductInput => ({
     ...form,
     price: Number(form.price) || 0,
     count: Number(form.count) || 1,
     catalog: toCatalog(seriesName, variantName, known),
+    // 늘 넘긴다 — 안 내놓음으로 바꾸면 null 이라 저장된 내놓기가 지워진다
+    listing: listing.kind
+        ? { kind: listing.kind, askingPrice: Number(listing.price) || null, note: listing.note }
+        : null,
 });
 
 /** 상세 정보 칸에 무엇이든 적혀 있으면 처음부터 펼쳐 둔다 */
@@ -641,6 +659,8 @@ export default function ProductForm(props: ProductFormProps) {
                     }}
                     notice={originNotice}
                 />
+
+                <ListingField value={formData.listing} onChange={(next) => updateFormData("listing", next)} />
 
                 {/* 추가 정보 토글 */}
                 <div className="space-y-5">
