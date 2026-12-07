@@ -36,6 +36,8 @@ export interface ProductQuery {
     unnamed: boolean;
     /** 이 시리즈의 물건만(#201). 값은 seriesKey. null = 전체 */
     series: string | null;
+    /** 내놓은 물건만(#362, 팔아요·바꿔요) */
+    listed: boolean;
     /** 낱개 목록으로 볼지, 시리즈별로 모아 볼지 */
     view: ProductView;
 }
@@ -49,8 +51,12 @@ export const EMPTY_QUERY: ProductQuery = {
     place: null,
     unnamed: false,
     series: null,
+    listed: false,
     view: "list",
 };
+
+/** 내놓은 물건인가(#362) — 칸이 없는 기록과 null 은 같다 */
+export const isListed = (product: Pick<Product, "listing">): boolean => Boolean(product.listing);
 
 /** 값이 빈 물건을 묶어 부르는 이름 — 홈의 분포 칩과 같은 말을 쓴다 */
 export const UNSET_LABEL = "미지정";
@@ -67,6 +73,7 @@ export function parseProductQuery(params: { get(name: string): string | null }):
         place: params.get("place"),
         unnamed: params.get("unnamed") === "1",
         series: params.get("series"),
+        listed: params.get("listed") === "1",
         view: params.get("view") === "series" ? "series" : "list",
     };
 }
@@ -81,6 +88,7 @@ export function productQuerySearch(query: ProductQuery): string {
     if (query.place !== null) params.set("place", query.place);
     if (query.unnamed) params.set("unnamed", "1");
     if (query.series !== null) params.set("series", query.series);
+    if (query.listed) params.set("listed", "1");
     if (query.view !== "list") params.set("view", query.view);
     const search = params.toString();
     return search ? `?${search}` : "";
@@ -93,7 +101,14 @@ export function productQueryHref(patch: Partial<ProductQuery>): string {
 
 /** 검색어나 필터가 걸려 있는가. 정렬과 보기 방식은 물건을 빼지 않으므로 치지 않는다 */
 export function isNarrowed(query: ProductQuery): boolean {
-    return query.q.trim() !== "" || query.category !== null || query.place !== null || query.unnamed || query.series !== null;
+    return (
+        query.q.trim() !== "" ||
+        query.category !== null ||
+        query.place !== null ||
+        query.unnamed ||
+        query.series !== null ||
+        query.listed
+    );
 }
 
 /* ------------------------------------------------------------------ *
@@ -313,6 +328,7 @@ export function facetOptions(products: Product[], query: ProductQuery, field: Fa
         if (!matchesFacet(product, other, query[other]) || !matchesSearch(product, query.q)) continue;
         if (query.unnamed && !isUnnamed(product)) continue;
         if (query.series !== null && !inSeries(product, query.series)) continue;
+        if (query.listed && !isListed(product)) continue;
         const value = facetValue(product, field);
         counts.set(value, (counts.get(value) ?? 0) + 1);
     }
@@ -366,6 +382,7 @@ export function queryProducts(products: Product[], query: ProductQuery): Product
                 matchesFacet(product, "place", query.place) &&
                 (!query.unnamed || isUnnamed(product)) &&
                 (query.series === null || inSeries(product, query.series)) &&
+                (!query.listed || isListed(product)) &&
                 matchesSearch(product, query.q),
         )
         .sort(comparators[query.sort]);
