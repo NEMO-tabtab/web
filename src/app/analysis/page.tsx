@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { DonutChart, LineChart, donutRamp } from "@/components/analysis/Charts";
 import {
@@ -190,16 +189,12 @@ function Analysis({ products }: { products: Product[] }) {
 }
 
 export default function AnalysisPage() {
-    const router = useRouter();
     const products = useProducts();
 
     return (
         <PageShell className="space-y-8">
-            <PageHeader
-                title="자산 분석"
-                description="나의 자산 가치 변동을 확인하세요."
-                onBack={() => router.back()}
-            />
+            {/* 하단 메뉴의 한 칸이라 뒤로 가기를 달지 않는다(제품·지도·마이와 같게, #351) */}
+            <PageHeader title="자산 분석" description="나의 자산 가치 변동을 확인하세요." />
 
             {products === undefined ? (
                 <LoadingState />
