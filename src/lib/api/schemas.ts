@@ -22,12 +22,21 @@ export const userSchema = z.object({
 });
 export type ApiUser = z.infer<typeof userSchema>;
 
-/** `POST /api/user/login` 의 data — 명세 설명: "{ token: JWT, user: UserRead }" (응답 스키마는 명세에 없다) */
+/**
+ * `POST /api/user/login` 의 data — 명세 설명: "{ token: JWT, user: UserRead }" (응답 스키마는 명세에 없다)
+ * `refreshToken`(14일)은 서버가 주기 시작한 뒤에만 온다. 없는 서버와도 그대로 동작한다.
+ */
 export const loginDataSchema = z.object({
     token: z.string().min(1),
+    refreshToken: z.string().min(1).optional(),
     user: userSchema,
 });
 export type LoginData = z.infer<typeof loginDataSchema>;
+
+/** `POST /api/user/refresh` 의 data — 새 접근 토큰 */
+export const refreshDataSchema = z.object({
+    token: z.string().min(1),
+});
 
 /*
  * 아래는 2026-11-19 에 실제 서버가 돌려준 응답을 보고 쓴 형식이다 (그 위는 명세만 보고 쓴 예상 형식).

@@ -93,6 +93,7 @@ export const expected = {
         code: 200,
         data: {
             token: fakeToken(1, now + 24 * 60 * 60 * 1000),
+            refreshToken: fakeToken(1, now + 14 * 24 * 60 * 60 * 1000),
             // 명세의 UserRead 예시 값
             user: {
                 userIdx: 1,
@@ -113,6 +114,19 @@ export const expected = {
             },
         },
     }),
+    /** 갱신 토큰으로 새 접근 토큰을 받는다 (NEMO-tabtab/api#10) — 서버 코드의 응답을 옮긴 것 */
+    refreshOk: (now: number = Date.now()): ApiEnvelope => ({
+        success: true,
+        message: "토큰 갱신 성공",
+        code: 200,
+        data: { token: fakeToken(1, now + 24 * 60 * 60 * 1000) },
+    }),
+    refreshRejected: {
+        success: false,
+        message: "로그인이 만료되었거나 올바르지 않습니다. 다시 로그인해 주세요.",
+        code: 401,
+        error: "로그인이 만료되었거나 올바르지 않습니다. 다시 로그인해 주세요.",
+    },
     loginWrong: {
         success: false,
         message: "아이디 또는 비밀번호가 올바르지 않습니다.",
@@ -283,6 +297,14 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
                 if (dto.password === "wrong") return json(401, expected.loginWrong);
                 if (loginId === "odd") return json(200, expected.oddShape);
                 return json(200, expected.loginOk(loginId));
+            case "POST /api/user/refresh": {
+                // 시험용: 갱신 토큰이 "expired" 이면 만료, "offline" 이면 연결 실패, "down" 이면 서버 오류
+                const refreshToken = String(dto.refreshToken ?? "");
+                if (refreshToken === "offline") throw new TypeError("Failed to fetch");
+                if (refreshToken === "down") return json(500, expected.dbDown);
+                if (refreshToken === "" || refreshToken === "expired") return json(401, expected.refreshRejected);
+                return json(200, expected.refreshOk());
+            }
             case "POST /api/barcode/insert": {
                 const barcode = String(dto.barcode ?? "");
                 if (barcode.startsWith("9999")) throw new TypeError("Failed to fetch");
