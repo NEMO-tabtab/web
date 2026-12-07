@@ -21,6 +21,7 @@ import {
 import { Modal } from "@/components/common/Modal";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
+import { ListingCardSheet } from "@/components/product/ListingCardSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
@@ -40,10 +41,12 @@ import {
     createProduct,
     deleteProduct,
     newId,
+    normalizeListing,
     updateProduct,
     type ProductInput,
 } from "@/lib/db/products";
 import { compressImage } from "@/lib/image";
+import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { mySeries, toCatalog } from "@/lib/series";
@@ -218,6 +221,8 @@ export default function ProductForm(props: ProductFormProps) {
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    /** 판매 카드로 만들 물건. 누른 순간의 값을 담아 둔다 — 창이 열려 있는 동안 입력이 바뀌어도 다시 그리지 않는다(#363) */
+    const [cardSource, setCardSource] = useState<ListingCardSource | null>(null);
     /** 누끼를 볼(#273)·고칠(#263) 사진. 이미 저장된 사진만 — 고친 모양은 그 자리에서 바로 저장된다 */
     const [cutoutImageId, setCutoutImageId] = useState<string | null>(null);
     const [cutoutMode, setCutoutMode] = useState<"sheet" | "edit">("sheet");
@@ -311,6 +316,21 @@ export default function ProductForm(props: ProductFormProps) {
         props.mode === "edit" && coverPhoto?.storedId
             ? props.images.find((image) => image.id === coverPhoto.storedId)?.cutout?.mask
             : undefined;
+
+    /** 지금 입력 중인 값으로 판매 카드를 만든다(#363). 저장하기 전이어도 된다 — 카드는 그림일 뿐 기록을 바꾸지 않는다 */
+    const makeListingCard = () => {
+        const input = toInput(formData, knownCatalog.current);
+        const listing = normalizeListing(input.listing ?? null);
+        if (!listing) return;
+        setCardSource({
+            name: formData.name,
+            catalog: input.catalog ?? null,
+            count: Number(formData.count) || 1,
+            listing,
+            photo: coverPhoto?.blob ?? null,
+            mask: coverMask ?? null,
+        });
+    };
 
     /**
      * 대표 사진으로 AI 에게 물어 등록 칸을 채운다(#279). 사용자가 적은 칸은 건드리지 않고,
@@ -660,7 +680,11 @@ export default function ProductForm(props: ProductFormProps) {
                     notice={originNotice}
                 />
 
-                <ListingField value={formData.listing} onChange={(next) => updateFormData("listing", next)} />
+                <ListingField
+                    value={formData.listing}
+                    onChange={(next) => updateFormData("listing", next)}
+                    onMakeCard={makeListingCard}
+                />
 
                 {/* 추가 정보 토글 */}
                 <div className="space-y-5">
@@ -803,6 +827,8 @@ export default function ProductForm(props: ProductFormProps) {
             {contribution && (
                 <BarcodeShareDialog contribution={contribution} onFinish={() => router.push("/product")} />
             )}
+
+            <ListingCardSheet source={cardSource} onClose={() => setCardSource(null)} />
 
             {props.mode === "edit" && cutoutImageId && cutoutMode === "sheet" && (
                 <StickerSheet
