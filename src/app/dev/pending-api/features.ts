@@ -103,6 +103,20 @@ export const PENDING_FEATURES: readonly PendingFeature[] = [
         issues: [97, 308, 311],
     },
     {
+        id: "usage-stats",
+        status: "app-ready",
+        title: "사용 통계 보내기",
+        now: "만들고 꺼 두었어요(NEXT_PUBLIC_STATS_ENABLED, PR #373~#375). 처음 한 번 묻고 동의하면 정해진 항목만 익명으로 보내요. 서버에 받는 곳이 없어요.",
+        endpoints: [{ method: "POST", path: "/api/stats/events", state: "proposed" }],
+        steps: [
+            { who: "백엔드", text: "받는 곳과 표 만들기. 형식은 docs/stats-api.md (서버 저장소 이슈 api#11)" },
+            { who: "팀", text: "결정 기록 0016의 '켜기 전에 필요한 것' 갖추기 (처리방침 #186, Play 데이터 보안 양식)" },
+            { who: "함께", text: "설정을 켠 환경에서 실제 서버로 보내 확인" },
+            { who: "앱", text: "Vercel 환경변수를 넣고 다시 배포해 켜기" },
+        ],
+        issues: [368, 369, 370, 371],
+    },
+    {
         id: "approval-achievement",
         status: "app-ready",
         title: "심사 통과 업적",
