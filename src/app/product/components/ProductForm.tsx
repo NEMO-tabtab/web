@@ -436,7 +436,12 @@ export default function ProductForm(props: ProductFormProps) {
         <PageShell className="space-y-6">
             {/* 내비가 숨는 몰입 화면이라 빠져나갈 길을 헤더가 책임진다.
                 설치형 PWA(display: fullscreen)에는 주소창도 뒤로가기도 없다. */}
-            <PageHeader title={pageTitle} description={pageDescription} backHref={productListHref()} />
+            <PageHeader
+                title={pageTitle}
+                description={pageDescription}
+                descriptionKind="about"
+                backHref={productListHref()}
+            />
 
             {barcodeNotice && (
                 <Text size="sm" tone={barcodeNotice.tone} weight="bold" role="status">
@@ -544,6 +549,7 @@ export default function ProductForm(props: ProductFormProps) {
                         label="제품명"
                         placeholder="예: 맥북 프로 16인치"
                         hint="사진이 있으면 나중에 적어도 돼요."
+                        hintKind="how"
                         // 이름을 안 적고 저장한 물건을 열면 바로 적게 한다
                         autoFocus={mode === "edit" && formData.name === ""}
                         value={formData.name}

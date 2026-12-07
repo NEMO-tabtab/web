@@ -72,6 +72,7 @@ function ShopView() {
                     className="mt-6"
                     title="내부 지도가 아직 없어요"
                     description="이 굿즈샵은 아직 내부 지도를 그리지 못했어요. 준비되면 여기에서 볼 수 있어요."
+                    descriptionKind="empty"
                 />
             </PageShell>
         );

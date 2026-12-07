@@ -278,6 +278,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                         <EmptyState
                             title="시리즈를 적은 물건이 없어요"
                             description="고른 조건에 맞는 물건 중에는 시리즈를 적은 것이 없어요."
+                            descriptionKind="empty"
                         />
                     )}
                     {loose > 0 && (
@@ -317,6 +318,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                             ? `'${searched}'(으)로 찾은 물건이 없어요. 다른 낱말로 찾거나 조건을 지워 보세요.`
                             : "고른 조건에 맞는 물건이 없어요. 조건을 지워 보세요."
                     }
+                    descriptionKind="empty"
                     action={
                         <Button variant="secondary" shape="pill" onClick={clearConditions}>
                             조건 지우기

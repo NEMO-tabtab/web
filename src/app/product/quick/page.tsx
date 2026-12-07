@@ -215,6 +215,7 @@ export default function QuickAddPage() {
             <PageHeader
                 title="빠른 등록"
                 description="사진만 찍어 두고, 이름은 나중에 적어도 돼요."
+                descriptionKind="about"
                 onBack={handleBack}
             />
 
@@ -233,6 +234,7 @@ export default function QuickAddPage() {
             <Section
                 title="사진"
                 description={`사진 한 장이 물건 하나예요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.`}
+                descriptionKind="about"
             >
                 {/* 카메라는 찍을 때마다 한 장씩, 앨범은 여러 장을 한꺼번에 */}
                 <input

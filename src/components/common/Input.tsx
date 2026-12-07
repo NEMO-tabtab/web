@@ -1,12 +1,17 @@
 import React from "react";
 
 import { cn } from "@/lib/cn";
+import type { HintKind } from "@/lib/hints";
+
+import { Hint } from "./Hint";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
     label?: string;
     error?: string;
     /** 필드 아래 보조 설명. error 가 있으면 error 가 우선한다. */
     hint?: string;
+    /** 이 힌트가 하던 일(#352). 주면 설명 보이기 모드를 따라 숨겨질 수 있고, 안 주면 항상 보인다 */
+    hintKind?: HintKind;
     fullWidth?: boolean;
     icon?: React.ReactNode;
     /** 칸 오른쪽 끝에 붙는 요소. icon 과 달리 누를 수 있다(검색어 지우기 버튼 등) */
@@ -25,7 +30,7 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
  * 나머지(글자색·placeholder)는 평범한 유틸리티로 얹는다.
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-    ({ label, error, hint, fullWidth = true, className, icon, trailing, id, ...props }, ref) => {
+    ({ label, error, hint, hintKind, fullWidth = true, className, icon, trailing, id, ...props }, ref) => {
         const describedBy = id ? (error ? `${id}-error` : hint ? `${id}-hint` : undefined) : undefined;
 
         return (
@@ -68,9 +73,20 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                         {error}
                     </span>
                 ) : hint ? (
-                    <span id={id ? `${id}-hint` : undefined} className="text-ink-soft mt-1.5 block text-xs">
-                        {hint}
-                    </span>
+                    hintKind ? (
+                        <Hint
+                            kind={hintKind}
+                            as="span"
+                            id={id ? `${id}-hint` : undefined}
+                            className="text-ink-soft mt-1.5 block text-xs"
+                        >
+                            {hint}
+                        </Hint>
+                    ) : (
+                        <span id={id ? `${id}-hint` : undefined} className="text-ink-soft mt-1.5 block text-xs">
+                            {hint}
+                        </span>
+                    )
                 ) : null}
             </label>
         );
