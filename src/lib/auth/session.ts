@@ -5,15 +5,19 @@ import type { LoginData } from "@/lib/api/schemas";
 /*
  * 로그인 상태 — 이 기기의 localStorage 에 둔다.
  *
- * 보관하는 것은 토큰과 화면에 필요한 최소 정보(번호·아이디·닉네임·프로필 그림 주소)뿐이다.
+ * 보관하는 것은 토큰(접근 토큰 하루, 갱신 토큰 14일)과 화면에 필요한 최소 정보(번호·아이디·닉네임·프로필 그림 주소)뿐이다.
  * 이메일·주소 같은 개인정보는 남기지 않는다.
  * 보관 위치(쿠키 방식 포함)의 최종 결정은 #97 에서 한다 — 그때 이 파일만 바꾸면 되게 화면은 여기만 거친다.
  */
 
 const KEY = "nemo:session";
+/** 로그인이 만료돼 앱이 로그아웃시켰다는 표시. 마이 화면이 이유를 알리는 데 쓰고, 다시 로그인하면 지운다 */
+const ENDED_KEY = "nemo:session-ended";
 
 const sessionSchema = z.object({
     token: z.string().min(1),
+    /** 접근 토큰이 만료되면 새 접근 토큰을 받는 데 쓴다. 서버가 주기 전에 로그인한 기기에는 없다 */
+    refreshToken: z.string().min(1).optional(),
     user: z.object({
         userIdx: z.number().int(),
         loginId: z.string().min(1),
@@ -88,11 +92,12 @@ export function readSession(now: number = Date.now()): Session | null {
 
 /** 저장하지 못하면 false — 로그인은 됐지만 다음에 다시 로그인해야 한다 */
 export function saveSession(data: LoginData, now: number = Date.now()): boolean {
-    const session: Session = { token: data.token, user: data.user, savedAt: now };
+    const session: Session = { token: data.token, refreshToken: data.refreshToken, user: data.user, savedAt: now };
     try {
         const target = storage();
         if (!target) return false;
         target.setItem(KEY, JSON.stringify(session));
+        target.removeItem(ENDED_KEY);
         notify();
         return true;
     } catch {
@@ -103,18 +108,82 @@ export function saveSession(data: LoginData, now: number = Date.now()): boolean 
 /** 로그아웃 — 이 기기의 로그인 상태만 지운다. 기록한 물건은 건드리지 않는다 */
 export function clearSession(): void {
     try {
-        storage()?.removeItem(KEY);
+        const target = storage();
+        target?.removeItem(KEY);
+        target?.removeItem(ENDED_KEY);
     } catch {
         // 지울 것이 없다
     }
     notify();
 }
 
+/**
+ * 로그인이 만료돼서 앱이 로그아웃시킨다 — 갱신하지 못했거나 서버가 로그인을 받아 주지 않을 때.
+ * 사용자가 직접 한 로그아웃(`clearSession`)과 달리, 마이 화면에 이유를 남긴다.
+ */
+export function endSession(): void {
+    try {
+        const target = storage();
+        target?.removeItem(KEY);
+        target?.setItem(ENDED_KEY, "1");
+    } catch {
+        // 지울 것이 없다
+    }
+    notify();
+}
+
+/** 로그인이 만료돼 로그아웃됐다는 표시가 남아 있는가 */
+export function readSessionEnded(): boolean {
+    try {
+        return storage()?.getItem(ENDED_KEY) === "1";
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * 저장된 로그인 — 접근 토큰이 만료됐어도 돌려준다. 없거나 망가졌으면 null.
+ * `readSession`은 쓸 수 있는 로그인만 주므로, 갱신을 해 볼지 정할 때만 이것을 쓴다.
+ */
+export function readStoredSession(): Session | null {
+    try {
+        const raw = storage()?.getItem(KEY);
+        if (!raw) return null;
+        const parsed = sessionSchema.safeParse(JSON.parse(raw));
+        return parsed.success ? parsed.data : null;
+    } catch {
+        return null;
+    }
+}
+
+/** 갱신 토큰이 있고 아직 만료되지 않았으면 그 토큰. 만료를 알 수 없으면 살아 있는 것으로 본다 */
+export function usableRefreshToken(session: Session, now: number = Date.now()): string | null {
+    const token = session.refreshToken;
+    if (!token) return null;
+    const expiresAt = tokenExpiresAt(token);
+    return expiresAt !== null && expiresAt <= now ? null : token;
+}
+
+/** 갱신해서 받은 새 접근 토큰으로 바꾼다. 갱신 토큰과 계정은 그대로. 저장된 로그인이 없으면 false */
+export function renewAccessToken(token: string): boolean {
+    const stored = readStoredSession();
+    if (!stored) return false;
+    try {
+        const target = storage();
+        if (!target) return false;
+        target.setItem(KEY, JSON.stringify({ ...stored, token }));
+        notify();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export function subscribeSession(listener: () => void): () => void {
     listeners.add(listener);
     // 다른 탭에서 로그인·로그아웃한 것도 따라간다
     const onStorage = (event: StorageEvent) => {
-        if (event.key === KEY || event.key === null) listener();
+        if (event.key === KEY || event.key === ENDED_KEY || event.key === null) listener();
     };
     globalThis.addEventListener?.("storage", onStorage as EventListener);
     return () => {

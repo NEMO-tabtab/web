@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockFetch } from "@/lib/api/mock";
-import { readSession, saveSession } from "@/lib/auth/session";
+import { readSession, readSessionEnded, saveSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
     createProduct,
@@ -57,6 +57,22 @@ const names = (form: FormData) =>
         .map(([, value]) => JSON.parse(value as string).productNm);
 const sentNames = () => posts().map(([, init]) => names(init?.body as FormData));
 const pendingNames = async () => (await listPendingUploads()).map((product) => product.name);
+
+/** 이 토큰으로 오는 상품 등록은 401 — 서버가 로그인을 받아 주지 않는 상황. 나머지는 모의 서버가 답한다 */
+const rejectTokens = (...rejected: string[]) =>
+    vi.fn(async (url: string | URL, init: RequestInit = {}) => {
+        const header = (init.headers as Record<string, string> | undefined)?.Authorization;
+        if (
+            init.method === "POST" &&
+            String(url).endsWith("/api/product") &&
+            rejected.some((t) => header === `Bearer ${t}`)
+        ) {
+            const body = { success: false, message: "로그인이 필요합니다.", code: 401 };
+            return new Response(JSON.stringify(body), { status: 401, headers: { "Content-Type": "application/json" } });
+        }
+        return mock(url, init);
+    });
+const sentTokens = () => posts().map(([, init]) => (init?.headers as Record<string, string>).Authorization);
 
 const upload = (overrides = {}) => uploadPendingProducts({ userIdx: 7, token: "token", ...overrides });
 
@@ -197,6 +213,77 @@ describe("올리기", () => {
         expect(posts()).toHaveLength(0);
     });
 
+    it("서버가 로그인을 받아 주지 않으면(401) 갱신한 토큰으로 같은 묶음을 다시 보낸다", async () => {
+        await seed(["하나", "둘"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        const renewToken = vi.fn(async () => "fresh");
+
+        expect(await upload({ token: "stale", renewToken })).toEqual({ total: 2, uploaded: 2 });
+
+        expect(renewToken).toHaveBeenCalledTimes(1);
+        expect(sentTokens()).toEqual(["Bearer stale", "Bearer fresh"]);
+        expect(sentNames()).toEqual([
+            ["하나", "둘"],
+            ["하나", "둘"],
+        ]);
+        expect(await pendingNames()).toEqual([]);
+    });
+
+    it("갱신한 토큰은 이어지는 묶음에도 쓰고, 갱신은 한 번만 한다", async () => {
+        await seed(Array.from({ length: 12 }, (_, i) => `기록${i + 1}`));
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        const renewToken = vi.fn(async () => "fresh");
+
+        expect(await upload({ token: "stale", renewToken })).toEqual({ total: 12, uploaded: 12 });
+
+        expect(renewToken).toHaveBeenCalledTimes(1);
+        // 10개 묶음은 거절된 뒤 다시, 나머지 2개는 처음부터 새 토큰으로
+        expect(sentTokens()).toEqual(["Bearer stale", "Bearer fresh", "Bearer fresh"]);
+    });
+
+    it("갱신하지 못하면 멈추고 기록은 올리지 않은 채 남긴다", async () => {
+        await seed(["하나", "둘"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+
+        expect(await upload({ token: "stale", renewToken: async () => null })).toEqual({ total: 2, uploaded: 0 });
+
+        expect(posts()).toHaveLength(1);
+        expect(await pendingNames()).toEqual(["하나", "둘"]);
+    });
+
+    it("갱신하는 방법이 없어도 401 이면 하나씩 다시 보내지 않고 멈춘다", async () => {
+        await seed(["하나", "둘"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+
+        expect(await upload({ token: "stale" })).toEqual({ total: 2, uploaded: 0 });
+
+        expect(posts()).toHaveLength(1);
+    });
+
+    it("갱신한 토큰도 받아 주지 않으면 더 보내지 않는다", async () => {
+        await seed(["하나", "둘"]);
+        vi.stubGlobal("fetch", rejectTokens("stale", "fresh"));
+        const renewToken = vi.fn(async () => "fresh");
+
+        expect(await upload({ token: "stale", renewToken })).toEqual({ total: 2, uploaded: 0 });
+
+        expect(renewToken).toHaveBeenCalledTimes(1);
+        expect(sentTokens()).toEqual(["Bearer stale", "Bearer fresh"]);
+    });
+
+    it("갱신하는 사이에 계정이 바뀌면 새 토큰으로 보내지 않는다", async () => {
+        await seed(["하나"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        const isSameAccount = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+
+        expect(await upload({ token: "stale", renewToken: async () => "fresh", isSameAccount })).toEqual({
+            total: 1,
+            uploaded: 0,
+        });
+
+        expect(posts()).toHaveLength(1);
+    });
+
     it("10MB 를 넘는 사진이 있는 기록은 남겨 두고 나머지를 올린다", async () => {
         await createProduct(input({ name: "큰 사진" }), [new Blob([new Uint8Array(10 * 1024 * 1024 + 1)])]);
         await createProduct(input({ name: "보통" }), [photo()]);
@@ -225,5 +312,69 @@ describe("답과 상태", () => {
         await startUpload(readSession()!);
 
         expect(readUploadState()).toEqual({ phase: "finished", userIdx: 7, total: 1, uploaded: 1 });
+    });
+});
+
+describe("로그인이 만료됐을 때의 올리기 (#376)", () => {
+    const login = (overrides: { token?: string; refreshToken?: string } = {}) =>
+        saveSession({
+            token: "stale",
+            ...overrides,
+            user: { userIdx: 7, loginId: "nemo01", nickname: undefined, profileImageUrl: undefined },
+        });
+
+    it("갱신 토큰으로 새 접근 토큰을 받아 이어서 올린다", async () => {
+        await seed(["하나"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        login({ refreshToken: "refresh-ok" });
+
+        await startUpload(readSession()!);
+
+        expect(readUploadState()).toEqual({ phase: "finished", userIdx: 7, total: 1, uploaded: 1 });
+        expect(sentTokens()[0]).toBe("Bearer stale");
+        expect(sentTokens()[1]).not.toBe("Bearer stale");
+        // 로그인은 이어지고, 새 토큰이 저장돼 있다
+        expect(readSession()?.token).not.toBe("stale");
+        expect(readSession()?.refreshToken).toBe("refresh-ok");
+        expect(readSessionEnded()).toBe(false);
+        expect(await pendingNames()).toEqual([]);
+    });
+
+    it("갱신 토큰이 없는 예전 로그인이면 로그아웃시키고 이유를 남긴다. 기록은 그대로다", async () => {
+        await seed(["하나"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        login();
+
+        await startUpload(readSession()!);
+
+        expect(readSession()).toBeNull();
+        expect(readSessionEnded()).toBe(true);
+        expect(readUploadState()).toEqual({ phase: "finished", userIdx: 7, total: 1, uploaded: 0 });
+        expect(await pendingNames()).toEqual(["하나"]);
+    });
+
+    it("갱신 토큰도 받아 주지 않으면(14일이 지남) 로그아웃시키고 이유를 남긴다", async () => {
+        await seed(["하나"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        login({ refreshToken: "expired" });
+
+        await startUpload(readSession()!);
+
+        expect(readSession()).toBeNull();
+        expect(readSessionEnded()).toBe(true);
+        expect(await pendingNames()).toEqual(["하나"]);
+    });
+
+    it("서버에 닿지 못해 갱신하지 못하면 로그인은 그대로 두고, 다음에 다시 올린다", async () => {
+        await seed(["하나"]);
+        vi.stubGlobal("fetch", rejectTokens("stale"));
+        login({ refreshToken: "offline" });
+
+        await startUpload(readSession()!);
+
+        expect(readSession()).toMatchObject({ token: "stale", user: { userIdx: 7 } });
+        expect(readSessionEnded()).toBe(false);
+        expect(readUploadState()).toEqual({ phase: "finished", userIdx: 7, total: 1, uploaded: 0 });
+        expect(await pendingNames()).toEqual(["하나"]);
     });
 });

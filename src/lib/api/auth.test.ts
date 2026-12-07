@@ -43,6 +43,42 @@ afterEach(() => {
 
 const call = <T>(run: (api: typeof auth) => Promise<T>) => run(auth);
 
+describe("로그인 이어 가기 (#376)", () => {
+    it("로그인하면 갱신 토큰도 받는다. 서버가 주지 않으면 없는 채로 로그인된다", async () => {
+        const data = await call((api) => api.login("nemo01", "password1"));
+        expect(data.refreshToken?.split(".")).toHaveLength(3);
+
+        // 갱신 토큰을 주기 전의 서버: 같은 응답에서 refreshToken 만 없다
+        const full = expected.loginOk("nemo01");
+        const withoutRefresh = {
+            ...full,
+            data: Object.fromEntries(Object.entries(full.data as object).filter(([key]) => key !== "refreshToken")),
+        };
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => new Response(JSON.stringify(withoutRefresh), { status: 200 })),
+        );
+        expect((await call((api) => api.login("nemo01", "password1"))).refreshToken).toBeUndefined();
+    });
+
+    it("갱신 토큰으로 새 접근 토큰을 받는다", async () => {
+        const token = await call((api) => api.refreshAccessToken("refresh-ok"));
+
+        expect(token.split(".")).toHaveLength(3);
+        const [url, init] = vi.mocked(fetch).mock.calls[0];
+        expect(String(url)).toBe("https://api.test/api/user/refresh");
+        expect(JSON.parse(String(init?.body))).toEqual({ refreshToken: "refresh-ok" });
+    });
+
+    it("갱신 토큰이 만료됐으면 401 로 던지고, 서버에 닿지 못하면 네트워크 오류로 던진다", async () => {
+        const rejected = await failure(() => auth.refreshAccessToken("expired"));
+        expect(rejected.error).toMatchObject({ kind: "http", status: 401 });
+
+        const offline = await failure(() => auth.refreshAccessToken("offline"));
+        expect(offline.error.kind).toBe("network");
+    });
+});
+
 describe("로그인", () => {
     it("성공하면 토큰과 앱이 쓰는 사용자 정보만 돌려준다", async () => {
         const data = await call((api) => api.login("nemo01", "password1"));

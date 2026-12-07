@@ -5,6 +5,7 @@ import AppChrome from "./components/AppChrome";
 import LaunchSplash from "./components/LaunchSplash";
 import ModelPrefetcher from "./components/ModelPrefetcher";
 import ProductUpload from "./components/ProductUpload";
+import SessionRenewer from "./components/SessionRenewer";
 import StoragePersist from "./components/StoragePersist";
 import TintProvider from "./components/TintProvider";
 import BottomNavigation from "@/components/common/BottomNavigation";
@@ -115,6 +116,8 @@ export default function RootLayout({
                 {/* 동의한 사용자의 앱 열기·물건 수 구간을 하루에 한 번 남긴다(#371) */}
                 <StatsBeacon />
                 <ProductUpload />
+                {/* 로그인이 만료됐으면 갱신 토큰으로 이어 간다(#376) */}
+                <SessionRenewer />
             </body>
         </html>
     );

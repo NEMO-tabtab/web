@@ -3,6 +3,7 @@
  * 한 번에 하나만 돈다. 탭을 여러 개 열어도 같은 기록을 두 번 보내지 않게 잠금을 건다.
  */
 
+import { renewSession } from "@/lib/auth/renew";
 import { readSession, type Session } from "@/lib/auth/session";
 
 import { uploadPendingProducts, type UploadResult } from "./productUpload";
@@ -53,6 +54,8 @@ export async function startUpload(session: Session): Promise<void> {
                 userIdx,
                 token: session.token,
                 isSameAccount: () => readSession()?.user.userIdx === userIdx,
+                // 서버가 로그인을 받아 주지 않으면 한 번 갱신해 본다. 갱신하지 못하면 로그아웃과 안내까지 renewSession 이 한다
+                renewToken: async () => ((await renewSession()) === "renewed" ? (readSession()?.token ?? null) : null),
                 onProgress: (uploaded, total) => {
                     latest = { uploaded, total };
                     report("uploading");

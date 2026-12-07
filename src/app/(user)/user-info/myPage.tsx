@@ -9,6 +9,7 @@ import { useProducts } from "@/lib/db/hooks";
 import { AccountSection, ProfileCard } from "./AccountSection";
 import { BackupSection } from "./BackupSection";
 import { PolicySection } from "./PolicySection";
+import { SessionEndedNotice } from "./SessionEndedNotice";
 import { StatsSection } from "./StatsSection";
 import { TintSection } from "./TintSection";
 
@@ -60,6 +61,7 @@ export default function MyPage() {
             <PageHeader title="마이" description="내 정보와 등록한 물건을 한눈에." />
 
             <ProfileCard />
+            <SessionEndedNotice />
 
             {/* 통계 — 강조는 색이 아니라 먹 채움으로 하나만 준다 */}
             <section className="grid grid-cols-2 gap-3">

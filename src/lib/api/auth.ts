@@ -1,5 +1,5 @@
 import { ApiError, apiFetch, jsonPart } from "./client";
-import { loginDataSchema, loginIdCheckSchema, type LoginData } from "./schemas";
+import { loginDataSchema, loginIdCheckSchema, refreshDataSchema, type LoginData } from "./schemas";
 
 /*
  * 인증 호출. 화면은 fetch 를 직접 부르지 않고 여기를 거친다.
@@ -12,8 +12,23 @@ import { loginDataSchema, loginIdCheckSchema, type LoginData } from "./schemas";
  * - 아이디 중복 확인은 중복이어도 200 이고, 쓸 수 있는지는 data.isAvailable 에 담긴다
  */
 
+/** 잠든 서버가 깨는 데 114초가 걸린 적이 있다 */
+const REFRESH_TIMEOUT_MS = 150_000;
+
 export function login(loginId: string, password: string): Promise<LoginData> {
     return apiFetch({ method: "POST", path: "/api/user/login", json: { loginId, password } }, loginDataSchema);
+}
+
+/**
+ * 갱신 토큰으로 새 접근 토큰을 받는다. 갱신 토큰이 만료됐거나 올바르지 않거나 탈퇴한 계정이면 서버가 401 로 답한다.
+ * 서버가 꺼져 있거나 느리면 네트워크·시간 초과 오류로 던진다 — 그때는 로그인을 풀지 않고 나중에 다시 해 본다.
+ */
+export async function refreshAccessToken(refreshToken: string): Promise<string> {
+    const data = await apiFetch(
+        { method: "POST", path: "/api/user/refresh", json: { refreshToken }, timeoutMs: REFRESH_TIMEOUT_MS },
+        refreshDataSchema,
+    );
+    return data.token;
 }
 
 /** 명세의 UserWrite 중 가입 화면이 받는 것 */
