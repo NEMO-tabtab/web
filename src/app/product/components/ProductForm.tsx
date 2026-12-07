@@ -428,6 +428,8 @@ export default function ProductForm(props: ProductFormProps) {
     const pageDescription =
         mode === "add" ? "소중한 물건을 등록하고 가치를 기록해보세요." : "제품 정보를 수정하고 최신 상태를 유지하세요.";
     const submitButtonText = mode === "add" ? "등록 완료" : "수정 완료";
+    // 꼭 필요한 것은 사진이나 이름 중 하나다(#199). 없으면 버튼이 눌리지 않고 무엇이 필요한지 말한다(#349)
+    const canSave = formData.name.trim() !== "" || photos.length > 0;
 
     // 비어 있는 자리 표시 칸 — "몇 장까지 붙일 수 있는지"를 숫자 대신 자리로 보여준다
     const emptySlotCount = MAX_IMAGES - photos.length - (canAddMoreImages ? 1 : 0);
@@ -741,9 +743,10 @@ export default function ProductForm(props: ProductFormProps) {
                         fullWidth
                         size="lg"
                         isLoading={isSaving}
+                        disabled={!canSave}
                         className="font-display text-lg"
                     >
-                        {submitButtonText}
+                        {canSave ? submitButtonText : "사진이나 이름을 넣어 주세요"}
                     </Button>
                     {mode === "edit" && (
                         <Button
