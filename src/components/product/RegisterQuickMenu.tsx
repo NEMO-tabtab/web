@@ -17,18 +17,21 @@ export function RegisterQuickMenu() {
 
     return (
         // 좁은 화면에선 하단 탭 바 위로 띄우고, 넓은 화면에선 내비가 왼쪽 레일로 옮겨 가므로 화면 아래에 바짝 붙인다
-        <div className="fixed bottom-20 right-4 z-30 flex flex-col gap-3 sm:bottom-7">
+        <div className="fixed bottom-20 right-4 z-30 flex flex-col items-end gap-3 sm:bottom-7">
+            {/* 아이콘만으로는 처음 보는 사람이 무엇인지 몰라서 글자를 함께 둔다(#347) */}
             <FAB
                 href="/barcode"
                 variant="solid"
+                label="바코드"
                 aria-label="바코드 스캔"
-                icon={<Icon name="barcode" className="text-2xl" />}
+                icon={<Icon name="barcode" className="text-xl" />}
             />
             <FAB
                 href="/product/quick"
                 variant="ink"
+                label="등록"
                 aria-label="빠른 등록"
-                icon={<Icon name="plus" className="text-2xl" strokeWidth={2.6} />}
+                icon={<Icon name="plus" className="text-xl" strokeWidth={2.6} />}
             />
         </div>
     );
