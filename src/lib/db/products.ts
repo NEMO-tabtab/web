@@ -1,9 +1,19 @@
 import Dexie from "dexie";
 
-import { db, type ImageCutout, type Product, type ProductCatalog, type ProductImage } from "./index";
+import {
+    db,
+    type ImageCutout,
+    type Product,
+    type ProductCatalog,
+    type ProductImage,
+    type ProductListing,
+} from "./index";
 
 /** 제품 한 건에 붙일 수 있는 사진 수 */
 export const MAX_IMAGES = 3;
+
+/** 내놓기 메모의 길이(#361). 판매 카드 그림에 들어가므로 짧게 둔다 */
+export const LISTING_NOTE_MAX = 100;
 
 /** 화면이 넘겨주는 값 — id·시각·동기화 필드는 저장소가 채운다 */
 export type ProductInput = Omit<Product, "id" | "createdAt" | "updatedAt" | "deletedAt" | "serverId" | "ownerId">;
@@ -33,13 +43,13 @@ const isAlive = (product: Product) => product.deletedAt === null;
 /**
  * 저장 직전에 값을 정리한다 — 선물이면 가격 0, 수량은 1 이상 정수. 이름이 비면 저장하지 않는다.
  * 뽑은 곳(origin)은 넘겨준 때만 바꾼다. 빠져 있으면 수정할 때 기존 값을 그대로 둔다 — 뽑은 곳을 모르는
- * 호출이 기록을 지우지 않게 하기 위해서다. 지우려면 null 을 넘긴다. 시리즈·종류(catalog)도 같다.
+ * 호출이 기록을 지우지 않게 하기 위해서다. 지우려면 null 을 넘긴다. 시리즈·종류(catalog)와 내놓기(listing)도 같다.
  */
 function normalize(input: ProductInput): ProductInput {
     if (!input.name.trim()) throw new Error("제품명이 비어 있습니다");
     const price = Number.isFinite(input.price) && input.price > 0 ? Math.round(input.price) : 0;
     const count = Number.isFinite(input.count) && input.count >= 1 ? Math.floor(input.count) : 1;
-    const { origin, catalog, ...rest } = input;
+    const { origin, catalog, listing, ...rest } = input;
     return {
         ...rest,
         name: input.name.trim(),
@@ -49,7 +59,22 @@ function normalize(input: ProductInput): ProductInput {
         barcode: input.barcode.trim(),
         ...(origin === undefined ? {} : { origin }),
         ...(catalog === undefined ? {} : { catalog: normalizeCatalog(catalog) }),
+        ...(listing === undefined ? {} : { listing: normalizeListing(listing) }),
     };
+}
+
+/**
+ * 내놓기를 정리한다(#361). 모르는 종류면 내놓지 않은 것(null)으로 본다.
+ * 가격은 팔아요일 때 0보다 큰 정수(원)만 남기고, 바꿔요이면 가격을 두지 않는다. 메모는 앞뒤 공백을 떼고 길이를 자른다.
+ */
+export function normalizeListing(listing: ProductListing | null): ProductListing | null {
+    if (!listing || (listing.kind !== "sell" && listing.kind !== "swap")) return null;
+    const price = listing.askingPrice;
+    const askingPrice =
+        listing.kind === "sell" && typeof price === "number" && Number.isFinite(price) && price >= 1
+            ? Math.round(price)
+            : null;
+    return { kind: listing.kind, askingPrice, note: (listing.note ?? "").trim().slice(0, LISTING_NOTE_MAX) };
 }
 
 /** 이름의 앞뒤 공백을 떼고, 시리즈 이름이 비면 "고르지 않음"(null)으로, 종류 이름이 비면 "모름"(null)으로 */

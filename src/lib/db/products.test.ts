@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "./index";
 import {
+    LISTING_NOTE_MAX,
     MAX_IMAGES,
     addMemoLine,
     createProduct,
@@ -12,6 +13,7 @@ import {
     getProduct,
     listImages,
     listProducts,
+    normalizeListing,
     productValue,
     removeCutout,
     saveCutout,
@@ -166,6 +168,58 @@ describe("시리즈·종류 (catalog)", () => {
     it("시리즈·종류 없이 등록한 기록은 없는 것으로 읽힌다", async () => {
         const id = await createProduct(input());
         expect((await getProduct(id))!.catalog ?? null).toBeNull();
+    });
+});
+
+describe("내놓기 (listing)", () => {
+    const sell = { kind: "sell", askingPrice: 4500, note: "미개봉" } as const;
+    const swap = { kind: "swap", askingPrice: null, note: "치이카와 구해요" } as const;
+
+    it("등록할 때 넘긴 내놓기가 그대로 저장된다", async () => {
+        const sellId = await createProduct(input({ listing: sell }));
+        const swapId = await createProduct(input({ listing: swap }));
+        expect((await getProduct(sellId))!.listing).toEqual(sell);
+        expect((await getProduct(swapId))!.listing).toEqual(swap);
+    });
+
+    it("바꿔요에는 가격을 두지 않고, 팔아요의 가격은 0보다 큰 정수(원)만 남긴다", () => {
+        expect(normalizeListing({ kind: "swap", askingPrice: 3000, note: "" })).toEqual({
+            kind: "swap",
+            askingPrice: null,
+            note: "",
+        });
+        expect(normalizeListing({ kind: "sell", askingPrice: 0, note: "" })!.askingPrice).toBeNull();
+        expect(normalizeListing({ kind: "sell", askingPrice: -5, note: "" })!.askingPrice).toBeNull();
+        expect(normalizeListing({ kind: "sell", askingPrice: Number.NaN, note: "" })!.askingPrice).toBeNull();
+        expect(normalizeListing({ kind: "sell", askingPrice: 1234.6, note: "" })!.askingPrice).toBe(1235);
+    });
+
+    it("메모는 앞뒤 공백을 떼고 길이를 자른다", () => {
+        expect(normalizeListing({ kind: "sell", askingPrice: null, note: "  미개봉  " })!.note).toBe("미개봉");
+        const long = "가".repeat(LISTING_NOTE_MAX + 20);
+        expect(normalizeListing({ kind: "sell", askingPrice: null, note: long })!.note).toHaveLength(LISTING_NOTE_MAX);
+    });
+
+    it("모르는 종류거나 비어 있으면 내놓지 않은 것(null)으로 본다", () => {
+        expect(normalizeListing(null)).toBeNull();
+        expect(normalizeListing({ kind: "auction", askingPrice: 1, note: "" } as never)).toBeNull();
+    });
+
+    it("내놓기를 넘기지 않고 고치면 기존 값이 남고, null 을 넘기면 내놓지 않은 것이 된다", async () => {
+        const id = await createProduct(input({ listing: sell }));
+        await updateProduct(id, input({ name: "이름만 바꿈" }));
+        expect(await getProduct(id)).toMatchObject({ name: "이름만 바꿈", listing: sell });
+
+        await updateProduct(id, input({ listing: swap }));
+        expect((await getProduct(id))!.listing).toEqual(swap);
+
+        await updateProduct(id, input({ listing: null }));
+        expect((await getProduct(id))!.listing).toBeNull();
+    });
+
+    it("내놓기 없이 등록한 기록은 없는 것으로 읽힌다", async () => {
+        const id = await createProduct(input());
+        expect((await getProduct(id))!.listing ?? null).toBeNull();
     });
 });
 
