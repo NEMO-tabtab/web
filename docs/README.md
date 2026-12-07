@@ -17,6 +17,7 @@
 | [product-register-api.md](product-register-api.md) | 상품 등록 API의 요청 형식·제한·활용할 곳 |
 | [experiments.md](experiments.md) | 실험 기능을 시험 화면에서 먼저 확인하고 앱에 붙이는 순서 (E1~E5) |
 | [changelog.md](changelog.md) | 앞·뒤에서 바뀐 것과 받은 변동 안내를 날짜별로 모은 기록 |
+| [features/](features/README.md) | 기능별 발전 기록: 어떻게 만들어졌고 지금 어디까지 왔는지 |
 | [decisions/](decisions/) | 주요 결정의 기록 |
 
 문서 속 개수(몇 곳, 몇 개)는 2026-11-15에 PR #94 브랜치를 기준으로 센 값입니다.
