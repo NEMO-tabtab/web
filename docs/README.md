@@ -15,6 +15,7 @@
 | [production.md](production.md) | 위험 영역, 사용자 데이터, 배포와 되돌리기 (R1~R6) |
 | [catalog.md](catalog.md) | 가챠 카탈로그(작품·시리즈·종류) 손으로 입력하는 방법 |
 | [product-register-api.md](product-register-api.md) | 상품 등록 API의 요청 형식·제한·활용할 곳 |
+| [stats-api.md](stats-api.md) | 사용 통계 API가 받을 형식(서버 담당자용) |
 | [experiments.md](experiments.md) | 실험 기능을 시험 화면에서 먼저 확인하고 앱에 붙이는 순서 (E1~E5) |
 | [decisions/](decisions/) | 주요 결정의 기록 |
 
