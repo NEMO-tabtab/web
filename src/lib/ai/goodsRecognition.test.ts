@@ -106,7 +106,7 @@ describe("가챠 카테고리 목록 (#378)", () => {
     it("겹치지 않고, 등록 화면의 기본 선택지(전자기기·가구…)와 '기타'는 들어 있지 않다", () => {
         expect(new Set(GACHA_CATEGORIES).size).toBe(GACHA_CATEGORIES.length);
         expect(GACHA_CATEGORIES).not.toContain("기타");
-        expect(GACHA_CATEGORIES).toEqual(expect.arrayContaining(["피규어", "마스코트", "인형", "아크릴 키링"]));
+        expect(GACHA_CATEGORIES).toEqual(expect.arrayContaining(["피규어", "마스코트", "인형", "아크릴 키링", "키캡"]));
     });
 });
 
