@@ -9,10 +9,35 @@
  * - 규칙 문장은 영어로 쓴다. 답은 한국어로 받는다.
  */
 
-import { GACHA_CATEGORIES, type GoodsRecognition } from "@/lib/ai/goodsRecognition";
+import { GACHA_CATEGORIES, type GachaCategory, type GoodsRecognition } from "@/lib/ai/goodsRecognition";
 
 /** 그림을 받는 가장 싸고 빠른 모델. 2026-11-30 기준 안정판이고 무료 등급이 있다 */
 export const MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * 카테고리마다 무엇을 가리키는지 — 서로 겹치지 않게 정의해서, 같은 물건이 늘 같은 카테고리로 답하게 한다(#378).
+ * 이름이 나타내는 기준이 제각각이라(피규어·인형은 만든 모양, 키링·스트랩은 쓰임, 마스코트는 작은 크기와 고리, 미니어처는 본뜬 것)
+ * 이름만 주면 한 물건이 둘에 걸친다. 특히 마스코트는 소재가 아니라 '고리가 달린 작은 캐릭터'를 가리키므로 인형·피규어보다 먼저 본다.
+ * 칸 이름은 `GACHA_CATEGORIES` 와 같아야 한다 — 타입이 빠진 칸을 알려 준다.
+ */
+const CATEGORY_GUIDE: Record<GachaCategory, string> = {
+    피규어: "A hard standing figure or statue (PVC, resin or soft vinyl) with no ball chain or ring.",
+    마스코트:
+        "A small, palm-size or smaller, character-shaped plush or figure made to be carried as a charm, usually with a ball chain or ring. Use it for such a charm whatever its body is made of.",
+    인형: "A plush (soft stuffed) toy that is not a charm: no ball chain or ring, usually bigger than a palm.",
+    키링: "A keychain or bag charm whose main part is not a character-shaped plush or figure (for example a rubber, PVC, metal or fabric charm). Acrylic ones are 아크릴 키링.",
+    스트랩: "A phone strap: a cord or strap with a charm, made to hang on a phone.",
+    "아크릴 스탠드": "A flat acrylic plate that stands on a base.",
+    "아크릴 키링": "A flat acrylic charm with a ring, used as a keychain.",
+    캔뱃지: "A round pin-back badge made from a metal can (tin badge).",
+    스티커: "Stickers and seals, including sticker sheets.",
+    카드: "Trading cards, photo cards and character cards.",
+    키캡: "A keyboard keycap with a character design (often a resin artisan keycap).",
+    미니어처: "A tiny replica of an everyday object or food, not a character, even when it has a ball chain.",
+    문구: "Stationery: pens, erasers, notepads, clear files.",
+    액세서리: "Wearable accessories: hair pins, rings, earrings, bracelets.",
+    파우치: "A small pouch or bag.",
+};
 
 interface FormField {
     key: keyof GoodsRecognition;
@@ -43,7 +68,7 @@ const FORM: readonly FormField[] = [
         rule: [
             "The category of the goods, as one short common Korean noun.",
             `First choose the closest one from this list of common gacha categories: ${GACHA_CATEGORIES.join(", ")}.`,
-            "When two entries fit, pick the more specific one (an acrylic keychain is 아크릴 키링, not 키링 or 아크릴 스탠드).",
+            "Decide with the category guide below: its definitions do not overlap, so exactly one entry should fit.",
             "Only when nothing in the list fits, decide for yourself what kind of goods it is and answer one short common noun (for example 프라모델, 자석, 머그컵).",
             "Never answer 기타 or a vague word such as 굿즈, 장난감, 상품.",
             "Return an empty string only if you cannot tell what kind of object it is.",
@@ -73,13 +98,16 @@ const FORM: readonly FormField[] = [
 
 export const SYSTEM = [
     "You look at one photo of a collectible item that was cut out from its background and placed on white.",
-    "Typical items: capsule toys (gacha), blind box figures, plush toys, keychains, acrylic stands, can badges, stickers, trading cards, miniatures.",
+    "Typical items: capsule toys (gacha), blind box figures, plush toys, keychains, acrylic stands, can badges, stickers, trading cards, keycaps, miniatures.",
     "",
     "The app has a registration form for items. Fill each field of the form below, in Korean, only when you can tell its value from the photo. Return an empty string for every field you cannot tell. Each field is independent: fill the ones you can tell even if you cannot tell the others.",
     "The form also has price, quantity, gift, storage place, purchase date and purchase place. They cannot be seen in a photo, so they are not part of your answer.",
     "",
     "Form fields (`key` — form slot):",
     ...FORM.map((field) => `- \`${field.key}\` — ${field.slot}: ${field.rule}`),
+    "",
+    "Category guide (for `kind`):",
+    ...GACHA_CATEGORIES.map((category) => `- ${category}: ${CATEGORY_GUIDE[category]}`),
     "",
     "Rules:",
     "- Answer only what you can actually tell from the image. Do not guess, and do not pick a famous character just because it looks similar.",

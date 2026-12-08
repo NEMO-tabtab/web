@@ -39,11 +39,14 @@ export const GACHA_CATEGORIES = [
     "캔뱃지",
     "스티커",
     "카드",
+    "키캡",
     "미니어처",
     "문구",
     "액세서리",
     "파우치",
 ] as const;
+
+export type GachaCategory = (typeof GACHA_CATEGORIES)[number];
 
 /** 모르는 칸은 빠진다. 다 모르면 빈 객체다 */
 export const goodsRecognitionSchema = z.object({

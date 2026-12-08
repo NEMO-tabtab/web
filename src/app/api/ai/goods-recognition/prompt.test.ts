@@ -30,6 +30,17 @@ describe("물건 알아보기 프롬프트 (#378)", () => {
         expect(kind).toMatch(/Never answer 기타/);
     });
 
+    it("카테고리마다 정의가 있고, 마스코트는 소재가 아니라 고리가 달린 작은 캐릭터로 정의한다", () => {
+        const guide = SYSTEM.slice(SYSTEM.indexOf("Category guide"), SYSTEM.indexOf("Rules:"));
+
+        for (const category of GACHA_CATEGORIES) expect(guide).toMatch(new RegExp(`^- ${category}: .{20,}$`, "m"));
+        expect(guide).toMatch(/^- 마스코트: .*ball chain or ring.*whatever its body is made of/m);
+        // 인형·피규어는 고리가 없는 것으로 가려서 마스코트와 겹치지 않는다
+        expect(guide).toMatch(/^- 인형: .*no ball chain or ring/m);
+        expect(guide).toMatch(/^- 피규어: .*no ball chain or ring/m);
+        expect(guide).toMatch(/^- 키캡: .*keycap/m);
+    });
+
     it("사진으로 알 수 없는 칸은 묻지 않는다고 알려 준다", () => {
         expect(SYSTEM).toMatch(/price, quantity, gift, storage place, purchase date and purchase place/);
         for (const unseen of ["price", "count", "place", "purchaseDate", "purchasePlace", "isGift"]) {
