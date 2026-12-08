@@ -108,11 +108,11 @@ describe("가챠 카테고리 목록 (#378)", () => {
         expect(GACHA_CATEGORIES).not.toContain("기타");
         // 한국에서 종류 이름으로 잘 쓰지 않는다 — 고리가 달린 작은 인형은 키링이다
         expect(GACHA_CATEGORIES).not.toContain("마스코트");
-        // 인형 키링은 그냥 '키링'이고, 다른 소재는 앞에 붙여 부른다
-        expect(GACHA_CATEGORIES).toEqual(
-            expect.arrayContaining(["피규어", "인형", "키링", "아크릴 키링", "러버 키링", "피규어 키링", "키캡"]),
-        );
-        expect(GACHA_CATEGORIES).not.toContain("인형 키링");
+        // 키링은 소재로 나누지 않는다 — 아크릴만 특이해서 따로 부른다
+        expect(GACHA_CATEGORIES).toEqual(expect.arrayContaining(["피규어", "인형", "키링", "아크릴 키링", "키캡"]));
+        for (const name of ["인형 키링", "러버 키링", "피규어 키링", "메탈 키링"]) {
+            expect(GACHA_CATEGORIES).not.toContain(name);
+        }
     });
 });
 

@@ -17,18 +17,16 @@ export const MODEL = "gemini-3.5-flash-lite";
 /**
  * 카테고리마다 무엇을 가리키는지 — 서로 겹치지 않게 정의해서, 같은 물건이 늘 같은 카테고리로 답하게 한다(#378).
  * 이름이 나타내는 기준이 제각각이라(피규어·인형은 만든 모양, 키링·스트랩은 쓰임, 미니어처는 본뜬 것) 이름만 주면 한 물건이 둘에 걸친다.
- * 그래서 '고리나 볼체인이 달렸는가'로 먼저 가른다: 없으면 인형·피규어, 달렸으면 키링 계열이다.
- * 한국에서는 인형 키링을 그냥 '키링'이라 하고, 다른 소재는 앞에 붙여 부른다(아크릴 키링·러버 키링·피규어 키링).
+ * 그래서 '고리나 볼체인이 달렸는가'로 먼저 가른다: 없으면 인형·피규어, 달렸으면 소재와 상관없이 키링이다.
+ * 키링을 소재로 나누지는 않는다 — 아크릴만 특이해서 '아크릴 키링'으로 따로 부른다(한국에서 부르는 이름, 사용자).
  * '마스코트'는 종류 이름으로 잘 쓰지 않아 카테고리에 없다.
  * 칸 이름은 `GACHA_CATEGORIES` 와 같아야 한다 — 타입이 빠진 칸을 알려 준다.
  */
 const CATEGORY_GUIDE: Record<GachaCategory, string> = {
     피규어: "A hard standing figure or statue (PVC, resin or soft vinyl) with no ball chain or ring.",
     인형: "A plush (soft stuffed) toy with no ball chain or ring.",
-    키링: "A small plush charm with a ball chain or ring. In Korean a plush charm is simply 키링; charms of any other material carry the material or form in front (아크릴 키링, 러버 키링, 피규어 키링).",
+    키링: "Anything made to hang from a ring or ball chain as a charm, whatever its body is made of: a small plush, a small figure, or a rubber, PVC, metal or fabric charm. Do not split keychains by material. The only exception is flat acrylic, which is 아크릴 키링.",
     "아크릴 키링": "A flat acrylic charm with a ring, used as a keychain.",
-    "러버 키링": "A charm made of soft rubber or PVC with a ring or ball chain, not plush and not a hard figure.",
-    "피규어 키링": "A small hard figure (PVC, resin or soft vinyl) with a ball chain or ring.",
     스트랩: "A phone strap: a cord or strap with a charm, made to hang on a phone.",
     "아크릴 스탠드": "A flat acrylic plate that stands on a base.",
     캔뱃지: "A round pin-back badge made from a metal can (tin badge).",
@@ -71,7 +69,7 @@ const FORM: readonly FormField[] = [
             "The category of the goods, as one short common Korean noun.",
             `First choose the closest one from this list of common gacha categories: ${GACHA_CATEGORIES.join(", ")}.`,
             "Decide with the category guide below: its definitions do not overlap, so exactly one entry should fit.",
-            "Only when nothing in the list fits, decide for yourself what kind of goods it is and answer one short common noun (for example 프라모델, 자석, 머그컵). A charm with a ring in a material that is not listed is named with the material in front, such as 메탈 키링.",
+            "Only when nothing in the list fits, decide for yourself what kind of goods it is and answer one short common noun (for example 프라모델, 자석, 머그컵).",
             "Never answer 기타 or a vague word such as 굿즈, 장난감, 상품.",
             "Return an empty string only if you cannot tell what kind of object it is.",
         ].join(" "),

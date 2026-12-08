@@ -30,28 +30,28 @@ describe("물건 알아보기 프롬프트 (#378)", () => {
         expect(kind).toMatch(/Never answer 기타/);
     });
 
-    it("카테고리마다 정의가 있고, 고리가 달린 것은 소재에 따라 키링 계열로 가른다", () => {
+    it("카테고리마다 정의가 있고, 고리가 달린 것은 소재와 상관없이 키링이며 아크릴만 따로 부른다", () => {
         const guide = SYSTEM.slice(SYSTEM.indexOf("Category guide"), SYSTEM.indexOf("Rules:"));
 
         for (const category of GACHA_CATEGORIES) expect(guide).toMatch(new RegExp(`^- ${category}: .{20,}$`, "m"));
-        // 인형·피규어는 '고리가 없는 것'이고, 고리가 달린 것은 키링 계열이라 서로 겹치지 않는다
+        // 인형·피규어는 '고리가 없는 것'이고, 고리가 달린 것은 키링이라 서로 겹치지 않는다
         expect(guide).toMatch(/^- 인형: .*no ball chain or ring/m);
         expect(guide).toMatch(/^- 피규어: .*no ball chain or ring/m);
-        // 인형 키링은 그냥 키링, 다른 소재는 앞에 붙인다
-        expect(guide).toMatch(/^- 키링: A small plush charm.*simply 키링/m);
+        expect(guide).toMatch(
+            /^- 키링: .*whatever its body is made of.*Do not split keychains by material.*exception is flat acrylic, which is 아크릴 키링/m,
+        );
         expect(guide).toMatch(/^- 아크릴 키링: .*acrylic/m);
-        expect(guide).toMatch(/^- 러버 키링: .*rubber or PVC/m);
-        expect(guide).toMatch(/^- 피규어 키링: .*hard figure/m);
         expect(guide).toMatch(/^- 키캡: .*keycap/m);
-        // 한국에서 종류 이름으로 잘 쓰지 않는 말은 카테고리로 내놓지 않는다
+        // 소재로 나눈 키링 이름과, 한국에서 종류 이름으로 잘 쓰지 않는 말은 카테고리로 내놓지 않는다
+        expect(guide).not.toMatch(/^- (러버|피규어|메탈) 키링:/m);
         expect(guide).not.toContain("마스코트");
-        expect(guide).not.toContain("인형 키링:");
     });
 
-    it("목록에 없는 소재의 키링은 소재를 앞에 붙이게 한다", () => {
+    it("키링을 소재 이름으로 나누어 답하게 하지 않는다", () => {
         const kind = (RESPONSE_SCHEMA.properties.kind as { description: string }).description;
 
-        expect(kind).toMatch(/material in front, such as 메탈 키링/);
+        expect(kind).not.toMatch(/material in front/);
+        expect(kind).not.toContain("메탈 키링");
     });
 
     it("사진으로 알 수 없는 칸은 묻지 않는다고 알려 준다", () => {
