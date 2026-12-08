@@ -144,41 +144,60 @@ export async function isCutterReady(): Promise<boolean> {
 /** 한 번에 하나씩 돌린다 — 실행기는 한 세션을 동시에 두 번 돌리지 못한다 */
 let queue: Promise<unknown> = Promise.resolve();
 
+/** 줄에 세워 차례로 돌린다. 하나가 실패해도 다음 것은 돈다 */
+function enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const job = queue.then(work);
+    queue = job.catch(() => undefined);
+    return job;
+}
+
+/** 준비를 마친 모델로 사진 한 장의 "물건일 가능성" 지도를 얻는다. 사진 크기로 늘린 0~1 값이다 */
+async function runSaliency(source: HTMLCanvasElement): Promise<Mask> {
+    const { ort, session } = await cutter!;
+    const small = document.createElement("canvas");
+    small.width = SIZE;
+    small.height = SIZE;
+    const context = small.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("캔버스를 쓸 수 없어요");
+    context.drawImage(source, 0, 0, SIZE, SIZE);
+    const tensor = new ort.Tensor("float32", toU2netInput(context.getImageData(0, 0, SIZE, SIZE).data), [
+        1,
+        3,
+        SIZE,
+        SIZE,
+    ]);
+    const outputs = await session.run({ [session.inputNames[0]]: tensor });
+    // 여러 출력 중 첫째가 합친(fused) 결과다
+    const saliency = normalizeRange(outputs[session.outputNames[0]].data, SIZE, SIZE);
+    return resizeMask(saliency, source.width, source.height);
+}
+
+/**
+ * 캔버스의 사진 한 장에서 모델이 본 "물건일 가능성" 지도를 얻는다(0~1, 사진과 같은 크기). 덩어리 정리는 하지 않는다.
+ * 지금 방식(`autoCutout`)과 같은 모델·같은 전처리라서, 시험 화면(#380)이 방법을 바꿔 가며 견주는 데 쓴다.
+ * 준비되지 않았으면 먼저 준비한다(prepareCutter).
+ */
+export function saliencyOf(source: HTMLCanvasElement): Promise<Mask> {
+    return enqueue(async () => {
+        await prepareCutter();
+        return runSaliency(source);
+    });
+}
+
 /**
  * 사진에서 물건을 자동으로 오린다. 준비되지 않았으면 먼저 준비한다(prepareCutter).
  * 쓸 만하지 않으면(isUsableCutout) null — 이때는 아무것도 저장하지 않는다.
  */
 export function autoCutout(photo: Blob): Promise<AutoCutout | null> {
-    const job = queue.then(async () => {
+    return enqueue(async () => {
         await prepareCutter();
-        const { ort, session } = await cutter!;
         const startedAt = performance.now();
         const source = await loadToCanvas(photo);
-
-        const small = document.createElement("canvas");
-        small.width = SIZE;
-        small.height = SIZE;
-        const context = small.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("캔버스를 쓸 수 없어요");
-        context.drawImage(source, 0, 0, SIZE, SIZE);
-        const tensor = new ort.Tensor("float32", toU2netInput(context.getImageData(0, 0, SIZE, SIZE).data), [
-            1,
-            3,
-            SIZE,
-            SIZE,
-        ]);
-        const outputs = await session.run({ [session.inputNames[0]]: tensor });
-        // 여러 출력 중 첫째가 합친(fused) 결과다
-        const saliency = normalizeRange(outputs[session.outputNames[0]].data, SIZE, SIZE);
-
-        const soft = resizeMask(saliency, source.width, source.height);
+        const soft = await runSaliency(source);
         // 가장 큰 덩어리 둘레만 남겨 부스러기를 치운다. 가장자리의 부드러움은 그대로 둔다
         const mask = keepSoft(soft, componentsAt(soft, []));
         const share = coverage(mask);
         if (!isUsableCutout(share)) return null;
         return { mask, png: await maskToPng(mask), coverage: share, runMs: Math.round(performance.now() - startedAt) };
     });
-    // 하나가 실패해도 다음 것은 돈다
-    queue = job.catch(() => undefined);
-    return job;
 }

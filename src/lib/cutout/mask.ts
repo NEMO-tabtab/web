@@ -118,7 +118,7 @@ export function stickerWidths(box: Box): { border: number; ink: number } {
 }
 
 /** 상하좌우로 이어진 덩어리마다 번호(1부터)를 매긴다. 0은 배경. sizes[번호] 는 그 덩어리의 화소 수 */
-function labelComponents(mask: Mask, threshold: number): { labels: Int32Array; sizes: number[] } {
+export function labelComponents(mask: Mask, threshold: number): { labels: Int32Array; sizes: number[] } {
     const { width } = mask;
     const labels = new Int32Array(mask.data.length);
     const queue = new Int32Array(mask.data.length);
@@ -188,15 +188,10 @@ export function keepSoft(soft: Mask, keep: Mask, margin = 2): Mask {
 }
 
 /**
- * 물건에서 `radius` 화소 안쪽을 모두 채운다(둥근 팽창). 스티커의 흰 테두리와 먹선을 그릴 때 쓴다.
- * 거리는 두 번 훑는 근사(가로·세로 1, 대각 √2)로 셈해 사진이 커도 화소 수에 비례하는 시간만 든다.
+ * 거리표(`distance`)를 제자리에서 완성한다. 씨앗(0)에서 가까운 만큼의 거리를 두 번 훑는 근사(가로·세로 1, 대각 √2)로 셈해
+ * 사진이 커도 화소 수에 비례하는 시간만 든다. 씨앗이 아닌 곳은 아주 큰 값(`width + height` 이상)으로 채워 둔다.
  */
-export function dilate(mask: Mask, radius: number, threshold = 0.5): Mask {
-    const { width, height } = mask;
-    const far = width + height;
-    const distance = new Float32Array(width * height);
-    for (let i = 0; i < distance.length; i++) distance[i] = mask.data[i] >= threshold ? 0 : far;
-
+export function chamfer(distance: Float32Array, width: number, height: number): void {
     const diagonal = Math.SQRT2;
     // 왼쪽 위에서 오른쪽 아래로
     for (let y = 0; y < height; y++) {
@@ -226,6 +221,18 @@ export function dilate(mask: Mask, radius: number, threshold = 0.5): Mask {
             distance[i] = d;
         }
     }
+}
+
+/**
+ * 물건에서 `radius` 화소 안쪽을 모두 채운다(둥근 팽창). 스티커의 흰 테두리와 먹선을 그릴 때 쓴다.
+ * 거리는 `chamfer` 로 셈한다.
+ */
+export function dilate(mask: Mask, radius: number, threshold = 0.5): Mask {
+    const { width, height } = mask;
+    const far = width + height;
+    const distance = new Float32Array(width * height);
+    for (let i = 0; i < distance.length; i++) distance[i] = mask.data[i] >= threshold ? 0 : far;
+    chamfer(distance, width, height);
 
     // 소수점 오차로 정확히 radius 인 곳이 빠지지 않게 조금 여유를 둔다
     return { width, height, data: distance.map((d) => (d <= radius + 1e-4 ? 1 : 0)) };

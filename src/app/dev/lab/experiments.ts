@@ -60,6 +60,22 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 380,
+        title: "누끼 잣대(굿즈 시험 사진 세트)와 개선 방법 비교, MobileSAM으로 직접 오리기",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 시험 사진은 저장소에 없어서, 시험할 사진을 모아 정답 모양과 함께 골라 돌려 봐야 해요.",
+        checks: [
+            "굿즈 종류별(아크릴, 털 있는 인형, 피규어, 키링 고리, 카드, 캔뱃지, 키캡) 사진으로 지금 방식이 어디서 틀리는지",
+            "확대해 다시 보기·조각 남기기·구멍 메우기·가장자리 다듬기가 지금 방식보다 점수가 오르는지(IoU, 가장자리 F)",
+            "점수가 오른 방법이 휴대폰에서 걸리는 시간이 참을 만한지",
+            "MobileSAM으로 눌러서 오릴 때 사진 읽기가 휴대폰에서 몇 초 걸리는지, 한 번 눌러 물건 전체가 나오는지(후보 4번)",
+            "MobileSAM이 아크릴·털 인형·가는 고리에서 지금 방식보다 나은지, 넘치는 곳을 '빼기'로 고칠 수 있는지",
+            "결과 표를 복사해 이슈(#380)에 붙일 수 있는지",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+    {
         issue: 337,
         title: "중복을 아크릴 키링 더미로 쌓아 3D로 돌려 보기",
         status: "testing",
