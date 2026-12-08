@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanGoodsRecognition, goodsRegistration, isJpegBase64, suggestedGoodsName } from "./goodsRecognition";
+import {
+    GACHA_CATEGORIES,
+    cleanGoodsRecognition,
+    goodsRegistration,
+    isJpegBase64,
+    seenLine,
+    suggestedGoodsName,
+} from "./goodsRecognition";
 
 describe("isJpegBase64", () => {
     it("JPEG 의 첫 바이트로 시작하는 base64 만 받는다", () => {
@@ -92,5 +99,81 @@ describe("goodsRegistration", () => {
             category: "키링",
             memoLine: "작품: 산리오",
         });
+    });
+});
+
+describe("가챠 카테고리 목록 (#378)", () => {
+    it("겹치지 않고, 등록 화면의 기본 선택지(전자기기·가구…)와 '기타'는 들어 있지 않다", () => {
+        expect(new Set(GACHA_CATEGORIES).size).toBe(GACHA_CATEGORIES.length);
+        expect(GACHA_CATEGORIES).not.toContain("기타");
+        expect(GACHA_CATEGORIES).toEqual(expect.arrayContaining(["피규어", "마스코트", "인형", "아크릴 키링"]));
+    });
+});
+
+describe("양식의 나머지 칸 거르기 (#378)", () => {
+    const KNOWN = { title: "치이카와", character: "하치와레" };
+
+    it("모델명은 영문·숫자·기호 몇 개로 된 코드만 받는다. 숫자가 없거나 한글·일본어가 섞이면 버린다", () => {
+        const model = (modelName: string) => cleanGoodsRecognition({ ...KNOWN, modelName })?.modelName;
+
+        expect(model(" NM-001 ")).toBe("NM-001");
+        expect(model("BC-2024/05")).toBe("BC-2024/05");
+        expect(model("반다이")).toBeUndefined();
+        expect(model("ちいかわ 01")).toBeUndefined();
+        expect(model("MODEL")).toBeUndefined(); // 숫자가 없다 — 이름이나 설명이 들어온 것
+        expect(model("A".repeat(40) + "1")).toBeUndefined();
+        expect(model("")).toBeUndefined();
+    });
+
+    it("바코드는 길이와 검증 숫자가 맞을 때만 받는다. 한 자리를 잘못 읽은 값은 버린다", () => {
+        const barcode = (value: string) => cleanGoodsRecognition({ ...KNOWN, barcode: value })?.barcode;
+
+        expect(barcode("4901234567894")).toBe("4901234567894");
+        expect(barcode("4901 2345 67894")).toBe("4901234567894"); // 공백·하이픈은 걷어 낸다
+        expect(barcode("4901-2345-67894")).toBe("4901234567894");
+        expect(barcode("4901234567895")).toBeUndefined(); // 검증 숫자가 틀리다
+        expect(barcode("490123456789")).toBeUndefined(); // 12자리인데 검증 숫자가 틀리다
+        expect(barcode("12345")).toBeUndefined();
+        expect(barcode("49012345678AB")).toBeUndefined();
+    });
+
+    it("상태는 미개봉 하나만 받는다", () => {
+        const status = (value: string) => cleanGoodsRecognition({ ...KNOWN, status: value })?.status;
+
+        expect(status("NEW")).toBe("NEW");
+        expect(status(" new ")).toBe("NEW");
+        expect(status("GOOD")).toBeUndefined();
+        expect(status("미개봉")).toBeUndefined();
+        expect(status("")).toBeUndefined();
+    });
+
+    it("이름을 몰라도 검증 숫자가 맞는 바코드는 쓸모가 있다. 틀린 바코드만 있으면 모르는 것이다", () => {
+        expect(cleanGoodsRecognition({ barcode: "4901234567894", kind: "피규어" })).toEqual({
+            kind: "피규어",
+            barcode: "4901234567894",
+        });
+        expect(cleanGoodsRecognition({ barcode: "4901234567895", kind: "피규어" })).toBeNull();
+        expect(cleanGoodsRecognition({ modelName: "NM-001", status: "NEW" })).toBeNull();
+    });
+
+    it("등록 칸에 맞춘다 — 모델명·바코드·상태가 들어가고, 바코드만 있으면 이름은 비어 있다", () => {
+        expect(
+            goodsRegistration({ ...KNOWN, kind: "인형", modelName: "NM-001", barcode: "4901234567894", status: "NEW" }),
+        ).toEqual({
+            name: "치이카와 하치와레 인형",
+            category: "인형",
+            modelName: "NM-001",
+            barcode: "4901234567894",
+            status: "NEW",
+            memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+        });
+        expect(goodsRegistration({ barcode: "4901234567894" })).toEqual({ name: "", barcode: "4901234567894" });
+    });
+
+    it("AI 가 본 것을 한 줄에 적는다", () => {
+        expect(
+            seenLine({ title: "치이카와", kind: "인형", modelName: "NM-001", barcode: "4901234567894", status: "NEW" }),
+        ).toBe("치이카와 · 인형 · NM-001 · 바코드 4901234567894 · 미개봉");
+        expect(seenLine({ barcode: "4901234567894" })).toBe("바코드 4901234567894");
     });
 });

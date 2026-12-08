@@ -141,6 +141,50 @@ describe("fillRegistration", () => {
     });
 });
 
+describe("fillRegistration — 모델명·바코드·상태 (#378)", () => {
+    const FORM = {
+        name: "",
+        category: "전자기기",
+        brandName: "",
+        memo: "",
+        modelName: "",
+        barcode: "",
+        status: "GOOD" as const,
+    };
+    const FILL = { name: "하치와레 인형", modelName: "NM-001", barcode: "4901234567894", status: "NEW" as const };
+
+    it("비어 있는 모델명·바코드를 채우고, 처음 값('좋음')인 상태를 미개봉으로 바꾼다", () => {
+        const { next, filled } = fillRegistration(FORM, FILL);
+
+        expect(next).toMatchObject({ modelName: "NM-001", barcode: "4901234567894", status: "NEW" });
+        expect(filled).toEqual(["제품명", "모델명", "바코드", "상태"]);
+    });
+
+    it("사용자가 적은 모델명·바코드와, 직접 고른 상태는 바꾸지 않는다", () => {
+        const current = { ...FORM, modelName: "내가 적음", barcode: "123", status: "EXCELLENT" as const };
+
+        const { next, filled } = fillRegistration(current, FILL);
+
+        expect(next).toMatchObject({ modelName: "내가 적음", barcode: "123", status: "EXCELLENT" });
+        expect(filled).toEqual(["제품명"]);
+    });
+
+    it("그 칸이 없는 곳(이름·카테고리·브랜드·메모만 있는 값)에는 쓰지 않는다", () => {
+        const four = { name: "", category: "전자기기", brandName: "", memo: "" };
+
+        const { next, filled } = fillRegistration(four, FILL);
+
+        expect(next).toEqual({ ...four, name: "하치와레 인형" });
+        expect(filled).toEqual(["제품명"]);
+    });
+
+    it("두 번 채워도 늘지 않는다", () => {
+        const once = fillRegistration(FORM, FILL).next;
+
+        expect(fillRegistration(once, FILL)).toEqual({ next: once, filled: [] });
+    });
+});
+
 describe("화면에 적는 말", () => {
     it("무엇을 봤고 어느 칸을 채웠는지 적는다", () => {
         expect(filledMessage(FOUND, ["제품명", "카테고리"])).toBe(
