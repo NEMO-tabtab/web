@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { isKoreanOrEnglish, tidyContributionText } from "@/lib/api/barcode";
+import { isValidGtin } from "@/lib/barcode/scan";
 
 export const GOODS_RECOGNITION_PATH = "/api/ai/goods-recognition";
 
@@ -23,15 +24,42 @@ export const goodsRecognitionRequestSchema = z.object({
     image: z.string().min(1).max(GOODS_IMAGE_MAX_CHARS),
 });
 
+/**
+ * 가챠에서 흔한 굿즈 종류(#378). 카테고리는 여기서 먼저 고른다. 목록에 맞는 것이 없으면 AI 가 알맞은 짧은 말을 정한다.
+ * 목록이 바뀌면 프롬프트가 이 상수를 가져다 쓰므로 함께 바뀐다.
+ */
+export const GACHA_CATEGORIES = [
+    "피규어",
+    "마스코트",
+    "인형",
+    "키링",
+    "스트랩",
+    "아크릴 스탠드",
+    "아크릴 키링",
+    "캔뱃지",
+    "스티커",
+    "카드",
+    "미니어처",
+    "문구",
+    "액세서리",
+    "파우치",
+] as const;
+
 /** 모르는 칸은 빠진다. 다 모르면 빈 객체다 */
 export const goodsRecognitionSchema = z.object({
     /** 작품(애니메이션·만화·게임·캐릭터 브랜드) */
     title: z.string().optional(),
     character: z.string().optional(),
-    /** 굿즈의 종류 — 피규어, 인형, 키링… */
+    /** 굿즈의 종류 — 카테고리 칸에 들어간다. 피규어, 인형, 키링… */
     kind: z.string().optional(),
     /** 만든 곳 — 반다이, 팝마트… 그림에서 알 수 있을 때만 */
     brand: z.string().optional(),
+    /** 모델명 — 물건이나 포장에 적혀 있을 때만 */
+    modelName: z.string().optional(),
+    /** 바코드 숫자 — 모든 자리가 또렷하게 보일 때만 */
+    barcode: z.string().optional(),
+    /** 포장을 뜯지 않았다고 분명히 보일 때만 "NEW" */
+    status: z.string().optional(),
 });
 
 export type GoodsRecognition = z.infer<typeof goodsRecognitionSchema>;
@@ -51,6 +79,20 @@ function cleanField(value: string | undefined): string | undefined {
     return text && isKoreanOrEnglish(text) ? text : undefined;
 }
 
+/** 모델명 — 영문·숫자와 `- . / _` 만, 숫자가 하나는 있어야 한다. 브랜드 이름이나 설명이 모델명 칸에 들어오지 않게 */
+function cleanModelName(value: string | undefined): string | undefined {
+    const text = tidyContributionText(value ?? "")
+        .slice(0, FIELD_LIMIT)
+        .trim();
+    return /^[A-Za-z0-9][A-Za-z0-9 ./_-]{1,29}$/.test(text) && /\d/.test(text) ? text : undefined;
+}
+
+/** 바코드 — 상품 바코드(EAN-8·UPC-A·EAN-13)이고 마지막 검증 숫자가 맞을 때만. 한 자리를 잘못 읽은 값은 버린다 */
+function cleanBarcode(value: string | undefined): string | undefined {
+    const digits = (value ?? "").replace(/[\s-]/g, "");
+    return isValidGtin(digits) ? digits : undefined;
+}
+
 /**
  * AI 가 준 답을 다듬는다. 쓸 수 있는 칸이 하나도 없으면 null("모르겠어요").
  * 서버에서 한 번, 받은 앱에서 한 번 쓴다 — 서버가 바뀌어도 앱이 받은 값을 그대로 믿지 않게 한다.
@@ -60,13 +102,21 @@ export function cleanGoodsRecognition(raw: GoodsRecognition): GoodsRecognition |
     const character = cleanField(raw.character);
     const kind = cleanField(raw.kind);
     const brand = cleanField(raw.brand);
-    // 종류나 만든 곳만 알면("피규어") 이름으로 쓸 것이 없다 — 작품이나 캐릭터를 알아야 알아본 것이다
-    if (!title && !character) return null;
+    const modelName = cleanModelName(raw.modelName);
+    const barcode = cleanBarcode(raw.barcode);
+    // 상태는 '미개봉' 하나만 받는다. 닳은 정도 같은 것은 사진으로 믿을 수 없다
+    const status = raw.status?.trim().toUpperCase() === "NEW" ? "NEW" : undefined;
+    // 종류나 만든 곳만 알면("피규어") 이름으로 쓸 것이 없다 — 작품이나 캐릭터를 알아야 알아본 것이다.
+    // 검증 숫자가 맞는 바코드는 이름을 몰라도 쓸모가 있다
+    if (!title && !character && !barcode) return null;
     return {
         ...(title && { title }),
         ...(character && { character }),
         ...(kind && { kind }),
         ...(brand && { brand }),
+        ...(modelName && { modelName }),
+        ...(barcode && { barcode }),
+        ...(status && { status }),
     };
 }
 
@@ -80,9 +130,10 @@ export function suggestedGoodsName(found: GoodsRecognition): string {
 }
 
 /**
- * AI 가 알아본 것을 등록 칸에 맞춘 것(#277, #279). 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸과 짝이 맞게
- * 골랐다 — 이름(productNm), 카테고리(categoryIdx 가 가리키는 categoryNm), 브랜드(brandNm), 메모(content).
- * 작품·캐릭터를 따로 담는 칸은 앱에도 명세에도 없어서 메모 한 줄로 둔다.
+ * AI 가 알아본 것을 등록 양식의 칸에 맞춘 것(#277, #279, #378).
+ * 처음에는 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸만 골랐다(이름·카테고리·브랜드·메모). 2026-12-08 에
+ * 사진에서 알 수 있는 칸을 더 채우기로 해서 모델명·바코드·상태가 늘었다 — 이 가운데 모델명·상태는 올리기(결정 기록 0012)를 켜도 서버에 가지 않고 기기에만 남는다.
+ * 작품·캐릭터를 따로 담는 칸은 앱에도 명세에도 없어서 메모 한 줄로 둔다. 시리즈·종류 이름 칸은 도감에 들어가서 채우지 않는다.
  */
 export interface GoodsRegistration {
     /** 이름 — "치이카와 하치와레 인형" */
@@ -91,6 +142,12 @@ export interface GoodsRegistration {
     category?: string;
     /** 브랜드 — 만든 곳("반다이"). 모르면 없다 */
     brandName?: string;
+    /** 모델명 — 물건이나 포장에 적힌 것. 모르면 없다 */
+    modelName?: string;
+    /** 바코드 — 검증 숫자가 맞는 것만. 모르면 없다 */
+    barcode?: string;
+    /** 상태 — 포장을 뜯지 않았다고 분명할 때만 "NEW"(미개봉). 그 밖에는 없다 */
+    status?: "NEW";
     /** 메모에 더할 한 줄 — "작품: 치이카와 / 캐릭터: 하치와레" */
     memoLine?: string;
 }
@@ -103,11 +160,24 @@ export function goodsRegistration(found: GoodsRecognition): GoodsRegistration {
         name: suggestedGoodsName(found),
         ...(found.kind && { category: found.kind }),
         ...(found.brand && { brandName: found.brand }),
+        ...(found.modelName && { modelName: found.modelName }),
+        ...(found.barcode && { barcode: found.barcode }),
+        ...(found.status === "NEW" && { status: "NEW" as const }),
         ...(memoLine && { memoLine }),
     };
 }
 
 /** AI 가 본 것을 한 줄로 — "치이카와 · 하치와레 · 인형 · 반다이". 채우기 전에 무엇을 봤는지 알린다 */
 export function seenLine(found: GoodsRecognition): string {
-    return [found.title, found.character, found.kind, found.brand].filter(Boolean).join(" · ");
+    return [
+        found.title,
+        found.character,
+        found.kind,
+        found.brand,
+        found.modelName,
+        found.barcode && `바코드 ${found.barcode}`,
+        found.status === "NEW" && "미개봉",
+    ]
+        .filter(Boolean)
+        .join(" · ");
 }

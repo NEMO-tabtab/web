@@ -20,6 +20,9 @@ function fillNote(fill: GoodsRegistration): string {
     const parts = [
         fill.category && `카테고리 「${fill.category}」`,
         fill.brandName && `브랜드 「${fill.brandName}」`,
+        fill.modelName && `모델명 「${fill.modelName}」`,
+        fill.barcode && `바코드 「${fill.barcode}」`,
+        fill.status && "상태 「미개봉」",
         fill.memoLine && "메모에 작품·캐릭터",
     ].filter(Boolean);
     return parts.length > 0 ? `AI가 채움: ${parts.join(", ")}` : "AI가 이름을 채웠어요";
@@ -29,7 +32,8 @@ function fillNote(fill: GoodsRegistration): string {
 function withAiAnswer(item: Draft, answer: Exclude<PhotoAnswer, { kind: "failed" | "login" }>): Partial<Draft> {
     if (answer.kind !== "found") return { aiNote: PHOTO_FILL_MESSAGES[answer.kind] };
     return {
-        ...(!item.name.trim() && { name: answer.fill.name, autoName: answer.fill.name }),
+        // 바코드만 알아본 경우처럼 이름을 만들지 못했으면 이름 칸은 비워 둔다
+        ...(!item.name.trim() && answer.fill.name && { name: answer.fill.name, autoName: answer.fill.name }),
         fill: answer.fill,
         aiNote: fillNote(answer.fill),
     };

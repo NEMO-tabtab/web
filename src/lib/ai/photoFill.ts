@@ -7,6 +7,7 @@
 
 import { autoCutout } from "@/lib/cutout/engine";
 import { cutoutForAi } from "@/lib/cutout/render";
+import type { ProductStatus } from "@/lib/db";
 import { addMemoLine } from "@/lib/db/products";
 
 import { hasAiAccess } from "./access";
@@ -62,13 +63,22 @@ export async function recognizePhoto(photo: Blob, mask?: Blob | null, deps: Phot
     return answer.kind === "found" ? { ...answer, fill: goodsRegistration(answer.found) } : answer;
 }
 
-/** AI 가 채울 수 있는 등록 칸. 제품 등록 화면의 입력값과 저장할 기록이 모두 이 모양을 갖는다 */
+/**
+ * AI 가 채울 수 있는 등록 칸. 제품 등록 화면의 입력값과 저장할 기록이 모두 이 모양을 갖는다.
+ * 모델명·바코드·상태는 그 칸이 있는 곳에서만 채운다(#378).
+ */
 export interface RegistrationFields {
     name: string;
     category: string;
     brandName: string;
     memo: string;
+    modelName?: string;
+    barcode?: string;
+    status?: ProductStatus;
 }
+
+/** 등록 화면의 상태 칸은 늘 하나가 골라져 있고 처음 값이 '좋음'이다 — 이 값이면 사용자가 고른 적이 없다고 본다 */
+const DEFAULT_STATUS: ProductStatus = "GOOD";
 
 export interface FillOptions {
     /** 사용자가 고른 카테고리면 바꾸지 않는다 */
@@ -99,6 +109,19 @@ export function fillRegistration<T extends RegistrationFields>(
     if (fill.brandName && !current.brandName.trim()) {
         patch.brandName = fill.brandName;
         filled.push("브랜드");
+    }
+    // 이 칸이 없는 곳(undefined)에는 쓰지 않고, 사용자가 적은 칸은 바꾸지 않는다
+    if (fill.modelName && current.modelName !== undefined && !current.modelName.trim()) {
+        patch.modelName = fill.modelName;
+        filled.push("모델명");
+    }
+    if (fill.barcode && current.barcode !== undefined && !current.barcode.trim()) {
+        patch.barcode = fill.barcode;
+        filled.push("바코드");
+    }
+    if (fill.status && current.status === DEFAULT_STATUS) {
+        patch.status = fill.status;
+        filled.push("상태");
     }
     if (fill.memoLine) {
         const memo = addMemoLine(current.memo, fill.memoLine);
