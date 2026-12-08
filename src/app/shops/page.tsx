@@ -37,7 +37,7 @@ export default function ShopsPage() {
 
     return (
         <PageShell>
-            <PageHeader title="굿즈샵" description="가챠 기기가 있는 굿즈샵을 지도에서 찾아요." />
+            <PageHeader title="굿즈샵" description="가챠 기기가 있는 굿즈샵을 지도에서 찾아요." descriptionKind="about" />
 
             <div className="mt-6">
                 {state.status === "loading" && (
@@ -67,6 +67,7 @@ export default function ShopsPage() {
                     <EmptyState
                         title="아직 등록된 굿즈샵이 없어요"
                         description="굿즈샵이 추가되면 여기 지도에서 볼 수 있어요."
+                        descriptionKind="empty"
                     />
                 )}
 

@@ -40,6 +40,7 @@ export function SeriesField({ seriesName, onSeriesChange, variantName, onVariant
                 label="시리즈"
                 placeholder="예: 치이카와 마스코트 3탄"
                 hint={suggestions.length === 0 ? "한 번 적어 두면 다음부터 골라서 넣을 수 있어요." : undefined}
+                hintKind="how"
                 value={seriesName}
                 onChange={(event) => onSeriesChange(event.target.value)}
             />
@@ -62,6 +63,7 @@ export function SeriesField({ seriesName, onSeriesChange, variantName, onVariant
                         label="종류"
                         placeholder="예: 하치와레"
                         hint="시리즈 안에서 무엇이 나왔는지. 몰라도 돼요."
+                        hintKind="how"
                         value={variantName ?? ""}
                         onChange={(event) => onVariantChange(event.target.value)}
                     />

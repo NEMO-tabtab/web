@@ -1,6 +1,8 @@
 import React from "react";
 
 import { cn } from "@/lib/cn";
+import type { HintKind } from "@/lib/hints";
+import { Hint } from "./Hint";
 import { Icon } from "./Icon";
 
 export const shellWidths = {
@@ -32,6 +34,11 @@ export function PageShell({ width = "narrow", children, className, ...props }: P
 export interface PageHeaderProps {
     title: React.ReactNode;
     description?: React.ReactNode;
+    /**
+     * 이 부제가 하던 일(#352). 주면 설명 보이기 모드를 따라 숨겨질 수 있고, 안 주면 항상 보인다.
+     * 주소나 경고처럼 설명이 아닌 글이 부제 자리로 나갈 수 있어서, 설명이 확실할 때만 준다.
+     */
+    descriptionKind?: HintKind;
     /** 뒤로가기 링크. onBack 과 함께 쓰지 않는다. */
     backHref?: string;
     /** 뒤로가기 핸들러. 이 prop 을 쓰는 호출부는 클라이언트 컴포넌트여야 한다. */
@@ -45,7 +52,15 @@ export interface PageHeaderProps {
 const backClassName =
     "sticker sticker-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-ink";
 
-export function PageHeader({ title, description, backHref, onBack, action, className }: PageHeaderProps) {
+export function PageHeader({
+    title,
+    description,
+    descriptionKind,
+    backHref,
+    onBack,
+    action,
+    className,
+}: PageHeaderProps) {
     const back = onBack ? (
         <button type="button" onClick={onBack} aria-label="뒤로 가기" className={backClassName}>
             <Icon name="arrow-left" className="text-xl" />
@@ -63,7 +78,14 @@ export function PageHeader({ title, description, backHref, onBack, action, class
                 <div className="min-w-0">
                     {/* 낙서 밑줄은 h1 자체에 붙인다 — .scribble 이 inline-block 이라야 폭을 잡는다 */}
                     <h1 className="scribble font-display text-2xl leading-tight">{title}</h1>
-                    {description && <p className="text-ink-soft mt-2 text-sm">{description}</p>}
+                    {description &&
+                        (descriptionKind ? (
+                            <Hint kind={descriptionKind} className="text-ink-soft mt-2 text-sm">
+                                {description}
+                            </Hint>
+                        ) : (
+                            <p className="text-ink-soft mt-2 text-sm">{description}</p>
+                        ))}
                 </div>
             </div>
             {action && <div className="shrink-0">{action}</div>}

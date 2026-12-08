@@ -115,7 +115,11 @@ function Analysis({ products }: { products: Product[] }) {
                 </div>
             </Card>
 
-            <Section title="자산 변동 추이" description="달마다 그때까지 기록한 물건의 가치를 더했어요.">
+            <Section
+                title="자산 변동 추이"
+                description="달마다 그때까지 기록한 물건의 가치를 더했어요."
+                descriptionKind="about"
+            >
                 <Card>
                     <LineChart
                         data={history}
@@ -207,6 +211,7 @@ export default function AnalysisPage() {
                 <EmptyState
                     title="분석할 물건이 아직 없어요"
                     description="물건을 등록하면 가치와 카테고리 비중을 여기서 보여줘요."
+                    descriptionKind="empty"
                     action={
                         <Link
                             href="/product/quick"

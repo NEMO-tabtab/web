@@ -189,6 +189,7 @@ export default function Home() {
                         <EmptyState
                             title="아직 등록한 물건이 없어요"
                             description="위의 '+ 물건 등록' 을 눌러 첫 물건을 기록해 보세요."
+                            descriptionKind="empty"
                         />
                     )}
                 </div>
