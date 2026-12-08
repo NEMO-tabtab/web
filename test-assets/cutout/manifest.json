@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "items": [
+        {
+            "id": "desk-figure",
+            "image": "desk-figurines.jpg",
+            "category": "피규어",
+            "tags": ["busy-background"],
+            "source": {
+                "kind": "public",
+                "url": "https://commons.wikimedia.org/wiki/File:New_member_of_my_desk_family_for_in_the_office._Straight_from_the_office_thanks_to_a_colleague._Currently_my_desk_includes_an_Octocat_and_a_bunch_of_Studio_Ghibli_figurines._(49229740747).jpg",
+                "author": "Cristiano Betta from London, UK",
+                "license": "CC BY 2.0"
+            },
+            "note": "책상 위 작은 피규어 하나. 뒤에 회색 스탠드와 노란 벽이 있다. 앞선 실험(#215)의 사진."
+        },
+        {
+            "id": "guitar-keychains",
+            "image": "friendship-keychain.jpg",
+            "category": "키링",
+            "tags": ["thin-parts", "glossy", "multiple", "plain-background"],
+            "source": {
+                "kind": "public",
+                "url": "https://commons.wikimedia.org/wiki/File:Friendship_keychain.jpg",
+                "author": "ஆயிஷா சலீம்",
+                "license": "CC BY-SA 4.0"
+            },
+            "note": "기타 모양 나무 키링 둘. 금속 고리와 체인이 달려 있고 천 위에 놓였다. 앞선 실험(#215)의 사진."
+        },
+        {
+            "id": "porcelain-clock",
+            "image": "meissen-doll.jpg",
+            "category": "피규어",
+            "tags": ["glossy", "dark-background"],
+            "source": {
+                "kind": "public",
+                "url": "https://commons.wikimedia.org/wiki/File:Meissen_porcelain_011.JPG",
+                "author": "JoJan",
+                "license": "CC BY 3.0"
+            },
+            "note": "광택이 있는 도자기 시계 인형. 어두운 자주색 바탕에 반사가 있다. 앞선 실험(#215)의 사진."
+        }
+    ]
+}
