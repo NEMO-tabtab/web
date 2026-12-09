@@ -27,7 +27,7 @@ export function androidSplashSvg(): string {
 
     return (
         `<svg xmlns="http://www.w3.org/2000/svg" width="${canvas}" height="${canvas}" viewBox="0 0 ${canvas} ${canvas}">\n` +
-        "<!-- src/lib/launchSplashAsset.ts 가 만든 파일이다. 손으로 고치지 말고 pnpm test -u 로 다시 만든다 (#248) -->\n" +
+        "<!-- src/lib/brandArt.ts 가 만든 파일이다. 손으로 고치지 말고 pnpm test -u 로 다시 만든다 (#248) -->\n" +
         `<rect width="${canvas}" height="${canvas}" fill="${COLORS.paper}"/>\n` +
         `${placed}\n` +
         "</svg>\n"
