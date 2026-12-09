@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "./index";
 import {
@@ -20,6 +20,11 @@ import {
     updateProduct,
     type ProductInput,
 } from "./products";
+
+// 이 시험은 저장 방식을 본다. 사진을 여러 장 담는 것은 로그인한 사람만 되므로(#388) 로그인한 기기로 둔다
+vi.mock("@/lib/auth/session", () => ({
+    readSession: vi.fn(() => ({ token: "t", user: { userIdx: 1, loginId: "tester" }, savedAt: 0 })),
+}));
 
 const input = (overrides: Partial<ProductInput> = {}): ProductInput => ({
     name: "맥북 프로",

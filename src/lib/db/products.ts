@@ -1,6 +1,7 @@
 import Dexie from "dexie";
 
-import { currentProductLimit } from "@/lib/quota/currentLimit";
+import { currentAnonymousPhotoCap, currentProductLimit } from "@/lib/quota/currentLimit";
+import { PhotoLimitError } from "@/lib/quota/photoLimit";
 import { ProductLimitError } from "@/lib/quota/productLimit";
 
 import {
@@ -136,10 +137,14 @@ export async function getCoverImage(productId: string): Promise<ProductImage | u
  *
  * 로그인하지 않았으면 담아 둔 물건이 한도(10개)에 닿은 뒤로는 새로 담지 않고 `ProductLimitError` 를 던진다(#311).
  * 세는 것과 담는 것이 한 트랜잭션이라, 탭 두 개에서 동시에 눌러도 한도를 넘지 않는다.
+ * 사진이 로그인하지 않았을 때의 한도(물건당 1장, #388)보다 많으면 아무것도 담지 않고 `PhotoLimitError` 를 던진다.
+ * 사진을 말없이 버리지 않고, 화면이 알려서 사용자가 고르게 하려는 것이다.
  */
 export async function createProduct(input: ProductInput, images: Blob[] = [], id: string = newId()): Promise<string> {
     const now = Date.now();
     const limit = currentProductLimit();
+    const photoCap = currentAnonymousPhotoCap();
+    if (photoCap !== undefined && images.length > photoCap) throw new PhotoLimitError(photoCap);
 
     await db.transaction("rw", db.products, db.images, async () => {
         // 지운 기록(삭제 표시)이어도 되살리지 않는다
@@ -167,8 +172,13 @@ export async function createProduct(input: ProductInput, images: Blob[] = [], id
     return id;
 }
 
+/**
+ * 로그인하지 않았으면 사진을 더할 수 있는 만큼(물건당 1장, #388)을 넘겨 더하려 할 때 `PhotoLimitError` 를 던지고 아무것도 고치지 않는다.
+ * 이미 2~3장을 담아 둔 기록은 지우거나 줄이지 않는다 — 더하는 것만 막고, 그대로 두고 다른 칸을 고치는 것은 된다.
+ */
 export async function updateProduct(id: string, input: ProductInput, changes: ImageChanges = {}): Promise<void> {
     const now = Date.now();
+    const photoCap = currentAnonymousPhotoCap();
 
     await db.transaction("rw", db.products, db.images, async () => {
         const current = await db.products.get(id);
@@ -186,6 +196,10 @@ export async function updateProduct(id: string, input: ProductInput, changes: Im
 
         // 남은 사진 뒤에 새 사진을 붙이고 순서를 0부터 다시 매긴다
         const kept = await listImages(id);
+        // 던지면 트랜잭션이 되돌려져 위에서 고친 칸과 지운 사진도 그대로 남는다
+        if (photoCap !== undefined && (changes.add?.length ?? 0) > Math.max(0, photoCap - kept.length)) {
+            throw new PhotoLimitError(photoCap);
+        }
         const room = Math.max(0, MAX_IMAGES - kept.length);
         const added = (changes.add ?? [])
             .slice(0, room)

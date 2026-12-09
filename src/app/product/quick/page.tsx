@@ -15,11 +15,13 @@ import { saveCoverCutout } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
 import { createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PullResultCard } from "@/components/product/PullResultCard";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
 import { QUICK_CATEGORY, QUICK_MAX, quickDefaults } from "@/lib/quickAdd";
+import { photoMaxBytesFor, photoScreenMessage, screenPhotos } from "@/lib/quota/photoLimit";
 import { isProductLimitError } from "@/lib/quota/productLimit";
 import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { readPendingIntake } from "@/lib/inbox/intake";
@@ -56,6 +58,8 @@ export default function QuickAddPage() {
     const aiAccess = useAiAccess();
     // 로그인하지 않으면 10개까지만 담는다(#311)
     const quota = useProductRoom();
+    /** 사진을 고르다 5MB 규칙에 걸렸을 때의 안내. 다음에 고르면 바뀌거나 사라진다 */
+    const [photoNotice, setPhotoNotice] = useState<string | null>(null);
     const {
         drafts,
         room,
@@ -156,7 +160,15 @@ export default function QuickAddPage() {
         event.target.value = "";
         if (files.length === 0) return;
         setError(null);
-        void addFiles(files);
+        // 로그인하지 않으면 사진 한 장은 5MB까지다(#388). 사진 한 장이 물건 하나라 장수는 따지지 않고, 크기는 줄이기 전의 원본 파일로 센다
+        const { accepted, ...screened } = screenPhotos(files, {
+            have: 0,
+            perProduct: Infinity,
+            maxBytes: photoMaxBytesFor(quota.loggedIn),
+        });
+        setPhotoNotice(quota.loggedIn ? null : photoScreenMessage(screened));
+        if (accepted.length === 0) return;
+        void addFiles(accepted);
     };
 
     const handleSave = async () => {
@@ -258,7 +270,11 @@ export default function QuickAddPage() {
 
             <Section
                 title="사진"
-                description={`사진 한 장이 물건 하나예요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.`}
+                description={
+                    `사진 한 장이 물건 하나예요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.` +
+                    // 읽기 전에는 말하지 않는다 — 화면이 처음 그려질 때 로그인한 사람에게 안내가 번쩍이지 않게
+                    (quota.ready && !quota.loggedIn ? " 로그인하지 않으면 사진 한 장은 5MB까지 담을 수 있어요." : "")
+                }
             >
                 {/* 카메라는 찍을 때마다 한 장씩, 앨범은 여러 장을 한꺼번에 */}
                 <input
@@ -304,6 +320,8 @@ export default function QuickAddPage() {
                         <span className="text-[13px] font-bold">자세히 적기</span>
                     </Link>
                 </div>
+
+                {photoNotice && <PhotoLimitNotice message={photoNotice} className="mt-3" />}
 
                 {pending > 0 && (
                     <Text size="xs" tone="muted" className="mt-3" role="status">
