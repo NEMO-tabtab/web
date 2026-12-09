@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button, Card, Heading, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
+import { PriceInput } from "@/components/common/PriceInput";
 import { cn } from "@/lib/cn";
 import { useAiAccess } from "@/lib/ai/useAiAccess";
 import { useInboxSnapshot, useProducts } from "@/lib/db/hooks";
@@ -348,18 +349,15 @@ export default function QuickAddPage() {
                     모든 물건에 같이 넣기
                 </Heading>
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />
-                <div className="grid grid-cols-2 gap-3">
+                {/* 가격은 9자리까지 적으므로 칸을 더 준다 — 가장 좁은 화면에서도 다 보인다(#397) */}
+                <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
                     {/* 금액은 손글씨를 쓰지 않는다 — Gaegu 는 숫자 글리프가 불규칙하다 */}
-                    <Input
+                    <PriceInput
                         label="1개 값"
                         placeholder="0"
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        className="font-sans tabular-nums"
                         icon={<span className="font-bold text-ink-soft">₩</span>}
                         value={price}
-                        onChange={(event) => setPrice(event.target.value)}
+                        onValueChange={setPrice}
                     />
                     <Input
                         label="구매처"

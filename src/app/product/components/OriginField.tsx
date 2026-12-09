@@ -32,8 +32,15 @@ export function OriginField({ value, onPick, onClear, notice }: OriginFieldProps
                     <div className="flex items-start gap-2.5 rounded-nemo border border-line bg-cream px-3 py-2.5">
                         <Icon name="map-pin" className="text-lg leading-6" />
                         <div className="min-w-0 flex-1">
-                            <p className="break-keep text-sm font-bold">{originLabel(value)}</p>
-                            {value.seriesName && <p className="mt-0.5 text-[13px] text-ink-soft">{value.seriesName}</p>}
+                            {/* 띄어쓰기 없는 긴 이름도 상자 밖으로 넘치지 않게 어디서든 줄을 바꾼다(#397) */}
+                            <p className="break-keep text-sm font-bold [overflow-wrap:anywhere]">
+                                {originLabel(value)}
+                            </p>
+                            {value.seriesName && (
+                                <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">
+                                    {value.seriesName}
+                                </p>
+                            )}
                             {/* 저장하지 않은 수정은 이동하면 사라진다 — 저장된 물건을 볼 때 쓰는 길이다 */}
                             <Link
                                 href={originHref(value)}

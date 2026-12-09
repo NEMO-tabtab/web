@@ -4,8 +4,10 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { Button, Checkbox, Icon, Input, Text } from "@/components/common";
+import { PriceInput } from "@/components/common/PriceInput";
 import { stickerCache } from "@/lib/cutout/stickerCache";
 import { useObjectUrl } from "@/lib/db/hooks";
+import { priceDisplay } from "@/lib/priceInput";
 
 import type { Draft } from "./useQuickDrafts";
 
@@ -125,15 +127,11 @@ export function DraftRow({
             {open && (
                 <div className="space-y-2 rounded-nemo bg-cream px-3 py-3">
                     <div className="grid grid-cols-2 gap-2">
-                        <Input
+                        <PriceInput
                             label="이 물건 값"
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            placeholder={commonPrice || "0"}
-                            className="font-sans tabular-nums"
+                            placeholder={commonPrice ? priceDisplay(commonPrice) : "0"}
                             value={draft.price ?? ""}
-                            onChange={(event) => onChange({ price: event.target.value })}
+                            onValueChange={(digits) => onChange({ price: digits })}
                         />
                         <Input
                             label="구매일"

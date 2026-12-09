@@ -33,9 +33,11 @@ const AXIS_GUTTER = 54;
 /** 끝점 마커가 카드 테두리에 물리지 않도록 오른쪽을 조금 들여 둔다. */
 const END_INSET = 6;
 
-/** 축 눈금용 축약 표기 — "102,040,000" 처럼 길어지지 않게 억/만 단위로 자른다. */
+/** 축 눈금용 축약 표기 — "102,040,000" 처럼 길어지지 않게 조/억/만 단위로 자른다. */
 export function compactWon(value: number): string {
     const abs = Math.abs(value);
+    // 합계가 1조를 넘는 일은 드물지만, "200000.0억"처럼 눈금이 칸 밖으로 넘치는 것을 막는다(#397)
+    if (abs >= 1_000_000_000_000) return `${(value / 1_000_000_000_000).toFixed(1)}조`;
     if (abs >= 100_000_000) return `${(value / 100_000_000).toFixed(1)}억`;
     if (abs >= 10_000) return `${Math.round(value / 10_000).toLocaleString("ko-KR")}만`;
     return value.toLocaleString("ko-KR");
