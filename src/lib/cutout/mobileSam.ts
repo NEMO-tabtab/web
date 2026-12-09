@@ -251,27 +251,27 @@ export async function downloadFile(
     }
     if (!response.ok || !response.body) throw new SamError("network", `모델을 받지 못했어요 (${response.status})`);
 
-    const chunks: Uint8Array[] = [];
+    // 크기를 알고 있으니 한 덩어리를 미리 잡아 거기에 이어 쓴다 — 조각을 모아 두었다 합치면 메모리를 두 배로 쓴다
+    const buffer = new Uint8Array(file.bytes);
     let loaded = 0;
     try {
         const reader = response.clone().body!.getReader();
         for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
-            chunks.push(value);
+            // 예상보다 크면 바뀐 파일이다
+            if (loaded + value.length > buffer.length) throw new SamError("checksum", "받은 모델 파일이 맞지 않아요");
+            buffer.set(value, loaded);
             loaded += value.length;
             onBytes(loaded);
         }
-    } catch {
+    } catch (error) {
+        if (error instanceof SamError) throw error;
         // 받는 도중에 연결이 끊겼다
         throw new SamError("network", "모델을 받지 못했어요 (끊김)");
     }
-    const bytes = new Uint8Array(loaded);
-    let at = 0;
-    for (const chunk of chunks) {
-        bytes.set(chunk, at);
-        at += chunk.length;
-    }
+    // 예상보다 작으면 아래 해시가 다르다고 알려 준다
+    const bytes = loaded === buffer.length ? buffer : buffer.subarray(0, loaded);
     if (globalThis.crypto?.subtle && (await sha256Hex(bytes)) !== file.sha256) {
         if (hit) {
             await cache?.delete(file.url);
@@ -347,16 +347,20 @@ export function prepareSam(onProgress?: ProgressListener): Promise<void> {
     }
     runtime ??= (async () => {
         received = { encoder: 0, decoder: 0 };
-        const [ort, encoderModel, decoderModel] = await Promise.all([
+        // 두 파일은 차례로 받는다 — 함께 받아도 빨라지지 않고(통신 속도가 한계), 메모리만 한꺼번에 더 쓴다
+        const [ort, [encoderModel, decoderModel]] = await Promise.all([
             import(/* webpackIgnore: true */ `${ORT_BASE}ort.wasm.min.mjs`) as Promise<OrtModule>,
-            downloadFile(SAM_FILES.encoder, (loaded) => {
-                received.encoder = loaded;
-                report();
-            }),
-            downloadFile(SAM_FILES.decoder, (loaded) => {
-                received.decoder = loaded;
-                report();
-            }),
+            (async () => {
+                const encoder = await downloadFile(SAM_FILES.encoder, (loaded) => {
+                    received.encoder = loaded;
+                    report();
+                });
+                const decoder = await downloadFile(SAM_FILES.decoder, (loaded) => {
+                    received.decoder = loaded;
+                    report();
+                });
+                return [encoder, decoder] as const;
+            })(),
         ]);
         ort.env.wasm.wasmPaths = ORT_BASE;
         ort.env.wasm.numThreads = 1;

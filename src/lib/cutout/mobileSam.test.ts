@@ -271,6 +271,29 @@ describe("downloadFile", () => {
         expect(cache.store.size).toBe(0);
     });
 
+    it("알려진 크기보다 크거나 작은 파일은 바뀐 파일이라 쓰지 않는다", async () => {
+        const file = await fileOf();
+        const cache = fakeCache();
+        const bigger = new Uint8Array(payload.length + 10);
+        bigger.set(payload);
+
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(cache, async () => new Response(bigger)),
+            ),
+        ).rejects.toMatchObject({ kind: "checksum" });
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(cache, async () => new Response(payload.slice(0, 100))),
+            ),
+        ).rejects.toMatchObject({ kind: "checksum" });
+        expect(cache.store.size).toBe(0);
+    });
+
     it("연결이 안 되거나 서버가 거절하면 network 오류다", async () => {
         const file = await fileOf();
 
