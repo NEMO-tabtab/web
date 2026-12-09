@@ -131,6 +131,25 @@ export default function Home() {
                         <StatTile label="카테고리" value={`${groupCounts.categories}종`} />
                     </section>
 
+                    {/* 분석 — 하단 메뉴에서 빠지고 여기서 들어간다(#393). 눈에 띄지 않게 작고 조용한 줄 하나 */}
+                    {totalCount > 0 && (
+                        <Link
+                            href="/analysis"
+                            className="sticker sticker-press flex items-center justify-between gap-3 rounded-nemo bg-paper px-4 py-2.5"
+                        >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                                <Icon name="chart-line" className="shrink-0 text-xl text-ink-soft" />
+                                <span className="min-w-0">
+                                    <span className="block text-sm font-bold">분석</span>
+                                    <span className="block truncate text-xs text-ink-soft">
+                                        자산 변동과 카테고리 비중
+                                    </span>
+                                </span>
+                            </span>
+                            <Icon name="chevron-right" className="shrink-0 text-lg text-ink-soft" />
+                        </Link>
+                    )}
+
                     {products.length > 0 ? (
                         <>
                             {/* 분포 — 기준 축을 바꿔가며 어디에 무엇이 모여 있는지 본다 */}
@@ -199,7 +218,7 @@ export default function Home() {
                             </Section>
                         </>
                     ) : (
-                        // 등록 버튼은 위 인사 카드와 떠 있는 퀵 메뉴에 있다 — 여기서는 문장으로만 안내한다
+                        // 등록 버튼은 위 인사 카드와 하단 메뉴의 '등록' 칸에 있다 — 여기서는 문장으로만 안내한다
                         <EmptyState
                             title="아직 등록한 물건이 없어요"
                             description="위의 '+ 물건 등록' 을 눌러 첫 물건을 기록해 보세요."

@@ -128,7 +128,7 @@ export default function QuickAddPage() {
         resultRef.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
     }, [resultSeq]);
 
-    // + 버튼은 홈·제품·지도·분석 어디서든 뜬다 — 들어온 화면으로 돌아가고, 주소를 바로 열었으면 제품 목록으로 간다(#250)
+    // 하단 메뉴의 '등록'은 어느 화면에서든 연다 — 들어온 화면으로 돌아가고, 주소를 바로 열었으면 제품 목록으로 간다(#250)
     const handleBack = () => {
         const navigation = (window as { navigation?: { canGoBack?: boolean } }).navigation;
         if (canGoBackInApp(navigation, hasMoved())) router.back();

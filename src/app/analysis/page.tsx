@@ -22,6 +22,7 @@ import type { Product } from "@/lib/db";
 import { useProducts } from "@/lib/db/hooks";
 import { productValue } from "@/lib/db/products";
 import { formatWon, toPercent } from "@/lib/format";
+import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
 
 /** 추이 차트에 보여줄 개월 수 */
 const HISTORY_MONTHS = 6;
@@ -193,12 +194,19 @@ export default function AnalysisPage() {
     const router = useRouter();
     const products = useProducts();
 
+    // 분석은 하단 메뉴 칸이 아니라 홈의 카드로 들어가는 안쪽 화면이다(#393) — 돌아가면 홈이고, 주소를 바로 열었으면 홈으로 보낸다
+    const handleBack = () => {
+        const navigation = (window as { navigation?: { canGoBack?: boolean } }).navigation;
+        if (canGoBackInApp(navigation, hasMoved())) router.back();
+        else router.replace("/");
+    };
+
     return (
         <PageShell className="space-y-8">
             <PageHeader
                 title="자산 분석"
                 description="나의 자산 가치 변동을 확인하세요."
-                onBack={() => router.back()}
+                onBack={handleBack}
             />
 
             {products === undefined ? (
