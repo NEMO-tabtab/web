@@ -61,7 +61,8 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
 
     const stop = () => {
         for (const each of stream.getTracks()) each.stop();
-        video.srcObject = null;
+        // 같은 영상 요소에 더 새로 연 카메라가 붙어 있으면 건드리지 않는다 — 먼저 연 쪽을 늦게 끄면서 새 영상을 떼지 않게
+        if (video.srcObject === stream) video.srcObject = null;
     };
 
     try {
