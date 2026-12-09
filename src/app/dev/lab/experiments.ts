@@ -88,6 +88,7 @@ export const EXPERIMENTS: readonly Experiment[] = [
         ],
         writes: false,
         hasPage: true,
+        pr: 418,
     },
     {
         issue: 337,
