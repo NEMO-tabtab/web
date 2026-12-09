@@ -24,7 +24,7 @@ export interface StickerSheetProps {
     onClose: () => void;
     productId: string;
     imageId: string;
-    /** 누끼 고치기(또는 아직 안 오렸으면 손으로 오리기)로 넘어간다 */
+    /** 누끼 고치기(또는 아직 안 오렸으면 오리기)로 넘어간다 */
     onEdit: () => void;
     /**
      * AI 가 알아본 것을 등록 칸(이름·카테고리·브랜드·메모)에 채운다(#277). 넘기지 않으면 "AI에게 물어보기"를 보여 주지 않는다.
@@ -154,7 +154,7 @@ export function StickerSheet({
                     </>
                 ) : (
                     <Button size="sm" onClick={onEdit} disabled={!image}>
-                        손으로 오리기
+                        오리기
                     </Button>
                 )
             }
@@ -187,9 +187,9 @@ export function StickerSheet({
                             // eslint-disable-next-line @next/next/no-img-element -- 기기 Blob URL
                             <img src={photoUrl} alt={name} className="mx-auto max-h-[35vh] w-auto rounded-nemo" />
                         )}
-                        <Text size="sm">
+                        <Text size="sm" className="break-keep">
                             {image
-                                ? "아직 오리지 않았어요. 물건 둘레를 손으로 그려 오릴 수 있어요."
+                                ? "아직 오리지 않았어요. 자동으로 오리거나, 물건을 눌러서, 또는 둘레를 그려서 오릴 수 있어요."
                                 : "사진을 찾지 못했어요."}
                         </Text>
                     </>
