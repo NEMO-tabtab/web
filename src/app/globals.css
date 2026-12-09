@@ -222,26 +222,29 @@ nav[aria-label="주요 메뉴"] svg {
     pointer-events: none;
 }
 
-/* 하단 메뉴의 현재 탭 — 앱 색이 칠해졌을 때만 아이콘 뒤에 볼터치 색 알약이 깔린다.
- * 꺼져 있으면 아무것도 그리지 않아 지금처럼 획 두께로만 현재 탭을 보인다.
+/* 하단 메뉴의 현재 칸 — 아이콘과 이름 뒤에 둥근 알약이 깔린다(옅은 구분선 색).
+ * 앱 색이 칠해졌을 때는 볼터치 색 알약이 된다. 획 두께와 글자 굵기로도 현재 칸을 알리므로 알약은 거드는 표시다.
  * 알약은 ::before 라 아이콘 크기와 줄 간격을 바꾸지 않는다. 내비가 isolate 라 내비 바탕 위에 깔린다. */
-.tint-mark {
+.nav-pill {
     position: relative;
 }
-.tint-mark::before {
+.nav-pill::before {
     content: "";
     position: absolute;
-    inset: -3px -12px;
+    inset: 2px 6px;
     z-index: -1;
     border-radius: 9999px;
     background-color: transparent;
     transition: background-color 200ms ease;
 }
-:root[data-tint] [aria-current="page"] > .tint-mark::before {
+.nav-pill[aria-current="page"]::before {
+    background-color: var(--color-line);
+}
+:root[data-tint] .nav-pill[aria-current="page"]::before {
     background-color: rgb(var(--color-cheek) / 0.9);
 }
 @media (prefers-reduced-motion: reduce) {
-    .tint-mark::before {
+    .nav-pill::before {
         transition: none;
     }
 }

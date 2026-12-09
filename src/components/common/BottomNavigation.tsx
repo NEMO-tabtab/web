@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { RegisterQuickMenu } from "@/components/product/RegisterQuickMenu";
-import { NAV_TABS, isImmersive, isTabActive, type NavTabId } from "@/lib/navTabs";
+import { NemoSymbol } from "@/components/nemo/Nemo";
+import { cn } from "@/lib/cn";
+import { NAV_TABS, isImmersive, isTabActive, type NavTab, type NavTabId } from "@/lib/navTabs";
 
 /* 손그림 라인 아이콘 — stroke 기반. 활성 상태는 색이 아니라 획 두께로 표현한다. */
 function IconHome({ active }: { active: boolean }) {
@@ -51,45 +51,6 @@ function IconMap({ active }: { active: boolean }) {
     );
 }
 
-/**
- * 등록 칸의 모양(#393) — 가운데 칸을 다른 칸과 얼마나 구별해 보일지.
- * plain: 다른 칸과 같은 줄 아이콘(+). line: 동그라미 안의 +(선으로만 구별). fill: 먹 채운 동그라미에 흰 +.
- * 앱은 `REGISTER_LOOK` 하나를 쓰고, 디자인 시스템의 하단 메뉴 화면에서 셋을 나란히 본다.
- */
-export type RegisterLook = "plain" | "line" | "fill";
-
-export const REGISTER_LOOK: RegisterLook = "line";
-
-function IconRegister({ look }: { look: RegisterLook }) {
-    if (look === "plain") {
-        return (
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 5 V19 M5 12 H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-        );
-    }
-    // 다른 칸의 아이콘 자리(24px)보다 4px 크게 그리고 위아래로 2px 겹쳐, 하단 메뉴의 높이는 그대로 둔다
-    return (
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="-my-0.5">
-            <circle
-                cx="12"
-                cy="12"
-                r="10.4"
-                stroke="currentColor"
-                strokeWidth="2"
-                fill={look === "fill" ? "currentColor" : "none"}
-            />
-            <path
-                d="M12 7.6 V16.4 M7.6 12 H16.4"
-                className={look === "fill" ? "stroke-paper" : undefined}
-                stroke={look === "fill" ? undefined : "currentColor"}
-                strokeWidth="2"
-                strokeLinecap="round"
-            />
-        </svg>
-    );
-}
-
 function IconMy({ active }: { active: boolean }) {
     return (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -104,69 +65,44 @@ function IconMy({ active }: { active: boolean }) {
     );
 }
 
-/** 칸마다 그리는 아이콘 — 칸의 순서와 이름, 주소는 src/lib/navTabs.ts 가 정한다 */
+/** 칸마다 그리는 아이콘 — 칸의 순서와 이름, 주소는 src/lib/navTabs.ts 가 정한다. 등록은 아이콘이 아니라 캐릭터 버튼이다 */
 const ICONS = { home: IconHome, product: IconProduct, map: IconMap, my: IconMy } as const;
 
 export interface BottomNavigationProps {
     /** 문서 페이지에서 흐름 안에 전시할 때 — fixed 대신 relative 로 둔다. */
     preview?: boolean;
-    /** 가운데 등록 칸의 모양. 문서 화면에서 셋을 나란히 볼 때만 바꾼다 */
-    registerLook?: RegisterLook;
 }
 
-/** 칸 하나의 모양 — 링크와 등록 버튼이 같게 보이도록 한 곳에 둔다 */
-const TAB_BASE =
-    "flex flex-1 flex-col items-center gap-0.5 pt-2 pb-2.5 text-[10.5px] sm:flex-none sm:gap-1 sm:py-3 sm:text-[11.5px]";
+/** 칸 하나의 모양 — 링크와 등록 칸이 같은 높이·눌림 영역(칸 너비 × 56px 안팎)을 갖는다. 레일(넓은 화면)에서만 바뀌는 것은 따로 둔다 */
+const TAB_BAR = "nav-pill flex flex-1 flex-col items-center gap-0.5 pt-1.5 pb-1.5 text-[10.5px] leading-[14px]";
+const TAB_RAIL = "sm:flex-none sm:gap-1 sm:py-3 sm:text-[11.5px]";
 
-export default function BottomNavigation({ preview = false, registerLook = REGISTER_LOOK }: BottomNavigationProps) {
+/** 키보드 포커스 — 다른 누르는 것들과 같은 3px 먹선. 눌리는 칸의 모서리를 따라 그린다 */
+const TAB_FOCUS = "rounded-full focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-ink";
+
+export default function BottomNavigation({ preview = false }: BottomNavigationProps) {
     const pathname = usePathname();
-    const registerRef = useRef<HTMLButtonElement>(null);
-    // 메뉴를 연 화면을 적어 둔다 — 화면이 바뀌면 저절로 닫힌 것이 된다(고른 길이 몰입 화면이라 하단 메뉴가 사라져도 열린 채로 남지 않는다)
-    const [menuAt, setMenuAt] = useState<string | null>(null);
-    const menuOpen = menuAt === pathname;
 
     if (!preview && isImmersive(pathname)) return null;
 
     const isActive = (href: string) => (preview ? href === "/" : isTabActive(href, pathname));
 
-    const closeMenu = () => {
-        setMenuAt(null);
-        // 창이 닫히면 눌렀던 칸으로 포커스를 돌려 키보드로 이어 쓸 수 있게 한다
-        registerRef.current?.focus();
-    };
+    // 문서의 미리보기(preview)는 늘 가로 바다 — 넓은 화면의 레일 모양을 입히지 않는다
+    const rail = !preview;
 
-    const renderTab = ({ id, label, href }: (typeof NAV_TABS)[number]) => {
-        if (id === "register") {
-            // 화면이 아니라 등록 퀵 메뉴를 여는 칸 — 현재 화면 표시(aria-current)가 없다
-            return (
-                <button
-                    key={id}
-                    ref={registerRef}
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-expanded={menuOpen}
-                    onClick={() => setMenuAt(pathname)}
-                    className={`${TAB_BASE} ${registerLook === "plain" ? "text-ink-soft" : "text-ink"}`}
-                >
-                    <span className="inline-flex">
-                        <IconRegister look={registerLook} />
-                    </span>
-                    {label}
-                </button>
-            );
-        }
+    const renderTab = ({ id, label, href }: NavTab) => {
+        if (id === "register") return <RegisterTab key={id} label={label} href={href} rail={rail} />;
 
         const Icon = ICONS[id as Exclude<NavTabId, "register">];
-        const active = isActive(href ?? "/");
+        const active = isActive(href);
         return (
             <Link
                 key={id}
-                href={href ?? "/"}
+                href={href}
                 aria-current={active ? "page" : undefined}
-                className={`${TAB_BASE} ${active ? "font-bold text-ink" : "text-ink-soft"}`}
+                className={cn(TAB_BAR, rail && TAB_RAIL, TAB_FOCUS, active ? "font-bold text-ink" : "text-ink-soft")}
             >
-                {/* 앱 색이 칠해지면 현재 탭 아이콘 뒤에 볼터치 색 알약이 깔린다(globals.css 의 .tint-mark) */}
-                <span className="tint-mark inline-flex">
+                <span className="inline-flex">
                     <Icon active={active} />
                 </span>
                 {label}
@@ -174,33 +110,72 @@ export default function BottomNavigation({ preview = false, registerLook = REGIS
         );
     };
 
-    /* 좁은 화면 = 화면 최하단 고정 탭 바.
-       넓은 화면 = 왼쪽 세로 레일 — 흐름 안에 들어가 본문이 남는 가로 공간을 그대로 쓴다.
+    /* 좁은 화면 = 화면 가장자리에서 띄운 둥근 바. 먹선 테두리만 두고 그림자는 쓰지 않는다(그림자 없음이 이 시스템의 규칙).
+       바의 높이(테두리 포함 56px) + 아래 간격(8px) = 64px 로, 루트 레이아웃이 비워 둔 pb-16 안에 든다.
+       넓은 화면 = 왼쪽 세로 레일 — 흐름 안에 들어가 본문이 남는 가로 공간을 그대로 쓴다. 물결 경계는 레일에서만 보인다.
        레일 모드는 static이 아니라 relative — 물결 ::before(absolute)가 내비 자신을
        기준으로 잡혀야 오른쪽 -3px이 레일 경계에 붙는다.
-       isolate — 현재 탭 알약(.tint-mark, z-index -1)이 내비 흰 바탕 아래로 숨지 않게 내비 안에 가둔다.
-       등록 퀵 메뉴 창은 내비 밖에 둔다 — 내비(z-40)의 쌓임 맥락과 '주요 메뉴' 영역 안에 갇히지 않게. */
+       isolate — 현재 칸 알약(.nav-pill::before, z-index -1)이 바 바탕 아래로 숨지 않게 내비 안에 가둔다. */
     return (
-        <>
-            <nav
-                aria-label="주요 메뉴"
+        <nav
+            aria-label="주요 메뉴"
+            className={
+                preview
+                    ? "wavy-edge relative isolate w-full rounded-full border-2 border-solid border-ink bg-paper before:hidden"
+                    : "wavy-edge fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] isolate z-40 rounded-full border-2 border-solid border-ink bg-paper before:hidden sm:relative sm:inset-x-auto sm:bottom-auto sm:w-[92px] sm:shrink-0 sm:rounded-none sm:border-0 sm:before:block"
+            }
+        >
+            <div
                 className={
                     preview
-                        ? "wavy-edge bg-paper relative isolate w-full"
-                        : "wavy-edge pb-safe bg-paper isolate fixed inset-x-0 bottom-0 z-40 sm:relative sm:inset-x-auto sm:w-[92px] sm:shrink-0 sm:pb-0"
+                        ? "flex"
+                        : "flex sm:sticky sm:top-0 sm:h-dvh sm:flex-col sm:justify-center sm:gap-2 sm:pr-1.5"
                 }
             >
-                <div
-                    className={
-                        preview
-                            ? "flex"
-                            : "flex sm:sticky sm:top-0 sm:h-dvh sm:flex-col sm:justify-center sm:gap-2 sm:pr-1.5"
-                    }
+                {NAV_TABS.map(renderTab)}
+            </div>
+        </nav>
+    );
+}
+
+/**
+ * 가운데 '등록' 칸 — 우리 캐릭터(네모)가 바 위로 솟아오른 버튼이다. 누르면 메뉴 없이 곧바로 빠른 등록으로 간다.
+ * 좁은 화면에서는 캐릭터가 바 위로 솟고, 넓은 화면(세로 레일)에서는 솟지 않고 칸 안에 놓인다.
+ * 이름표는 '등록'이고, 키보드 포커스는 다른 칸과 같이 칸을 둘러 그린다. 눌리면 캐릭터가 1px 내려간다(움직임 줄이기 설정이면 전환 없이).
+ * 그림은 src/lib/nemo 의 심볼 그대로이고 색만 먹 바탕(tone="ink")으로 칠한다. 하단 메뉴 안의 SVG 에는 손그림 필터가
+ * 자동으로 걸리는데(globals.css) 네모는 자기 필터를 이미 쓰므로 겹쳐 걸리지 않게 뺀다.
+ */
+function RegisterTab({ label, href, rail }: Pick<NavTab, "label" | "href"> & { rail: boolean }) {
+    return (
+        <Link
+            href={href}
+            aria-label={label}
+            className={cn(TAB_BAR, rail && TAB_RAIL, TAB_FOCUS, "group font-bold text-ink")}
+        >
+            <span className={cn("relative block h-6 w-full", rail && "sm:h-14")}>
+                <span
+                    className={cn(
+                        "absolute -top-6 left-1/2 block -translate-x-1/2 rounded-full",
+                        rail && "sm:top-0",
+                        "transition-transform group-active:translate-y-px motion-reduce:transition-none",
+                    )}
                 >
-                    {NAV_TABS.map(renderTab)}
-                </div>
-            </nav>
-            <RegisterQuickMenu open={menuOpen} onClose={closeMenu} onNavigate={() => setMenuAt(null)} />
-        </>
+                    <NemoSymbol tone="ink" size={52} className="!filter-none" />
+                    {/* 오른쪽 아래의 흰 + 동그라미 — '새로 담는다'는 뜻 */}
+                    <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        aria-hidden="true"
+                        className="absolute -right-1 bottom-0.5"
+                    >
+                        <circle cx="10" cy="10" r="8.4" className="fill-paper stroke-ink" strokeWidth="2" />
+                        <path d="M10 6 V14 M6 10 H14" className="stroke-ink" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                </span>
+            </span>
+            {label}
+        </Link>
     );
 }

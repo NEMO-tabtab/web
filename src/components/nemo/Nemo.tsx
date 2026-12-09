@@ -4,6 +4,7 @@ import { NemoSvg } from "@/components/nemo/NemoSvg";
 import { composeNemo, composeSymbol, type NemoView } from "@/lib/nemo/compose";
 import type { ExpressionId } from "@/lib/nemo/expressions";
 import type { PoseId } from "@/lib/nemo/poses";
+import type { NemoTone } from "@/lib/nemo/tone";
 
 export interface NemoProps {
     /**
@@ -46,7 +47,18 @@ export function Nemo({ expression, pose = "stand", view = "front", size = 120, t
     );
 }
 
-/** 네모 심볼 — 팔다리를 덜어 낸 얼굴. 24px 밑으로는 눈·입이 뭉개진다 */
-export function NemoSymbol({ expression = "base", size = 40, title, className }: Omit<NemoProps, "pose" | "view">) {
-    return <NemoSvg drawing={composeSymbol({ expression })} size={size} title={title} className={className} />;
+/**
+ * 네모 심볼 — 팔다리를 덜어 낸 얼굴. 24px 밑으로는 눈·입이 뭉개진다.
+ * `tone="ink"` 는 같은 그림을 먹 바탕에 흰 선으로 칠한다(그림은 그대로이고 색만 바뀐다).
+ */
+export function NemoSymbol({
+    expression = "base",
+    size = 40,
+    tone,
+    title,
+    className,
+}: Omit<NemoProps, "pose" | "view"> & { tone?: NemoTone }) {
+    return (
+        <NemoSvg drawing={composeSymbol({ expression })} size={size} tone={tone} title={title} className={className} />
+    );
 }

@@ -7,21 +7,22 @@ export type NavTabId = "home" | "product" | "register" | "map" | "my";
 
 export interface NavTab {
     id: NavTabId;
+    /** 칸에 보이는 이름. 이름을 바꿀 때는 여기 한 곳만 고친다 */
     label: string;
-    /** 가는 화면. 등록은 화면이 아니라 등록 퀵 메뉴를 여는 칸이라 없다 */
-    href: string | null;
+    /** 누르면 가는 화면. 등록은 곧바로 빠른 등록으로 간다 */
+    href: string;
 }
 
 /** 왼쪽(위)부터. 다섯 칸에서 늘리지 않는다 — 여섯 번째가 필요하면 메뉴가 아니라 정보 구조를 고친다 */
 export const NAV_TABS = [
     { id: "home", label: "홈", href: "/" },
     { id: "product", label: "제품", href: "/product" },
-    { id: "register", label: "등록", href: null },
+    { id: "register", label: "등록", href: "/product/quick" },
     { id: "map", label: "지도", href: "/shops" },
     { id: "my", label: "마이", href: "/user-info" },
 ] as const satisfies readonly NavTab[];
 
-/** 몰입 플로우 — 하단 메뉴를 숨긴다(등록 저장 바·스캐너와의 충돌 방지). 등록 퀵 메뉴가 보내는 곳이 모두 여기 든다 */
+/** 몰입 플로우 — 하단 메뉴를 숨긴다(등록 저장 바·스캐너와의 충돌 방지). 등록 칸이 보내는 빠른 등록도 여기 든다 */
 export const IMMERSIVE_ROUTES = ["/product/add", "/product/quick", "/product/edit", "/barcode"] as const;
 
 /** 이 화면에서 하단 메뉴를 숨기는가 */
