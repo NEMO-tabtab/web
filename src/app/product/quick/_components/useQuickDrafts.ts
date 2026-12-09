@@ -20,7 +20,6 @@ function fillNote(fill: GoodsRegistration): string {
     const parts = [
         fill.category && `카테고리 「${fill.category}」`,
         fill.brandName && `브랜드 「${fill.brandName}」`,
-        fill.modelName && `모델명 「${fill.modelName}」`,
         fill.barcode && `바코드 「${fill.barcode}」`,
         fill.status && "상태 「미개봉」",
         fill.memoLine && "메모에 작품·캐릭터",

@@ -65,14 +65,13 @@ export async function recognizePhoto(photo: Blob, mask?: Blob | null, deps: Phot
 
 /**
  * AI 가 채울 수 있는 등록 칸. 제품 등록 화면의 입력값과 저장할 기록이 모두 이 모양을 갖는다.
- * 모델명·바코드·상태는 그 칸이 있는 곳에서만 채운다(#378).
+ * 바코드·상태는 그 칸이 있는 곳에서만 채운다(#378). 모델명은 화면에서 숨겨서 채우지 않는다(#398).
  */
 export interface RegistrationFields {
     name: string;
     category: string;
     brandName: string;
     memo: string;
-    modelName?: string;
     barcode?: string;
     status?: ProductStatus;
 }
@@ -111,10 +110,6 @@ export function fillRegistration<T extends RegistrationFields>(
         filled.push("브랜드");
     }
     // 이 칸이 없는 곳(undefined)에는 쓰지 않고, 사용자가 적은 칸은 바꾸지 않는다
-    if (fill.modelName && current.modelName !== undefined && !current.modelName.trim()) {
-        patch.modelName = fill.modelName;
-        filled.push("모델명");
-    }
     if (fill.barcode && current.barcode !== undefined && !current.barcode.trim()) {
         patch.barcode = fill.barcode;
         filled.push("바코드");

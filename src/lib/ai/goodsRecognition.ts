@@ -60,8 +60,6 @@ export const goodsRecognitionSchema = z.object({
     kind: z.string().optional(),
     /** 만든 곳 — 반다이, 팝마트… 그림에서 알 수 있을 때만 */
     brand: z.string().optional(),
-    /** 모델명 — 물건이나 포장에 적혀 있을 때만 */
-    modelName: z.string().optional(),
     /** 바코드 숫자 — 모든 자리가 또렷하게 보일 때만 */
     barcode: z.string().optional(),
     /** 포장을 뜯지 않았다고 분명히 보일 때만 "NEW" */
@@ -85,14 +83,6 @@ function cleanField(value: string | undefined): string | undefined {
     return text && isKoreanOrEnglish(text) ? text : undefined;
 }
 
-/** 모델명 — 영문·숫자와 `- . / _` 만, 숫자가 하나는 있어야 한다. 브랜드 이름이나 설명이 모델명 칸에 들어오지 않게 */
-function cleanModelName(value: string | undefined): string | undefined {
-    const text = tidyContributionText(value ?? "")
-        .slice(0, FIELD_LIMIT)
-        .trim();
-    return /^[A-Za-z0-9][A-Za-z0-9 ./_-]{1,29}$/.test(text) && /\d/.test(text) ? text : undefined;
-}
-
 /** 바코드 — 상품 바코드(EAN-8·UPC-A·EAN-13)이고 마지막 검증 숫자가 맞을 때만. 한 자리를 잘못 읽은 값은 버린다 */
 function cleanBarcode(value: string | undefined): string | undefined {
     const digits = (value ?? "").replace(/[\s-]/g, "");
@@ -108,7 +98,6 @@ export function cleanGoodsRecognition(raw: GoodsRecognition): GoodsRecognition |
     const character = cleanField(raw.character);
     const kind = cleanField(raw.kind);
     const brand = cleanField(raw.brand);
-    const modelName = cleanModelName(raw.modelName);
     const barcode = cleanBarcode(raw.barcode);
     // 상태는 '미개봉' 하나만 받는다. 닳은 정도 같은 것은 사진으로 믿을 수 없다
     const status = raw.status?.trim().toUpperCase() === "NEW" ? "NEW" : undefined;
@@ -120,7 +109,6 @@ export function cleanGoodsRecognition(raw: GoodsRecognition): GoodsRecognition |
         ...(character && { character }),
         ...(kind && { kind }),
         ...(brand && { brand }),
-        ...(modelName && { modelName }),
         ...(barcode && { barcode }),
         ...(status && { status }),
     };
@@ -138,7 +126,8 @@ export function suggestedGoodsName(found: GoodsRecognition): string {
 /**
  * AI 가 알아본 것을 등록 양식의 칸에 맞춘 것(#277, #279, #378).
  * 처음에는 서버의 상품 등록 명세(`POST /api/product`)에 있는 칸만 골랐다(이름·카테고리·브랜드·메모). 2026-12-08 에
- * 사진에서 알 수 있는 칸을 더 채우기로 해서 모델명·바코드·상태가 늘었다 — 이 가운데 모델명·상태는 올리기(결정 기록 0012)를 켜도 서버에 가지 않고 기기에만 남는다.
+ * 사진에서 알 수 있는 칸을 더 채우기로 해서 모델명·바코드·상태가 늘었고, 모델명은 화면에서 숨기면서(#398) 다시 뺐다 —
+ * 바코드·상태 가운데 상태는 올리기(결정 기록 0012)를 켜도 서버에 가지 않고 기기에만 남는다.
  * 작품·캐릭터를 따로 담는 칸은 앱에도 명세에도 없어서 메모 한 줄로 둔다. 시리즈·종류 이름 칸은 도감에 들어가서 채우지 않는다.
  */
 export interface GoodsRegistration {
@@ -148,8 +137,6 @@ export interface GoodsRegistration {
     category?: string;
     /** 브랜드 — 만든 곳("반다이"). 모르면 없다 */
     brandName?: string;
-    /** 모델명 — 물건이나 포장에 적힌 것. 모르면 없다 */
-    modelName?: string;
     /** 바코드 — 검증 숫자가 맞는 것만. 모르면 없다 */
     barcode?: string;
     /** 상태 — 포장을 뜯지 않았다고 분명할 때만 "NEW"(미개봉). 그 밖에는 없다 */
@@ -166,7 +153,6 @@ export function goodsRegistration(found: GoodsRecognition): GoodsRegistration {
         name: suggestedGoodsName(found),
         ...(found.kind && { category: found.kind }),
         ...(found.brand && { brandName: found.brand }),
-        ...(found.modelName && { modelName: found.modelName }),
         ...(found.barcode && { barcode: found.barcode }),
         ...(found.status === "NEW" && { status: "NEW" as const }),
         ...(memoLine && { memoLine }),
@@ -180,7 +166,6 @@ export function seenLine(found: GoodsRecognition): string {
         found.character,
         found.kind,
         found.brand,
-        found.modelName,
         found.barcode && `바코드 ${found.barcode}`,
         found.status === "NEW" && "미개봉",
     ]
