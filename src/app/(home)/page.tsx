@@ -69,12 +69,12 @@ export default function Home() {
 
     return (
         <PageShell width="wide" className="space-y-4">
-            {/* 브랜드 머리 — 심볼 + 이름 + 태그라인 */}
+            {/* 브랜드 머리 — 심볼 + 이름, 그 오른쪽에 작은 알약 한 줄(#394) */}
             <header className="flex items-center gap-2.5">
                 <NemoLogo size={42} />
-                <div className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <h1 className="font-display text-2xl leading-none">NEMO</h1>
-                    <p className="mt-1 text-[11px] text-ink-soft">오늘도 차곡차곡!</p>
+                    <Badge className="bg-paper">오늘도 차곡차곡!</Badge>
                 </div>
             </header>
 
