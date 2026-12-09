@@ -1,6 +1,6 @@
-import { ApiError, apiFetch } from "@/lib/api/client";
-import { describeApiError, type ApiErrorNotice } from "@/lib/api/errors";
+import { describeApiError, isAnswerLost, type ApiErrorNotice } from "@/lib/api/errors";
 import { exitAccount, type ExitReasonCode } from "@/lib/api/exit";
+import { wakeServer } from "@/lib/api/wake";
 
 import { showLeaveNotice } from "./leaveNotice";
 import { clearSession, type Session } from "./session";
@@ -14,9 +14,6 @@ import { clearSession, type Session } from "./session";
  * - 요청을 보냈는데 답을 받지 못하면 처리됐는지 모른다. 그때는 "됐다/안 됐다"로 말하지 않는다
  */
 
-/** 잠든 서버가 깨는 데 114초(2026-11-19), 140초(2026-12-02)가 걸린 적이 있다 */
-const WAKE_TIMEOUT_MS = 150_000;
-
 export type LeaveResult =
     /** 탈퇴를 마쳤고 이 기기는 로그아웃됐다 */
     | { status: "done" }
@@ -29,13 +26,6 @@ export type LeaveResult =
 export const LEAVE_UNKNOWN_MESSAGE =
     "탈퇴가 끝났는지 확인하지 못했어요. 로그아웃한 뒤 같은 아이디로 로그인해 보세요. 로그인이 안 되면 탈퇴가 끝난 거예요. 로그인이 되면 잠시 뒤에 다시 시도해 주세요.";
 
-/** 요청은 갔을 수 있는데 답이 없는 실패 — 연결이 끊겼거나 시간이 지났거나 읽을 수 없는 답 */
-function isAnswerLost(error: unknown): boolean {
-    return (
-        error instanceof ApiError && (error.kind === "timeout" || error.kind === "network" || error.kind === "parse")
-    );
-}
-
 export interface LeaveOptions {
     session: Session;
     reason: ExitReasonCode;
@@ -43,7 +33,7 @@ export interface LeaveOptions {
 
 export async function leaveAccount({ session, reason }: LeaveOptions): Promise<LeaveResult> {
     try {
-        await apiFetch({ method: "GET", path: "/api/health", timeoutMs: WAKE_TIMEOUT_MS });
+        await wakeServer();
     } catch (error) {
         return { status: "failed", notice: describeApiError(error) };
     }

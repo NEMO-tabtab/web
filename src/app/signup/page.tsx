@@ -8,11 +8,15 @@ import { useRouter } from "next/navigation";
 import { NemoLogo } from "@/components/NemoLogo";
 import { Button, Card, Checkbox, Divider, Heading, Input, RadioGroup, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { ServerWakeNotice } from "@/components/common/ServerWakeNotice";
 import { checkLoginId, signup, type SignupInput } from "@/lib/api/auth";
-import { describeApiError } from "@/lib/api/errors";
+import { describeApiError, isAnswerLost } from "@/lib/api/errors";
+import { useServerWake } from "@/lib/api/useServerWake";
 import { EXTERNAL_LINK_PROPS, LEGAL_DOCS } from "@/lib/legal";
 
 const AGREE_REQUIRED = "약관과 개인정보처리방침에 동의해야 가입할 수 있어요.";
+/** 가입 요청은 보냈는데 답을 받지 못했을 때 — 서버가 늦게 처리했을 수 있어 "안 됐다"고 말할 수 없다 */
+const SIGNUP_ANSWER_LOST = "가입이 됐는지 확인하지 못했어요.";
 
 const GENDER_OPTIONS = [
     { value: "M", label: "남자" },
@@ -55,6 +59,8 @@ type ErrorType = Partial<Record<keyof FormType, string>>;
 
 export default function SignupPage() {
     const router = useRouter();
+    // 화면을 열 때 서버를 깨워 두고, 보낼 때 아직 깨는 중이면 깨어날 때까지 기다린다(#307)
+    const wake = useServerWake();
 
     const [dataForm, setForm] = useState<FormType>({
         loginId: "",
@@ -72,6 +78,12 @@ export default function SignupPage() {
     /** 특정 칸이 아니라 제출 전체의 문제 (서버 오류, 확인 안 된 입력) */
     const [formError, setFormError] = useState<string | null>(null);
     const [isDone, setIsDone] = useState(false);
+    /** 같은 입력을 그대로 다시 보내 볼 만한 실패인가 — 서버 문제일 때만 '다시 시도'를 보인다 */
+    const [canRetry, setCanRetry] = useState(false);
+    /** 사용자가 서버를 기다리다 그만뒀다 */
+    const [stopped, setStopped] = useState(false);
+    /** 답을 받지 못한 가입의 아이디. 서버가 늦게 처리해 이미 가입됐을 수 있다 */
+    const [maybeCreated, setMaybeCreated] = useState<string | null>(null);
     /** 서버에 물어본 아이디 중복 여부. unknown = 아직 안 물었거나 서버가 답하지 못함 */
     const [idCheck, setIdCheck] = useState<{ loginId: string; result: "available" | "taken" } | null>(null);
     /** 약관·개인정보처리방침 동의. 서버의 가입 요청에는 동의 칸이 없어 화면에서만 확인한다 */
@@ -287,8 +299,8 @@ export default function SignupPage() {
         }).open();
     };
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSubmit = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (isSubmitting) return;
 
         // 전체 유효성 검사 — 통과하기 전에 제출 상태로 올리면
@@ -302,7 +314,22 @@ export default function SignupPage() {
         }
 
         setFormError(null);
+        setCanRetry(false);
+        setStopped(false);
         setIsSubmitting(true);
+
+        // 잠든 서버에 가입을 바로 보내면 시간 초과가 나고, 서버가 늦게 처리했는지 알 수 없게 된다. 깨어난 뒤에 보낸다
+        const woke = await wake.waitUntilAwake();
+        if (woke.status !== "awake") {
+            if (woke.status === "stopped") {
+                setStopped(true);
+            } else {
+                setFormError(woke.notice.message);
+                setCanRetry(woke.notice.retryable);
+            }
+            setIsSubmitting(false);
+            return;
+        }
 
         try {
             // 비밀번호 확인은 화면에서만 쓴다 — 서버로 보내지 않는다
@@ -319,7 +346,18 @@ export default function SignupPage() {
             await signup(dto);
             setIsDone(true);
         } catch (err) {
-            setFormError(describeApiError(err).message);
+            if (isAnswerLost(err)) {
+                // 요청은 갔는데 답을 받지 못했다 — 서버가 늦게 처리해 가입이 됐을 수 있다
+                setMaybeCreated(dataForm.loginId);
+                // 방금 '쓸 수 있는 아이디'라고 한 말은 더는 맞지 않을 수 있다
+                setIdCheck(null);
+                setFormError(SIGNUP_ANSWER_LOST);
+                setCanRetry(true);
+            } else {
+                const notice = describeApiError(err);
+                setFormError(notice.message);
+                setCanRetry(notice.retryable);
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -469,7 +507,7 @@ export default function SignupPage() {
                                 오류도 칸마다가 아니라 묶음 하나로 알린다.
                                 (검색 버튼이 낀 줄에서는 칸 안의 오류 문구가 버튼 정렬을 밀어낸다) */}
                             {(errors.zipcode || errors.address) && (
-                                <p className="text-danger text-xs">{errors.zipcode || errors.address}</p>
+                                <p className="text-xs text-danger">{errors.zipcode || errors.address}</p>
                             )}
 
                             <Input
@@ -491,7 +529,9 @@ export default function SignupPage() {
                                 id="signup-agree"
                                 boxed
                                 label={
-                                    <span className="break-keep">서비스 이용약관과 개인정보처리방침에 동의해요 (필수)</span>
+                                    <span className="break-keep">
+                                        서비스 이용약관과 개인정보처리방침에 동의해요 (필수)
+                                    </span>
                                 }
                                 checked={agreed}
                                 onChange={(e) => {
@@ -509,7 +549,7 @@ export default function SignupPage() {
                                         key={doc.key}
                                         href={doc.href}
                                         {...EXTERNAL_LINK_PROPS}
-                                        className="text-ink font-bold underline underline-offset-4"
+                                        className="font-bold text-ink underline underline-offset-4"
                                     >
                                         {doc.label} 보기
                                         <span className="sr-only"> (새 창에서 열림)</span>
@@ -517,7 +557,7 @@ export default function SignupPage() {
                                 ))}
                             </p>
                             {agreeError && (
-                                <span id="signup-agree-error" className="text-danger mt-1.5 block text-xs">
+                                <span id="signup-agree-error" className="mt-1.5 block text-xs text-danger">
                                     {agreeError}
                                 </span>
                             )}
@@ -529,15 +569,50 @@ export default function SignupPage() {
                             </Text>
                         )}
 
+                        {/* 서버 문제로 실패했을 때만 — 입력은 지우지 않았으니 같은 내용으로 다시 보낸다 */}
+                        {formError && canRetry && !isSubmitting && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => void handleSubmit()}>
+                                다시 시도
+                            </Button>
+                        )}
+
+                        {/* 답을 받지 못한 가입 — 이미 가입됐다면 다시 보내면 '이미 쓰는 아이디'가 나온다. 로그인으로 안내한다 */}
+                        {maybeCreated !== null && maybeCreated === dataForm.loginId && (
+                            <div className="space-y-1 rounded-nemo bg-cream px-3 py-3">
+                                <Text size="sm" weight="bold">
+                                    가입이 됐을 수 있어요
+                                </Text>
+                                <Text size="xs" tone="muted" className="break-keep">
+                                    서버가 늦게 처리했다면 ‘{maybeCreated}’로 이미 가입됐을 수 있어요. 먼저 로그인해
+                                    보고, 로그인이 안 되면 다시 시도해 주세요. ‘이미 쓰는 아이디’라는 말이 나와도 같은
+                                    뜻일 수 있어요.
+                                </Text>
+                                <Link
+                                    href="/login"
+                                    className="inline-block text-[13px] font-bold text-ink underline underline-offset-4"
+                                >
+                                    로그인하러 가기
+                                </Link>
+                            </div>
+                        )}
+
+                        {stopped && !isSubmitting && (
+                            <Text size="xs" tone="muted" role="status" className="break-keep">
+                                기다리기를 멈췄어요. 서버는 계속 깨어나는 중이에요. 잠시 뒤 회원가입을 다시 눌러 주세요.
+                            </Text>
+                        )}
+
+                        <ServerWakeNotice since={wake.waitingSince} onCancel={wake.cancel} />
+
                         <Button type="submit" size="lg" fullWidth isLoading={isSubmitting}>
                             {isSubmitting ? "만드는 중…" : "회원가입"}
                         </Button>
                     </form>
 
                     {/* 로그인으로 돌아가기는 보조 동작 — 텍스트 링크로 둔다 */}
-                    <p className="text-ink-soft text-center text-[13px]">
+                    <p className="text-center text-[13px] text-ink-soft">
                         이미 계정이 있나요?{" "}
-                        <Link href="/login" className="text-ink font-bold underline underline-offset-4">
+                        <Link href="/login" className="font-bold text-ink underline underline-offset-4">
                             로그인
                         </Link>
                     </p>

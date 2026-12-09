@@ -1,5 +1,6 @@
 import { ApiError, apiFetch, jsonPart } from "./client";
 import { loginDataSchema, loginIdCheckSchema, refreshDataSchema, type LoginData } from "./schemas";
+import { WAKE_TIMEOUT_MS } from "./wake";
 
 /*
  * 인증 호출. 화면은 fetch 를 직접 부르지 않고 여기를 거친다.
@@ -12,8 +13,8 @@ import { loginDataSchema, loginIdCheckSchema, refreshDataSchema, type LoginData 
  * - 아이디 중복 확인은 중복이어도 200 이고, 쓸 수 있는지는 data.isAvailable 에 담긴다
  */
 
-/** 잠든 서버가 깨는 데 114초가 걸린 적이 있다 */
-const REFRESH_TIMEOUT_MS = 150_000;
+/** 갱신은 잠든 서버가 깨어나는 시간까지 기다린다(#307) */
+const REFRESH_TIMEOUT_MS = WAKE_TIMEOUT_MS;
 
 export function login(loginId: string, password: string): Promise<LoginData> {
     return apiFetch({ method: "POST", path: "/api/user/login", json: { loginId, password } }, loginDataSchema);
