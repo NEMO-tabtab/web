@@ -98,7 +98,7 @@ function ProductList() {
             <PageShell width="wide" className="space-y-4">
                 {/* 제목은 손글씨 + 낙서 밑줄, 개수는 본문 서체 + 고정폭 숫자 */}
                 <PageHeader
-                    title="내 제품"
+                    title="내 굿즈"
                     action={
                         <span className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
                             {products.length}개
@@ -110,14 +110,14 @@ function ProductList() {
                     <ProductBrowser products={products} query={query} setQuery={setQuery} />
                 ) : (
                     <EmptyState
-                        title="아직 등록한 제품이 없어요"
+                        title="아직 등록한 굿즈가 없어요"
                         description="첫 물건을 네모에게 보여주세요!"
                         action={
                             <Link
                                 href="/product/quick"
                                 className="sticker sticker-press rounded-full bg-ink px-5 py-2.5 font-display text-paper"
                             >
-                                + 제품 등록하기
+                                + 굿즈 등록하기
                             </Link>
                         }
                     />
@@ -197,7 +197,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                 <Input
                     ref={inputRef}
                     type="search"
-                    aria-label="내 제품에서 찾기"
+                    aria-label="내 굿즈에서 찾기"
                     placeholder="이름, 브랜드, 보관 장소로 찾기"
                     enterKeyHint="search"
                     autoComplete="off"

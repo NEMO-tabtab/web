@@ -30,7 +30,7 @@ type Suggesting = "idle" | "loading" | "applied" | "failed";
 const DONE_MESSAGES: Record<ContributeResult, { title: string; message: string }> = {
     saved: {
         title: "공유했어요",
-        message: "고마워요! 다음부터 이 바코드를 찍는 사람에게는 제품명이 자동으로 채워져요.",
+        message: "고마워요! 다음부터 이 바코드를 찍는 사람에게는 굿즈 이름이 자동으로 채워져요.",
     },
     exists: {
         title: "이미 공유된 바코드예요",
@@ -61,7 +61,7 @@ interface BarcodeShareDialogProps {
 const OTHER_SCRIPT_MESSAGE = "일본어·한자 같은 글자는 다른 사용자가 읽기 어려워요. 한국어나 영어로 적어 주세요";
 
 function nameError(name: string): string | undefined {
-    if (!name.trim()) return "공유할 제품명을 적어 주세요";
+    if (!name.trim()) return "공유할 굿즈 이름을 적어 주세요";
     return isKoreanOrEnglish(name) ? undefined : OTHER_SCRIPT_MESSAGE;
 }
 
@@ -171,14 +171,14 @@ export function BarcodeShareDialog({ contribution, onFinish }: BarcodeShareDialo
         >
             <div className="space-y-4">
                 <Text size="sm">
-                    물건은 저장했어요. 이 바코드는 아직 앱에 제품 정보가 없어요. 공유하면 다른 사용자가 이 바코드를 찍을
-                    때 제품명이 자동으로 채워져요. 누구나 읽을 수 있게 한국어나 영어로 적어 주세요.
+                    물건은 저장했어요. 이 바코드는 아직 앱에 굿즈 정보가 없어요. 공유하면 다른 사용자가 이 바코드를 찍을
+                    때 굿즈 이름이 자동으로 채워져요. 누구나 읽을 수 있게 한국어나 영어로 적어 주세요.
                 </Text>
                 <div className="space-y-3 rounded-nemo border border-line px-3 py-3">
                     <InfoRow label="바코드" value={contribution.barcode.trim()} />
                     <Input
                         id={nameId}
-                        label="제품명"
+                        label="굿즈 이름"
                         required
                         value={name}
                         maxLength={CONTRIBUTE_TEXT_LIMIT}
@@ -216,8 +216,8 @@ export function BarcodeShareDialog({ contribution, onFinish }: BarcodeShareDialo
                                 {suggesting === "loading" ? "제안받는 중…" : "한국어 이름 제안받기"}
                             </Button>
                             <Text size="xs" tone="muted">
-                                누르면 위 제품명·브랜드 글자만 Google의 AI(Gemini)로 보내 한국어 이름을 받아 와요. 보낸
-                                글자는 Google이 서비스를 개선하는 데 쓸 수 있어요.
+                                누르면 위 굿즈 이름·브랜드 글자만 Google의 AI(Gemini)로 보내 한국어 이름을 받아 와요.
+                                보낸 글자는 Google이 서비스를 개선하는 데 쓸 수 있어요.
                             </Text>
                         </div>
                     )}
@@ -233,7 +233,7 @@ export function BarcodeShareDialog({ contribution, onFinish }: BarcodeShareDialo
                     )}
                 </div>
                 <Text size="xs" tone="muted">
-                    공유되는 것은 위 바코드·제품명·브랜드뿐이에요. 가격·메모·사진·보관 위치는 공유하지 않아요. 공유한
+                    공유되는 것은 위 바코드·굿즈 이름·브랜드뿐이에요. 가격·메모·사진·보관 위치는 공유하지 않아요. 공유한
                     정보는 이 바코드를 찍는 누구나 볼 수 있고, 앱에서 고치거나 지울 수 없어요.
                 </Text>
             </div>

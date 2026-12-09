@@ -34,7 +34,7 @@ export default function InputsPage() {
                         hint="원 단위로 입력하세요."
                         className="font-sans tabular-nums"
                     />
-                    <Input id="ds-search" placeholder="제품 검색" icon={<SearchIcon />} />
+                    <Input id="ds-search" placeholder="굿즈 검색" icon={<SearchIcon />} />
                 </Card>
                 <Text size="sm" tone="muted">
                     금액·수량 필드에는 <ClassName>font-sans tabular-nums</ClassName> 를 넘기세요. 손글씨 서체(Gaegu)는
@@ -69,7 +69,7 @@ export default function InputsPage() {
                 <Card variant="default" padding="lg" className="max-w-md space-y-4">
                     <Checkbox label="이용약관에 동의합니다" defaultChecked />
                     <Checkbox label="마케팅 정보 수신에 동의합니다" />
-                    <Checkbox boxed label="선물 받은 제품인가요? (가격 0원 처리)" />
+                    <Checkbox boxed label="선물 받은 굿즈인가요? (가격 0원 처리)" />
                     <Checkbox label="비활성 상태" disabled />
                 </Card>
                 <Text size="sm" tone="muted">

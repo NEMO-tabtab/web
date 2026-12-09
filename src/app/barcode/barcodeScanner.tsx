@@ -131,7 +131,7 @@ export default function BarcodeScanner() {
         <PageShell className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] flex-col items-center gap-4 pb-4 sm:h-dvh">
             <PageHeader
                 title="바코드 스캐너"
-                description="제품 바코드를 인식해 정보를 자동으로 채웁니다."
+                description="굿즈 바코드를 인식해 정보를 자동으로 채웁니다."
                 backHref="/product"
                 className="w-full shrink-0"
             />

@@ -56,7 +56,7 @@ export default function ModalPage() {
                     }
                 >
                     <Text size="sm" tone="muted">
-                        삭제한 제품은 되돌릴 수 없습니다.
+                        삭제한 굿즈는 되돌릴 수 없습니다.
                     </Text>
                 </Modal>
                 <Text size="sm" tone="muted">
