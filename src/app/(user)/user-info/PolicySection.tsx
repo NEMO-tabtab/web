@@ -11,7 +11,7 @@ const rowClassName = (index: number) =>
 /** 약관 및 정책 — 로그인 여부와 상관없이 언제든 열 수 있어야 해서 마이 화면에 늘 둔다 */
 export function PolicySection() {
     return (
-        <Section title="약관 및 정책" titleClassName="scribble">
+        <Section title="약관 및 정책">
             <div className="sticker overflow-hidden rounded-nemo bg-paper">
                 {LEGAL_DOCS.map((doc, index) => (
                     <a key={doc.key} href={doc.href} {...EXTERNAL_LINK_PROPS} className={rowClassName(index)}>

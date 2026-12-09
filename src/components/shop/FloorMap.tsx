@@ -52,7 +52,10 @@ export function FloorMap({ floor, cellCm, shopName, slots, initialSelectedId = n
 
             <section className="mt-8" aria-labelledby={`machines-${floor.id}`}>
                 {/* 지도 화면의 '굿즈샵 N곳'과 같은 모양 — 글자 사이와 낱말 사이를 조금 벌린다(#401) */}
-                <h2 id={`machines-${floor.id}`} className="font-display text-lg !tracking-wider [word-spacing:0.2em]">
+                <h2
+                    id={`machines-${floor.id}`}
+                    className="scribble font-display text-lg !tracking-wider [word-spacing:0.2em]"
+                >
                     {floor.label} 가챠 기기 {slots.length}곳
                 </h2>
                 <div className="mt-4">

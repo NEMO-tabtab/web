@@ -78,7 +78,7 @@ export default function ShopsPage() {
                             {/* 손글씨는 글자가 좁아 "굿즈샵 6곳"이 붙어 보인다 — 글자 사이와 낱말 사이를 조금 벌린다(#401) */}
                             <h2
                                 id="shop-list-title"
-                                className="font-display text-lg !tracking-wider [word-spacing:0.2em]"
+                                className="scribble font-display text-lg !tracking-wider [word-spacing:0.2em]"
                             >
                                 굿즈샵 {state.shops.length}곳
                             </h2>

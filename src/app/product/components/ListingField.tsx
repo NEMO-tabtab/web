@@ -39,7 +39,7 @@ interface ListingFieldProps {
 export function ListingField({ value, onChange, onMakeCard }: ListingFieldProps) {
     return (
         <Card padding="sm" className="space-y-4">
-            <Heading level={3} as="h2">
+            <Heading level={3} as="h2" underline>
                 내놓기
             </Heading>
             <div className="flex flex-wrap gap-2" role="group" aria-label="내놓기">

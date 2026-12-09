@@ -2,6 +2,8 @@ import React from "react";
 
 import { cn } from "@/lib/cn";
 
+import { descriptionGap, sectionHasUnderline } from "./headingUnderline";
+
 export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
     title?: React.ReactNode;
     description?: React.ReactNode;
@@ -9,7 +11,12 @@ export interface SectionProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
     action?: React.ReactNode;
     /** 제목 태그. 페이지 h1 아래에 놓이므로 기본은 h2. */
     titleAs?: "h2" | "h3" | "h4";
-    /** 제목에 덧붙일 클래스. 낙서 밑줄이 필요하면 호출부에서 `scribble` 을 넘긴다. */
+    /**
+     * 제목 밑의 낙서 밑줄(디자인 규칙 U9). 구역 제목(h2)은 기본으로 깔고, 작은 제목(h3·h4)은 깔지 않는다.
+     * 밑줄이 어울리지 않는 곳에서만 `underline={false}` 로 뺀다.
+     */
+    underline?: boolean;
+    /** 제목에 덧붙일 클래스. */
     titleClassName?: string;
     children: React.ReactNode;
 }
@@ -20,19 +27,31 @@ export function Section({
     description,
     action,
     titleAs: TitleTag = "h2",
+    underline,
     titleClassName,
     children,
     className,
     ...props
 }: SectionProps) {
+    const underlined = sectionHasUnderline(TitleTag, underline);
+
     return (
         <section className={cn("space-y-4", className)} {...props}>
             {(title || action) && (
                 <div className="flex items-end justify-between gap-4">
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0">
                         {/* 제목만 손글씨 — 본문·숫자는 sans 를 유지한다 */}
-                        {title && <TitleTag className={cn("font-display text-lg", titleClassName)}>{title}</TitleTag>}
-                        {description && <p className="text-ink-soft text-sm">{description}</p>}
+                        {title && (
+                            <TitleTag className={cn("font-display text-lg", underlined && "scribble", titleClassName)}>
+                                {title}
+                            </TitleTag>
+                        )}
+                        {/* 밑줄은 제목 아래로 7px 내려오므로, 밑줄이 있으면 설명을 그만큼 더 띄운다 */}
+                        {description && (
+                            <p className={cn("text-ink-soft text-sm", descriptionGap(underlined && Boolean(title)))}>
+                                {description}
+                            </p>
+                        )}
                     </div>
                     {action && <div className="shrink-0">{action}</div>}
                 </div>

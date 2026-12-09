@@ -345,7 +345,7 @@ export default function QuickAddPage() {
 
             <Card padding="sm" className="space-y-4">
                 {/* 문장으로 풀지 않고 제목이 누구에게 적용되는지 말한다(#350) */}
-                <Heading level={3} as="h2">
+                <Heading level={3} as="h2" underline>
                     모든 물건에 같이 넣기
                 </Heading>
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />

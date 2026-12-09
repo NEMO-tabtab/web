@@ -23,7 +23,7 @@ export function OriginField({ value, onPick, onClear, notice }: OriginFieldProps
 
     return (
         <Card padding="sm" className="space-y-3">
-            <Heading level={3} as="h2">
+            <Heading level={3} as="h2" underline>
                 어디서 뽑았나요?
             </Heading>
 

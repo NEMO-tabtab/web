@@ -15,7 +15,7 @@ export function StatsSection() {
     if (!STATS_ENABLED) return null;
 
     return (
-        <Section title="사용 통계" titleClassName="scribble">
+        <Section title="사용 통계">
             <div className="flex flex-wrap gap-2" role="group" aria-label="사용 통계">
                 <Chip
                     selected={consent === "granted"}

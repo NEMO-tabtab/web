@@ -41,18 +41,23 @@ export interface HeadingProps extends React.HTMLAttributes<HTMLHeadingElement> {
     /** 시각 레벨과 다른 의미 태그를 쓰고 싶을 때 */
     as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p" | "div" | "span";
     tone?: Tone;
+    /** 손그림 밑줄(`.scribble`)을 깐다. 페이지 제목과 구역 제목에만 쓴다(디자인 규칙 U9) */
+    underline?: boolean;
     className?: string;
 }
 
 /**
- * 페이지 제목에 손그림 밑줄을 깔고 싶으면 `className="scribble"` 을 넘긴다.
+ * 제목에 손그림 밑줄을 깔고 싶으면 `underline` 을 넘긴다(구역 제목은 `Section` 이 알아서 깐다).
  * `.scribble` 은 inline-block 이라 제목 요소 자체에 붙어야 밑줄 폭이 글자 폭을 따라간다.
  */
-export const Heading = ({ children, level = 1, as, tone, className, ...props }: HeadingProps) => {
+export const Heading = ({ children, level = 1, as, tone, underline, className, ...props }: HeadingProps) => {
     const Tag = (as ?? `h${level}`) as "h1";
 
     return (
-        <Tag className={cn(headingLevels[level], tone && toneClasses[tone], className)} {...props}>
+        <Tag
+            className={cn(headingLevels[level], tone && toneClasses[tone], underline && "scribble", className)}
+            {...props}
+        >
             {children}
         </Tag>
     );
