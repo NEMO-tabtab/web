@@ -37,7 +37,7 @@ const TEXT_TOKENS = [
     {
         cls: "text-danger",
         label: "삭제 · 오류 메시지",
-        sample: <span className="text-danger">이미 등록된 제품입니다</span>,
+        sample: <span className="text-danger">이미 등록된 굿즈입니다</span>,
     },
     {
         cls: "text-cheek",

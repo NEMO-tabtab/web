@@ -46,7 +46,7 @@ const isAlive = (product: Product) => product.deletedAt === null;
  * 호출이 기록을 지우지 않게 하기 위해서다. 지우려면 null 을 넘긴다. 시리즈·종류(catalog)와 내놓기(listing)도 같다.
  */
 function normalize(input: ProductInput): ProductInput {
-    if (!input.name.trim()) throw new Error("제품명이 비어 있습니다");
+    if (!input.name.trim()) throw new Error("이름이 비어 있습니다");
     const price = Number.isFinite(input.price) && input.price > 0 ? Math.round(input.price) : 0;
     const count = Number.isFinite(input.count) && input.count >= 1 ? Math.floor(input.count) : 1;
     const { origin, catalog, listing, ...rest } = input;
@@ -156,7 +156,7 @@ export async function updateProduct(id: string, input: ProductInput, changes: Im
 
     await db.transaction("rw", db.products, db.images, async () => {
         const current = await db.products.get(id);
-        if (!current || !isAlive(current)) throw new Error(`제품을 찾을 수 없습니다: ${id}`);
+        if (!current || !isAlive(current)) throw new Error(`굿즈를 찾을 수 없습니다: ${id}`);
 
         await db.products.put({ ...current, ...normalize(input), updatedAt: now });
 

@@ -394,7 +394,7 @@ export default function ProductForm(props: ProductFormProps) {
         const filled: string[] = [];
         if (series && !current.name.trim()) {
             next.name = series.name;
-            filled.push("제품명");
+            filled.push("이름");
         }
         if (series && !current.isGift && !current.price) {
             next.price = String(series.price);
@@ -439,7 +439,7 @@ export default function ProductForm(props: ProductFormProps) {
 
         // 사진이 있으면 이름은 나중에 적어도 된다(#199). 이름도 사진도 없는 기록만 막는다
         if (!formData.name.trim() && photos.length === 0) {
-            nameInputRef.current?.setCustomValidity("제품명을 적거나 사진을 넣어 주세요.");
+            nameInputRef.current?.setCustomValidity("이름을 적거나 사진을 넣어 주세요.");
             nameInputRef.current?.reportValidity();
             return;
         }
@@ -480,7 +480,7 @@ export default function ProductForm(props: ProductFormProps) {
             router.push(props.mode === "edit" ? productListHref() : "/product");
         } catch (error) {
             console.error(`${mode === "add" ? "등록" : "수정"} 실패:`, error);
-            alert(`제품 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
+            alert(`굿즈 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
             savingRef.current = false;
             setIsSaving(false);
         }
@@ -494,13 +494,13 @@ export default function ProductForm(props: ProductFormProps) {
             await deleteProduct(props.product.id);
         } catch (error) {
             console.error("삭제 실패:", error);
-            alert("제품 삭제에 실패했습니다.");
+            alert("굿즈 삭제에 실패했습니다.");
         }
     };
 
-    const pageTitle = mode === "add" ? "제품 등록" : "제품 수정";
+    const pageTitle = mode === "add" ? "굿즈 등록" : "굿즈 수정";
     const pageDescription =
-        mode === "add" ? "소중한 물건을 등록하고 가치를 기록해보세요." : "제품 정보를 수정하고 최신 상태를 유지하세요.";
+        mode === "add" ? "소중한 물건을 등록하고 가치를 기록해보세요." : "굿즈 정보를 수정하고 최신 상태를 유지하세요.";
     const submitButtonText = mode === "add" ? "등록 완료" : "수정 완료";
     // 뽑은 곳이나 시리즈를 적으면 '가챠' 딱지가 바로 보인다 — 저장하기 전의 입력으로도 같은 판정을 한다(#400)
     const gacha = isGacha({ origin: formData.origin, catalog: toCatalog(formData.seriesName, formData.variantName) });
@@ -528,7 +528,7 @@ export default function ProductForm(props: ProductFormProps) {
             )}
 
             {/* 이미지 업로드 섹션 — 폼 바깥에 둔다. 저장은 photos 상태로 직접 넘긴다. */}
-            <Section title="제품 사진" description={`최대 ${MAX_IMAGES}장까지 등록 가능합니다.`}>
+            <Section title="굿즈 사진" description={`최대 ${MAX_IMAGES}장까지 등록 가능합니다.`}>
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -558,13 +558,13 @@ export default function ProductForm(props: ProductFormProps) {
                             key={photo.key}
                             className="sticker checker rounded-nemo relative aspect-square overflow-hidden"
                         >
-                            <PhotoPreview blob={photo.blob} alt={`제품 사진 ${index + 1}`} />
+                            <PhotoPreview blob={photo.blob} alt={`굿즈 사진 ${index + 1}`} />
                             {/* 인쇄 질감 — absolute 라서 부모가 relative 여야 한다 */}
                             <span aria-hidden="true" className="print-grain" />
                             <button
                                 type="button"
                                 onClick={() => handleImageRemove(photo.key)}
-                                aria-label={`제품 사진 ${index + 1} 삭제`}
+                                aria-label={`굿즈 사진 ${index + 1} 삭제`}
                                 className={cn(
                                     "sticker sticker-press bg-paper text-danger",
                                     "absolute top-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-full",
@@ -580,7 +580,7 @@ export default function ProductForm(props: ProductFormProps) {
                                         setCutoutMode("sheet");
                                         setCutoutImageId(photo.storedId!);
                                     }}
-                                    aria-label={`제품 사진 ${index + 1}의 누끼`}
+                                    aria-label={`굿즈 사진 ${index + 1}의 누끼`}
                                     className={cn(
                                         "sticker sticker-press bg-paper text-ink",
                                         "absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold",
@@ -624,7 +624,7 @@ export default function ProductForm(props: ProductFormProps) {
 
                     <Input
                         ref={nameInputRef}
-                        label="제품명"
+                        label="이름"
                         placeholder="예: 맥북 프로 16인치"
                         hint="사진이 있으면 나중에 적어도 돼요."
                         // 이름을 안 적고 저장한 물건을 열면 바로 적게 한다
@@ -666,7 +666,7 @@ export default function ProductForm(props: ProductFormProps) {
                     <Checkbox
                         id="is-gift"
                         boxed
-                        label="선물 받은 제품인가요? (가격 0원 처리)"
+                        label="선물 받은 굿즈인가요? (가격 0원 처리)"
                         checked={formData.isGift}
                         onChange={(e) => {
                             updateFormData("isGift", e.target.checked);
@@ -768,7 +768,7 @@ export default function ProductForm(props: ProductFormProps) {
 
                             <div role="group" aria-labelledby="product-status-label">
                                 <p id="product-status-label" className={groupLabel}>
-                                    제품 상태
+                                    굿즈 상태
                                 </p>
                                 {/* 선택 상태는 색이 아니라 먹 채움으로 — Chip 이 알아서 뒤집는다 */}
                                 <div className="flex flex-wrap gap-2">
@@ -821,7 +821,7 @@ export default function ProductForm(props: ProductFormProps) {
                             <Textarea
                                 id="product-memo"
                                 label="메모"
-                                placeholder="제품에 대한 상세한 정보를 기록해보세요."
+                                placeholder="굿즈에 대한 상세한 정보를 기록해보세요."
                                 value={formData.memo}
                                 onChange={(e) => updateFormData("memo", e.target.value)}
                             />

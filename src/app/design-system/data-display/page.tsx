@@ -9,7 +9,7 @@ export default function DataDisplayPage() {
         <div className="space-y-16">
             <PageHeader
                 title="Data Display"
-                description="금액·수치·제품을 보여주는 컴포넌트. 숫자는 언제나 sans + tabular-nums 입니다."
+                description="금액·수치·굿즈를 보여주는 컴포넌트. 숫자는 언제나 sans + tabular-nums 입니다."
             />
 
             <DocSection
@@ -88,7 +88,7 @@ export default function DataDisplayPage() {
 
             <DocSection
                 title="ProductCard"
-                description="제품 한 건의 단일 표현. 이전에는 홈 그리드·홈 리스트·제품 목록이 각자 다른 마크업으로 같은 엔티티를 그렸다."
+                description="굿즈 한 건의 단일 표현. 이전에는 홈 그리드·홈 리스트·굿즈 목록이 각자 다른 마크업으로 같은 엔티티를 그렸다."
             >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <ProductCard

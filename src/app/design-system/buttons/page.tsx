@@ -72,8 +72,8 @@ export default function ButtonsPage() {
                 <ExamplePreview caption='shape="rectangle" · "pill" · "circle"'>
                     <Button shape="rectangle">rectangle</Button>
                     <Button shape="pill">pill</Button>
-                    <Button shape="circle" leftIcon={<PlusIcon />} aria-label="제품 추가" />
-                    <Button variant="secondary" shape="circle" leftIcon={<PlusIcon />} aria-label="제품 추가" />
+                    <Button shape="circle" leftIcon={<PlusIcon />} aria-label="굿즈 추가" />
+                    <Button variant="secondary" shape="circle" leftIcon={<PlusIcon />} aria-label="굿즈 추가" />
                 </ExamplePreview>
                 <Text size="sm" tone="muted">
                     <ClassName>circle</ClassName> 은 children 을 렌더링하지 않습니다 — 아이콘만 남으므로{" "}
@@ -83,7 +83,7 @@ export default function ButtonsPage() {
 
             <DocSection title="With icons">
                 <ExamplePreview caption="leftIcon · rightIcon">
-                    <Button leftIcon={<PlusIcon />}>제품 등록</Button>
+                    <Button leftIcon={<PlusIcon />}>굿즈 등록</Button>
                     <Button variant="secondary" rightIcon={<PlusIcon />}>
                         더 보기
                     </Button>
@@ -108,7 +108,7 @@ export default function ButtonsPage() {
 
             <DocSection title="Full width" description="폼 제출처럼 화면 폭을 다 쓰는 동작에만 씁니다.">
                 <ExamplePreview className="flex-col">
-                    <Button fullWidth>제품 등록</Button>
+                    <Button fullWidth>굿즈 등록</Button>
                     <Button variant="secondary" fullWidth>
                         취소
                     </Button>

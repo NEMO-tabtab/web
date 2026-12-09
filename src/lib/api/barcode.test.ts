@@ -123,7 +123,7 @@ describe("빈 칸만 채우기", () => {
     it("비어 있는 칸을 채우고 무엇을 채웠는지 알려 준다", () => {
         expect(fillEmptyFields(empty, info)).toEqual({
             next: { name: "새우깡", brandName: "농심", modelName: "", memo: "" },
-            filled: ["제품명", "브랜드"],
+            filled: ["이름", "브랜드"],
         });
     });
 
@@ -140,7 +140,7 @@ describe("빈 칸만 채우기", () => {
     it("모델명은 채워 두되 화면에서 숨긴 칸이라 채웠다고 알리지 않는다 (#398)", () => {
         expect(fillEmptyFields(empty, { ...info, modelName: "AB-123" })).toEqual({
             next: { name: "새우깡", brandName: "농심", modelName: "AB-123", memo: "" },
-            filled: ["제품명", "브랜드"],
+            filled: ["이름", "브랜드"],
         });
         expect(
             fillEmptyFields({ ...empty, name: "내 과자", brandName: "직접" }, { ...info, modelName: "AB-123" }),
@@ -167,7 +167,7 @@ describe("못 찾은 바코드 공유하기", () => {
             .mock.calls.filter(([url, init]) => String(url).endsWith("/api/barcode/insert") && init?.method === "POST")
             .map(([, init]) => JSON.parse(String(init?.body)));
 
-    it("바코드·제품명·브랜드만 보낸다", async () => {
+    it("바코드·이름·브랜드만 보낸다", async () => {
         expect(
             await contributeBarcode({ barcode: "4570117912345", name: "치이카와 마스코트", brandName: "BANDAI" }),
         ).toBe("saved");
@@ -248,7 +248,7 @@ describe("올릴 값 다듬기", () => {
         expect(contributionPayload({ barcode: "4570117912345", name: "ㅋㅋ 키링 ⑫" })?.name).toBe("ㅋㅋ 키링 12");
     });
 
-    it("제품명·브랜드는 한국어나 영어여야 한다 — 숫자·기호·이모지는 함께 써도 된다", () => {
+    it("이름·브랜드는 한국어나 영어여야 한다 — 숫자·기호·이모지는 함께 써도 된다", () => {
         const barcode = "4570117912345";
         expect(contributionPayload({ barcode, name: "Chiikawa 하치와레 vol.2 ♡🐱", brandName: "Pokémon" })).toEqual({
             barcode,

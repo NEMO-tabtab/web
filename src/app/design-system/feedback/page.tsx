@@ -48,7 +48,7 @@ export default function FeedbackPage() {
                 description="EmptyState 와 같은 골격. danger 는 아이콘 웰에만 남기고 표면은 물들이지 않는다."
             >
                 <ErrorState
-                    title="제품 목록을 불러오는데 실패했습니다"
+                    title="굿즈 목록을 불러오는데 실패했습니다"
                     description="잠시 후 다시 시도해주세요."
                     action={<Button variant="secondary">다시 시도</Button>}
                 />
@@ -63,7 +63,7 @@ export default function FeedbackPage() {
                 description="무엇이 올지 모를 때의 기본 로딩. 큰 스피너 대신 작은 먹선 원 하나와 한마디."
             >
                 <Card padding="none">
-                    <LoadingState label="제품 정보를 불러오는 중…" />
+                    <LoadingState label="굿즈 정보를 불러오는 중…" />
                 </Card>
                 <Text size="sm" tone="muted">
                     라벨 기본값은 <ClassName>여는 중…</ClassName> 입니다. 카드 없이 흐름에 한 줄만 놓고 싶으면{" "}
@@ -80,7 +80,7 @@ export default function FeedbackPage() {
                     <Skeleton lines={3} />
                 </Card>
                 <Text size="sm" tone="muted">
-                    자리 표시는 색이 아니라 옅은 면(<ClassName>bg-cream</ClassName>)으로만 알립니다. 제품 목록 로딩
+                    자리 표시는 색이 아니라 옅은 면(<ClassName>bg-cream</ClassName>)으로만 알립니다. 굿즈 목록 로딩
                     화면은 실제 카드 골격을 흉내내는 <ClassName>ProductCardSkeleton</ClassName> 을 씁니다.
                 </Text>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
