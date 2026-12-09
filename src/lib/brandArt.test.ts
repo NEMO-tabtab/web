@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SPLASH_SYMBOL_SIZE } from "./launchSplash";
-import { ANDROID_SPLASH_CANVAS, androidSplashSvg } from "./launchSplashAsset";
+import { ANDROID_SPLASH_CANVAS, androidSplashSvg } from "./brandArt";
 import { composeSymbol } from "./nemo/compose";
 
 describe("Android 로딩 이미지 (#248)", () => {

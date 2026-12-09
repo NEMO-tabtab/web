@@ -33,7 +33,7 @@ Bubblewrap은 로딩 이미지를 300dp 캔버스로 만들고, 그 안에 테�
 
 ## 다시 만들기
 
-`splash-mark.svg`는 손으로 고치지 않는다. 캐릭터 원본(`src/lib/nemo`)에서 `src/lib/launchSplashAsset.ts`가 만들고, `pnpm test`가 저장소의 파일과 같은지 맞춰 본다.
+`splash-mark.svg`는 손으로 고치지 않는다. 캐릭터 원본(`src/lib/nemo`)에서 `src/lib/brandArt.ts`가 만들고, `pnpm test`가 저장소의 파일과 같은지 맞춰 본다.
 
 1. 캐릭터나 로딩 화면 크기를 바꿔 테스트가 실패하면 `pnpm test -u`로 `splash-mark.svg`를 다시 만든다.
 2. 브라우저에서 `splash-mark.svg`를 300×300으로 그려, 화면 밀도 배율(1, 1.5, 2, 3, 4)대로 PNG를 저장한다.
