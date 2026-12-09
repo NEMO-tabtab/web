@@ -72,7 +72,7 @@ export default function Home() {
                 <NemoLogo size={42} />
                 <div className="min-w-0">
                     <h1 className="font-display text-2xl leading-none">NEMO</h1>
-                    <p className="mt-1 text-[11px] text-ink-soft">가진 물건을 기록하고, 그 가치를 한눈에</p>
+                    <p className="mt-1 text-[11px] text-ink-soft">오늘도 차곡차곡!</p>
                 </div>
             </header>
 
