@@ -16,6 +16,12 @@ export const LEGAL_DOCS = [
 ] as const;
 
 /**
+ * 로그인할 수 없는 사람이 계정 삭제를 요청하는 연락처(#317). **아직 정하지 않았다** — 정하면 `{ label, href }` 로 채운다.
+ * 예: `{ label: "문의 주소", href: "mailto:…" }`. 비어 있으면 계정 삭제 안내 화면이 "준비 중"이라고 알린다.
+ */
+export const ACCOUNT_DELETION_CONTACT: { label: string; href: string } | null = null;
+
+/**
  * 문서는 새 탭으로 연다. 가입 화면에서 같은 탭으로 넘어가면 적던 내용이 사라진다.
  * noopener — 열린 쪽이 window.opener 로 이 앱을 건드리지 못하게 한다.
  */
