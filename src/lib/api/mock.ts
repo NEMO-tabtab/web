@@ -140,6 +140,13 @@ export const expected = {
         code: 400,
         error: "loginId duplicated",
     },
+    /** 가입할 때 서버가 이름을 필수로 받는다(2026-12-09 확인). 모의 서버도 같게 거절한다 */
+    nameRequired: {
+        success: false,
+        message: "이름은 필수입니다.",
+        code: 400,
+        error: "name required",
+    },
     ok: (message: string): ApiEnvelope => ({ success: true, message, code: 200 }),
     /** 실제 응답 형식 (2026-11-19). 중복일 때의 message 는 보지 못해 짐작한 것 */
     idCheck: (loginId: string, isAvailable: boolean): ApiEnvelope => ({
@@ -329,6 +336,7 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
                 return json(200, expected.idCheck(loginId, loginId !== "taken"));
             case "POST /api/user/insert":
                 if (loginId === "taken") return json(400, expected.idTaken);
+                if (!String(dto.name ?? "").trim()) return json(400, expected.nameRequired);
                 return json(200, expected.ok("회원가입이 완료되었습니다."));
             case "POST /api/user/exit":
                 if (dto.userIdx === 888888) throw new TypeError("Failed to fetch");

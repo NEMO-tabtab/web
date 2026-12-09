@@ -31,11 +31,10 @@ export async function refreshAccessToken(refreshToken: string): Promise<string> 
     return data.token;
 }
 
-/** 명세의 UserWrite 중 가입 화면이 받는 것 */
+/** 명세의 UserWrite 중 가입 화면이 받는 것. 이름은 받지 않는다(#396) */
 export interface SignupInput {
     loginId: string;
     password: string;
-    name: string;
     nickname: string;
     email: string;
     gender: string;
@@ -45,8 +44,11 @@ export interface SignupInput {
 }
 
 export async function signup(input: SignupInput): Promise<void> {
+    // 서버가 아직 가입할 때 이름을 필수로 받는다. 이름을 묻지 않으니 닉네임을 이름 자리에 보낸다.
+    // 서버가 이름을 선택으로 풀면 이 줄을 지운다(#396)
+    const dto = { ...input, name: input.nickname };
     const form = new FormData();
-    form.append("dto", jsonPart(input));
+    form.append("dto", jsonPart(dto));
     await apiFetch({ method: "POST", path: "/api/user/insert", form });
 }
 
