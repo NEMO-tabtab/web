@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { Badge, Chip, EmptyState, Icon, PageShell, Price, Section, StatTile } from "@/components/common";
+import { ScrollRow } from "@/components/common/ScrollRow";
 import { Tabs } from "@/components/common/Tabs";
 import { NemoFace } from "@/components/NemoFace";
 import { NemoLogo } from "@/components/NemoLogo";
@@ -23,8 +24,8 @@ type TabValue = (typeof TABS)[number]["value"];
 /** 탭마다 묶는 칸 — 제품 화면의 필터와 같은 칸이라 칩을 누르면 그 필터가 걸린 목록으로 간다 */
 const TAB_FIELD: Record<TabValue, FacetField> = { category: "category", space: "place" };
 
-/** 홈에 세워둘 최근 카드 수 */
-const RECENT_LIMIT = 6;
+/** 홈의 최근 등록 줄에 세워둘 카드 수 — 넘으면 끝의 "더 보기"가 제품 탭으로 보낸다(#395) */
+const RECENT_LIMIT = 5;
 /** 한 줄에 늘어놓을 분포 칩 수 — 넘치면 "그 외 n" 으로 접는다 */
 const CHIP_LIMIT = 6;
 
@@ -62,6 +63,7 @@ export default function Home() {
     }, [products]);
 
     const recent = products.slice(0, RECENT_LIMIT);
+    const restProducts = products.length - recent.length;
     const shownChips = distribution.slice(0, CHIP_LIMIT);
     const restCount = distribution.length - shownChips.length;
 
@@ -159,7 +161,7 @@ export default function Home() {
                                 </div>
                             </section>
 
-                            {/* 최근 등록 — 스크랩북처럼 살짝 기운 카드 그리드 */}
+                            {/* 최근 등록 — 스크랩북처럼 살짝 기운 카드를 한 줄로 늘어놓고 옆으로 넘긴다 */}
                             <Section
                                 title="최근 등록"
                                 titleClassName="scribble"
@@ -169,19 +171,31 @@ export default function Home() {
                                     </Link>
                                 }
                             >
-                                <div className="paste-grid grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+                                <ScrollRow
+                                    label="최근 등록한 물건"
+                                    list
+                                    trackClassName="paste-grid items-stretch gap-3 py-2"
+                                >
                                     {recent.map((item) => (
-                                        <StoredProductCard
-                                            key={item.id}
-                                            product={item}
-                                            meta={
-                                                (item.place || item.category) && (
-                                                    <Badge size="sm">{item.place || item.category}</Badge>
-                                                )
-                                            }
-                                        />
+                                        <li key={item.id} className="flex w-40 shrink-0 sm:w-44">
+                                            <StoredProductCard
+                                                product={item}
+                                                className="w-full"
+                                                meta={
+                                                    (item.place || item.category) && (
+                                                        <Badge size="sm">{item.place || item.category}</Badge>
+                                                    )
+                                                }
+                                            />
+                                        </li>
                                     ))}
-                                </div>
+                                    {/* 다 보여 주지 못할 때만 — 제품 탭은 최근 등록순으로 열린다 */}
+                                    {restProducts > 0 && (
+                                        <li className="flex w-40 shrink-0 sm:w-44">
+                                            <MoreCard rest={restProducts} />
+                                        </li>
+                                    )}
+                                </ScrollRow>
                             </Section>
                         </>
                     ) : (
@@ -194,5 +208,23 @@ export default function Home() {
                 </div>
             )}
         </PageShell>
+    );
+}
+
+/** 최근 등록 줄의 끝 카드 — 제품 탭(최근 등록순)으로 간다 */
+function MoreCard({ rest }: { rest: number }) {
+    return (
+        <Link
+            href={productQueryHref({})}
+            className="sticker sticker-press flex w-full flex-col items-center justify-center gap-2 rounded-nemo bg-paper px-3 py-6 text-center"
+        >
+            <span className="sticker flex h-11 w-11 items-center justify-center rounded-full bg-ink text-paper">
+                <Icon name="chevron-right" className="text-2xl" />
+            </span>
+            <span className="text-sm font-bold">더 보기</span>
+            <span className="text-[11px] text-ink-soft">
+                <span className="font-sans tabular-nums">{rest}</span>개 더 있어요
+            </span>
+        </Link>
     );
 }
