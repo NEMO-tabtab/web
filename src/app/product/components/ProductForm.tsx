@@ -25,6 +25,7 @@ import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { ListingCardSheet } from "@/components/product/ListingCardSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
+import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
@@ -46,6 +47,13 @@ import {
 import { compressImage } from "@/lib/image";
 import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
+import {
+    isPhotoLimitError,
+    photoMaxBytesFor,
+    photoScreenMessage,
+    photosPerProductFor,
+    screenPhotos,
+} from "@/lib/quota/photoLimit";
 import { isProductLimitError } from "@/lib/quota/productLimit";
 import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { track } from "@/lib/stats";
@@ -225,6 +233,11 @@ export default function ProductForm(props: ProductFormProps) {
     // 로그인하지 않으면 10개까지만 담는다(#311). 이미 찼으면 새로 담는 화면에서 저장을 막고 로그인 길을 보여 준다
     const quota = useProductRoom();
     const limitReached = mode === "add" && quota.ready && !quota.loggedIn && quota.room <= 0;
+    // 로그인하지 않으면 사진은 물건 하나에 1장, 한 장은 5MB까지다(#388). 읽기 전에는 묻지 않는다 — 화면이 처음 그려질 때 안내가 번쩍이지 않게
+    const photoRulesApply = quota.ready && !quota.loggedIn;
+    const photosPerProduct = photosPerProductFor(!photoRulesApply, MAX_IMAGES);
+    /** 사진을 고르다 규칙에 걸렸을 때의 안내. 다시 고르거나 사진을 지우면 사라진다 */
+    const [photoNotice, setPhotoNotice] = useState<string | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     /** 판매 카드로 만들 물건. 누른 순간의 값을 담아 둔다 — 창이 열려 있는 동안 입력이 바뀌어도 다시 그리지 않는다(#363) */
     const [cardSource, setCardSource] = useState<ListingCardSource | null>(null);
@@ -311,13 +324,19 @@ export default function ProductForm(props: ProductFormProps) {
         setLookupCode(code);
     }, []);
 
-    const canAddMoreImages = photos.length < MAX_IMAGES;
+    const canAddMoreImages = photos.length < photosPerProduct;
 
     const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = e.target.files;
         if (!files) return;
 
-        const filesToAdd = Array.from(files).slice(0, MAX_IMAGES - photos.length);
+        // 로그인하지 않았으면 크기와 자리를 먼저 본다. 크기는 줄이기 전의 원본 파일로 센다
+        const { accepted: filesToAdd, ...screened } = screenPhotos(Array.from(files), {
+            have: photos.length,
+            perProduct: photosPerProduct,
+            maxBytes: photoMaxBytesFor(!photoRulesApply),
+        });
+        setPhotoNotice(photoRulesApply ? photoScreenMessage(screened) : null);
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
@@ -382,6 +401,7 @@ export default function ProductForm(props: ProductFormProps) {
 
     const handleImageRemove = (key: string) => {
         setPhotos((prev) => prev.filter((photo) => photo.key !== key));
+        setPhotoNotice(null);
     };
 
     const updateFormData = <K extends keyof FormState>(field: K, value: FormState[K]) => {
@@ -488,6 +508,13 @@ export default function ProductForm(props: ProductFormProps) {
                 setIsSaving(false);
                 return;
             }
+            // 사진을 고른 뒤에 로그아웃했거나 로그인이 만료됐을 때 — 사진은 그대로 두고 이유를 알린다
+            if (isPhotoLimitError(error)) {
+                setPhotoNotice(photoScreenMessage({ tooLarge: 0, noRoom: 1 }));
+                savingRef.current = false;
+                setIsSaving(false);
+                return;
+            }
             console.error(`${mode === "add" ? "등록" : "수정"} 실패:`, error);
             alert(`굿즈 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
             savingRef.current = false;
@@ -517,7 +544,7 @@ export default function ProductForm(props: ProductFormProps) {
     const canSave = formData.name.trim() !== "" || photos.length > 0;
 
     // 비어 있는 자리 표시 칸 — "몇 장까지 붙일 수 있는지"를 숫자 대신 자리로 보여준다
-    const emptySlotCount = MAX_IMAGES - photos.length - (canAddMoreImages ? 1 : 0);
+    const emptySlotCount = Math.max(0, photosPerProduct - photos.length - (canAddMoreImages ? 1 : 0));
 
     return (
         <PageShell className="space-y-6">
@@ -539,7 +566,14 @@ export default function ProductForm(props: ProductFormProps) {
             )}
 
             {/* 이미지 업로드 섹션 — 폼 바깥에 둔다. 저장은 photos 상태로 직접 넘긴다. */}
-            <Section title="굿즈 사진" description={`최대 ${MAX_IMAGES}장까지 등록 가능합니다.`}>
+            <Section
+                title="굿즈 사진"
+                description={
+                    photoRulesApply
+                        ? `로그인하지 않으면 1장까지, 한 장은 5MB까지 담을 수 있어요. 로그인하면 최대 ${MAX_IMAGES}장까지 담을 수 있어요.`
+                        : `최대 ${MAX_IMAGES}장까지 등록 가능합니다.`
+                }
+            >
                 <input
                     ref={fileInputRef}
                     type="file"
@@ -613,6 +647,7 @@ export default function ProductForm(props: ProductFormProps) {
                         </div>
                     ))}
                 </div>
+                {photoNotice && <PhotoLimitNotice message={photoNotice} className="mt-3" />}
                 {coverPhoto && (
                     <div className="mt-3">
                         <PhotoFillPanel
