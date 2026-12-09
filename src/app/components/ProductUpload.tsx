@@ -50,11 +50,14 @@ function UploadOnLogin({ session }: { session: Session }) {
                     이 기기의 기록 {countAtOpen}개를 <b>{loginId}</b> 계정에 올려요. 앞으로 새로 기록한 것도 앱을 열 때
                     올라가요.
                 </Text>
-                <Text size="xs" tone="muted">
-                    올라가는 것은 이름·사진·메모·보관 장소·바코드예요. 가격·개수 같은 나머지는 이 기기에만 남아요.
+                {/* 되돌릴 수 없다는 말은 작은 안내가 아니라 올리기를 누르기 전에 눈에 들어와야 한다(#403) */}
+                <Text size="sm" className="break-keep">
+                    <b>서버에 올라간 기록은 앱에서 지울 수 없어요.</b> 올린 뒤에 기기에서 고치거나 지운 것도 서버에는
+                    반영되지 않아요.
                 </Text>
-                <Text size="xs" tone="muted">
-                    올린 뒤에 고치거나 지운 것은 계정에 반영되지 않아요. 기기의 기록은 그대로예요.
+                <Text size="xs" tone="muted" className="break-keep">
+                    올라가는 것은 이름·사진·메모·보관 장소·바코드예요. 가격·개수 같은 나머지는 이 기기에만 남아요.
+                    기기의 기록은 그대로예요.
                 </Text>
             </div>
         </Modal>
