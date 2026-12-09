@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 
 import {
+    Badge,
     Button,
     Card,
     Checkbox,
@@ -50,6 +51,7 @@ import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
 import { track } from "@/lib/stats";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
+import { GACHA_LABEL, isGacha } from "@/lib/gacha";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
@@ -487,6 +489,8 @@ export default function ProductForm(props: ProductFormProps) {
     const pageDescription =
         mode === "add" ? "소중한 물건을 등록하고 가치를 기록해보세요." : "제품 정보를 수정하고 최신 상태를 유지하세요.";
     const submitButtonText = mode === "add" ? "등록 완료" : "수정 완료";
+    // 뽑은 곳이나 시리즈를 적으면 '가챠' 딱지가 바로 보인다 — 저장하기 전의 입력으로도 같은 판정을 한다(#400)
+    const gacha = isGacha({ origin: formData.origin, catalog: toCatalog(formData.seriesName, formData.variantName) });
     // 꼭 필요한 것은 사진이나 이름 중 하나다(#199). 없으면 버튼이 눌리지 않고 무엇이 필요한지 말한다(#349)
     const canSave = formData.name.trim() !== "" || photos.length > 0;
 
@@ -497,7 +501,12 @@ export default function ProductForm(props: ProductFormProps) {
         <PageShell className="space-y-6">
             {/* 내비가 숨는 몰입 화면이라 빠져나갈 길을 헤더가 책임진다.
                 설치형 PWA(display: fullscreen)에는 주소창도 뒤로가기도 없다. */}
-            <PageHeader title={pageTitle} description={pageDescription} backHref={productListHref()} />
+            <PageHeader
+                title={pageTitle}
+                description={pageDescription}
+                backHref={productListHref()}
+                action={gacha ? <Badge>{GACHA_LABEL}</Badge> : undefined}
+            />
 
             {barcodeNotice && (
                 <Text size="sm" tone={barcodeNotice.tone} weight="bold" role="status">

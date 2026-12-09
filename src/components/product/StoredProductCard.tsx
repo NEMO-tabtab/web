@@ -1,9 +1,10 @@
 "use client";
 
-import { Icon, ProductCard, type ProductCardProps } from "@/components/common";
+import { Badge, Icon, ProductCard, type ProductCardProps } from "@/components/common";
 import type { Product } from "@/lib/db";
 import { useCoverPicture } from "@/lib/cutout/useCoverPicture";
 import { productValue } from "@/lib/db/products";
+import { GACHA_LABEL, isGacha } from "@/lib/gacha";
 import { UNNAMED } from "@/lib/quickAdd";
 import { originShort } from "@/lib/shops/origin";
 
@@ -31,6 +32,9 @@ export function StoredProductCard({ product, showMemo = false, meta, ...props }:
         </span>
     ) : null;
 
+    // 가챠로 뽑았다고 기록된 물건에만 작은 딱지를 붙인다(#400)
+    const gacha = isGacha(product) ? <Badge size="sm">{GACHA_LABEL}</Badge> : null;
+
     return (
         <ProductCard
             href={productEditHref(product.id)}
@@ -42,9 +46,10 @@ export function StoredProductCard({ product, showMemo = false, meta, ...props }:
             imageSrc={picture?.url}
             imageFit={picture?.sticker ? "contain" : "cover"}
             meta={
-                meta || origin ? (
+                meta || gacha || origin ? (
                     <>
                         {meta}
+                        {gacha}
                         {origin}
                     </>
                 ) : undefined
