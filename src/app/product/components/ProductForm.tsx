@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
@@ -55,6 +55,7 @@ import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { GACHA_LABEL, isGacha } from "@/lib/gacha";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
+import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
 import { EMPTY_LISTING, ListingField, type ListingDraft } from "./ListingField";
 import { OriginField } from "./OriginField";
@@ -230,6 +231,8 @@ export default function ProductForm(props: ProductFormProps) {
     const [cutoutImageId, setCutoutImageId] = useState<string | null>(null);
     const [cutoutMode, setCutoutMode] = useState<"sheet" | "edit">("sheet");
     const [barcodeNotice, setBarcodeNotice] = useState<BarcodeNotice>(null);
+    /** 바코드를 찍는 창(#399)이 열려 있는가 */
+    const [scanOpen, setScanOpen] = useState(false);
     const [originNotice, setOriginNotice] = useState<string | null>(null);
     /** 서버가 못 찾은 바코드. 이 바코드 그대로 저장하면 정보를 올릴지 묻는다(#128) */
     const [missedBarcode, setMissedBarcode] = useState<string | null>(null);
@@ -254,12 +257,13 @@ export default function ProductForm(props: ProductFormProps) {
     formDataRef.current = formData;
 
     /*
-     * 바코드 스캔에서 넘어왔으면 서버에서 상품 정보를 찾아 비어 있는 칸만 채운다.
-     * 도우미일 뿐이라 실패해도 등록을 막지 않고, 저장도 기다리게 하지 않는다.
+     * 바코드 스캔에서 넘어왔거나 이 화면의 바코드 칸에서 방금 찍었으면, 그 번호로 서버에서 상품 정보를 찾아
+     * 비어 있는 칸만 채운다. 도우미일 뿐이라 실패해도 등록을 막지 않고, 저장도 기다리게 하지 않는다.
      */
     const initialBarcode = props.mode === "add" ? props.initialBarcode : undefined;
+    const [lookupCode, setLookupCode] = useState<string | undefined>(initialBarcode);
     useEffect(() => {
-        if (!initialBarcode || !API_CONFIGURED) return;
+        if (!lookupCode || !API_CONFIGURED) return;
         if (navigator.onLine === false) {
             setBarcodeNotice(BARCODE_NOTICES.offline);
             return;
@@ -268,12 +272,12 @@ export default function ProductForm(props: ProductFormProps) {
         let cancelled = false;
         setBarcodeNotice(BARCODE_NOTICES.loading);
 
-        lookupBarcode(initialBarcode).then(
+        lookupBarcode(lookupCode).then(
             (info) => {
                 if (cancelled) return;
                 if (!info) {
                     setBarcodeNotice(BARCODE_NOTICES.notFound);
-                    setMissedBarcode(initialBarcode);
+                    setMissedBarcode(lookupCode);
                     return;
                 }
                 const { filled } = fillEmptyFields(formDataRef.current, info);
@@ -295,7 +299,16 @@ export default function ProductForm(props: ProductFormProps) {
         return () => {
             cancelled = true;
         };
-    }, [initialBarcode]);
+    }, [lookupCode]);
+
+    const closeScan = useCallback(() => setScanOpen(false), []);
+    /** 칸에서 찍은 번호 — 칸에 넣고, 아는 상품이면 이름·브랜드를 채운다(비어 있는 칸만) */
+    const handleScanned = useCallback((code: string) => {
+        setScanOpen(false);
+        setFormData((prev) => ({ ...prev, barcode: code }));
+        setBarcodeNotice(null);
+        setLookupCode(code);
+    }, []);
 
     const canAddMoreImages = photos.length < MAX_IMAGES;
 
@@ -784,14 +797,25 @@ export default function ProductForm(props: ProductFormProps) {
                                 value={formData.purchasePlace}
                                 onChange={(e) => updateFormData("purchasePlace", e.target.value)}
                             />
-                            {/* 바코드는 숫자열이라 손글씨를 피한다 */}
+                            {/* 바코드는 숫자열이라 손글씨를 피한다. 오른쪽 버튼으로 이 화면에서 바로 찍는다(#399) */}
                             <Input
                                 label="바코드"
-                                placeholder="바코드 스캔으로 채워져요"
+                                placeholder="숫자를 넣거나 오른쪽 버튼으로 찍어요"
                                 inputMode="numeric"
                                 className="font-sans tabular-nums"
                                 value={formData.barcode}
                                 onChange={(e) => updateFormData("barcode", e.target.value)}
+                                trailing={
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        shape="circle"
+                                        size="md"
+                                        aria-label="바코드 찍기"
+                                        leftIcon={<Icon name="barcode" className="text-lg" />}
+                                        onClick={() => setScanOpen(true)}
+                                    />
+                                }
                             />
 
                             <Textarea
@@ -854,6 +878,9 @@ export default function ProductForm(props: ProductFormProps) {
             )}
 
             <ListingCardSheet source={cardSource} onClose={() => setCardSource(null)} />
+
+            {/* 바코드를 찍는 창 — 열려 있는 동안만 카메라를 켠다(#399) */}
+            <BarcodeScanDialog open={scanOpen} onClose={closeScan} onScanned={handleScanned} />
 
             {props.mode === "edit" && cutoutImageId && cutoutMode === "sheet" && (
                 <StickerSheet
