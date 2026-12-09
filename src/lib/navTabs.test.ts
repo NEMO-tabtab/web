@@ -5,7 +5,7 @@ import { IMMERSIVE_ROUTES, NAV_TABS, isImmersive, isTabActive } from "./navTabs"
 describe("하단 메뉴의 칸 (#393)", () => {
     it("다섯 칸이고, 가운데가 등록이다", () => {
         expect(NAV_TABS).toHaveLength(5);
-        expect(NAV_TABS.map((tab) => tab.label)).toEqual(["홈", "제품", "등록", "지도", "마이"]);
+        expect(NAV_TABS.map((tab) => tab.label)).toEqual(["홈", "굿즈", "등록", "지도", "마이"]);
         expect(NAV_TABS[Math.floor(NAV_TABS.length / 2)].id).toBe("register");
     });
 
@@ -30,7 +30,7 @@ describe("isImmersive — 하단 메뉴를 숨기는 화면", () => {
         }
     });
 
-    it("제품 목록·홈·지도·분석·마이에서는 보인다", () => {
+    it("굿즈 목록·홈·지도·분석·마이에서는 보인다", () => {
         for (const path of ["/", "/product", "/shops", "/shops/view", "/analysis", "/user-info"]) {
             expect(isImmersive(path)).toBe(false);
         }
@@ -54,7 +54,7 @@ describe("isTabActive", () => {
         expect(isTabActive("/", "/analysis")).toBe(false);
     });
 
-    it("제품은 목록 화면에서만 켜진다", () => {
+    it("굿즈는 목록 화면에서만 켜진다", () => {
         expect(isTabActive("/product", "/product")).toBe(true);
         expect(isTabActive("/product", "/product/edit")).toBe(false);
     });

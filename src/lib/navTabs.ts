@@ -16,7 +16,7 @@ export interface NavTab {
 /** 왼쪽(위)부터. 다섯 칸에서 늘리지 않는다 — 여섯 번째가 필요하면 메뉴가 아니라 정보 구조를 고친다 */
 export const NAV_TABS = [
     { id: "home", label: "홈", href: "/" },
-    { id: "product", label: "제품", href: "/product" },
+    { id: "product", label: "굿즈", href: "/product" },
     { id: "register", label: "등록", href: "/product/quick" },
     { id: "map", label: "지도", href: "/shops" },
     { id: "my", label: "마이", href: "/user-info" },
@@ -30,7 +30,7 @@ export function isImmersive(pathname: string): boolean {
     return IMMERSIVE_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
-/** 이 칸이 지금 화면인가. 홈과 제품은 정확히 그 화면일 때만, 나머지는 그 아래 화면도 같은 칸으로 본다 */
+/** 이 칸이 지금 화면인가. 홈과 굿즈는 정확히 그 화면일 때만, 나머지는 그 아래 화면도 같은 칸으로 본다 */
 export function isTabActive(href: string, pathname: string): boolean {
     if (href === "/") return pathname === "/";
     if (href === "/product") return pathname === "/product";
