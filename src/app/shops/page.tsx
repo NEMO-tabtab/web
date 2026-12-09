@@ -74,11 +74,15 @@ export default function ShopsPage() {
                     <>
                         <ShopMap shops={state.shops} onSelect={openShop} />
 
-                        <section className="mt-6" aria-labelledby="shop-list-title">
-                            <h2 id="shop-list-title" className="font-display text-lg">
+                        <section className="mt-8" aria-labelledby="shop-list-title">
+                            {/* 손글씨는 글자가 좁아 "굿즈샵 6곳"이 붙어 보인다 — 글자 사이와 낱말 사이를 조금 벌린다(#401) */}
+                            <h2
+                                id="shop-list-title"
+                                className="font-display text-lg !tracking-wider [word-spacing:0.2em]"
+                            >
                                 굿즈샵 {state.shops.length}곳
                             </h2>
-                            <ul className="mt-3 space-y-2">
+                            <ul className="mt-4 space-y-2">
                                 {state.shops.map((shop) => (
                                     <li key={shop.id}>
                                         <ShopRow shop={shop} />

@@ -153,7 +153,8 @@ nav[aria-label="주요 메뉴"] svg {
     position: absolute;
     left: 0;
     right: -2%;
-    bottom: -5px;
+    /* 글자 바닥에 닿지 않게 한 줄 아래로 띄운다(#401) */
+    bottom: -7px;
     height: 7px;
     /* 선 모양은 마스크로, 색은 바탕으로 칠한다 — data URI 안의 stroke 에는 CSS 변수를 쓸 수 없어서다.
      * 한 색이면 포인트 선 색, 여러 색이면 모은 비율대로 나눈 색 띠(--tint-stripe). 꺼져 있으면 지금처럼 먹선이다. */
