@@ -94,16 +94,16 @@ export default function TypographyPage() {
 
             <DocSection
                 title=".scribble"
-                description="페이지 제목 아래 손그림 밑줄. 제목 요소 자체에 붙여야 밑줄 폭이 글자를 따라갑니다."
+                description="페이지 제목과 구역 제목 아래 손그림 밑줄(규칙 U9). 제목 요소 자체에 붙여야 밑줄 폭이 글자를 따라갑니다. Heading 은 underline, Section 은 기본으로 붙습니다."
             >
                 <ExamplePreview
                     className="flex-col items-start gap-6"
-                    caption="한 화면에 하나 — 제목이 둘로 보이면 과하다"
+                    caption="제목에만 — 본문·라벨·버튼·작은 제목에는 붙이지 않는다"
                 >
                     <h3 className="scribble font-display text-2xl">내 물건</h3>
                     <p className="text-ink-soft max-w-md text-sm">
-                        본문·라벨·버튼에는 절대 붙이지 않습니다. 밑줄은 &ldquo;여기가 이 화면의 제목&rdquo;이라는 신호
-                        하나만 담당합니다.
+                        본문·라벨·버튼에는 절대 붙이지 않습니다. 밑줄은 &ldquo;여기서부터 새 제목&rdquo;이라는 신호
+                        하나만 담당합니다. 제목 아래 7px 를 차지하므로 바로 아래 설명은 14px 이상 띄웁니다.
                     </p>
                 </ExamplePreview>
             </DocSection>

@@ -22,7 +22,7 @@ export default function AccountDeletionPage() {
         <PageShell className="space-y-8">
             <PageHeader title="계정 삭제 안내" description="NEMO(네모)의 계정을 삭제하는 방법이에요." />
 
-            <Section title="삭제하는 방법" titleClassName="scribble">
+            <Section title="삭제하는 방법">
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                     <li>NEMO 앱이나 웹에서 로그인해요.</li>
                     <li>마이 화면의 &lsquo;계정&rsquo;에서 &lsquo;회원 탈퇴&rsquo;를 눌러요.</li>
@@ -32,7 +32,7 @@ export default function AccountDeletionPage() {
                 <DeletionPanel />
             </Section>
 
-            <Section title="지워지는 것과 남는 것" titleClassName="scribble">
+            <Section title="지워지는 것과 남는 것">
                 <dl className="space-y-3">
                     <div>
                         <dt className="text-[13px] font-bold">지워지는 것</dt>
@@ -50,7 +50,7 @@ export default function AccountDeletionPage() {
                 </dl>
             </Section>
 
-            <Section title="로그인할 수 없다면" titleClassName="scribble">
+            <Section title="로그인할 수 없다면">
                 {ACCOUNT_DELETION_CONTACT ? (
                     <div className="space-y-1 text-sm">
                         <p>

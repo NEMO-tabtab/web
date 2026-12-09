@@ -1,6 +1,7 @@
 import React from "react";
 
 import { cn } from "@/lib/cn";
+import { UNDERLINED_DESCRIPTION_GAP } from "./headingUnderline";
 import { Icon } from "./Icon";
 
 export const shellWidths = {
@@ -63,7 +64,8 @@ export function PageHeader({ title, description, backHref, onBack, action, class
                 <div className="min-w-0">
                     {/* 낙서 밑줄은 h1 자체에 붙인다 — .scribble 이 inline-block 이라야 폭을 잡는다 */}
                     <h1 className="scribble font-display text-2xl leading-tight">{title}</h1>
-                    {description && <p className="text-ink-soft mt-2 text-sm">{description}</p>}
+                    {/* 밑줄이 제목 아래 7px 를 차지하므로 설명은 그만큼 더 띄운다(U9) */}
+                    {description && <p className={cn("text-ink-soft text-sm", UNDERLINED_DESCRIPTION_GAP)}>{description}</p>}
                 </div>
             </div>
             {action && <div className="shrink-0">{action}</div>}

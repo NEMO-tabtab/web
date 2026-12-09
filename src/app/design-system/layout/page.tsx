@@ -55,8 +55,8 @@ export default function LayoutPage() {
                     />
                 </ExamplePreview>
                 <Text size="sm" tone="muted">
-                    제목에는 낙서 밑줄(<ClassName>.scribble</ClassName>)이 기본으로 붙는다. 밑줄은 inline-block 이라
-                    제목 요소 자체에 붙어야 글자 폭을 따라간다.
+                    페이지 제목에는 낙서 밑줄(<ClassName>.scribble</ClassName>)이 늘 붙는다. 밑줄은 inline-block 이라
+                    제목 요소 자체에 붙어야 글자 폭을 따라가고, 제목 아래 7px 를 차지하므로 설명은 그만큼 더 띄워 둔다.
                 </Text>
                 <Text size="sm" tone="muted">
                     <ClassName>onBack</ClassName> 은 함수 prop 이라 호출부가 클라이언트 컴포넌트여야 한다. 서버
@@ -68,7 +68,6 @@ export default function LayoutPage() {
                 <Card padding="md">
                     <Section
                         title="내 보유 목록"
-                        titleClassName="scribble"
                         description="최근 등록한 물건들입니다."
                         action={
                             <Button variant="ghost" size="sm">
@@ -84,8 +83,9 @@ export default function LayoutPage() {
                     </Section>
                 </Card>
                 <Text size="sm" tone="muted">
-                    섹션 제목에 밑줄을 넣고 싶으면 <ClassName>titleClassName=&quot;scribble&quot;</ClassName> 로 붙인다.
-                    한 화면에 밑줄이 여럿이면 산만해지니 페이지 제목과 주요 섹션 하나 정도로 아낀다.
+                    구역 제목(h2)에는 낙서 밑줄이 기본으로 붙는다. 밑줄이 어울리지 않는 곳에서만{" "}
+                    <ClassName>underline={"{false}"}</ClassName> 로 뺀다. 카드·모달·빈 화면의 작은 제목에는 붙이지
+                    않는다(규칙 U9).
                 </Text>
             </DocSection>
         </div>

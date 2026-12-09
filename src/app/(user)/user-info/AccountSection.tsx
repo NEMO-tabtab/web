@@ -67,7 +67,7 @@ export function AccountSection({ guestLinks }: AccountSectionProps) {
 
     if (!session) {
         return (
-            <Section title="계정" titleClassName="scribble">
+            <Section title="계정">
                 <LeaveDoneNotice />
                 <div className="sticker overflow-hidden rounded-nemo bg-paper">
                     {guestLinks.map((link, index) => (
@@ -85,7 +85,7 @@ export function AccountSection({ guestLinks }: AccountSectionProps) {
     }
 
     return (
-        <Section title="계정" titleClassName="scribble">
+        <Section title="계정">
             <div className="sticker overflow-hidden rounded-nemo bg-paper">
                 <div className="px-4 py-3">
                     <span className="min-w-0">

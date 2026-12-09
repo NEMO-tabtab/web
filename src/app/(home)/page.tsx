@@ -174,7 +174,6 @@ export default function Home() {
                             {/* 최근 등록 — 스크랩북처럼 살짝 기운 카드를 한 줄로 늘어놓고 옆으로 넘긴다 */}
                             <Section
                                 title="최근 등록"
-                                titleClassName="scribble"
                                 action={
                                     <Link href="/product" className="text-[12px] font-bold text-ink-soft">
                                         전체 보기 →

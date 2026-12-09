@@ -618,7 +618,7 @@ export default function ProductForm(props: ProductFormProps) {
             <form className="space-y-6" onSubmit={handleSubmit}>
                 {/* 제품 정보 */}
                 <Card padding="sm" className="space-y-5">
-                    <Heading level={3} as="h2">
+                    <Heading level={3} as="h2" underline>
                         기본 정보
                     </Heading>
 
@@ -702,7 +702,7 @@ export default function ProductForm(props: ProductFormProps) {
                 </Card>
 
                 <Card padding="sm" className="space-y-5">
-                    <Heading level={3} as="h2">
+                    <Heading level={3} as="h2" underline>
                         시리즈
                     </Heading>
                     <SeriesField
