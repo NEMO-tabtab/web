@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Card, Chip, Heading, Input } from "@/components/common";
+import { PriceInput } from "@/components/common/PriceInput";
 import type { ListingKind } from "@/lib/db";
 import { LISTING_NOTE_MAX } from "@/lib/db/products";
 
@@ -55,16 +56,12 @@ export function ListingField({ value, onChange, onMakeCard }: ListingFieldProps)
             </div>
 
             {value.kind === "sell" && (
-                <Input
+                <PriceInput
                     label="희망 가격"
                     placeholder="0"
-                    type="number"
-                    inputMode="numeric"
-                    min={0}
-                    className="font-sans tabular-nums"
                     icon={<span className="font-bold text-ink-soft">₩</span>}
                     value={value.price}
-                    onChange={(event) => onChange({ ...value, price: event.target.value })}
+                    onValueChange={(digits) => onChange({ ...value, price: digits })}
                 />
             )}
 

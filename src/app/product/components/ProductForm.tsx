@@ -20,6 +20,7 @@ import {
     Textarea,
 } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { PriceInput } from "@/components/common/PriceInput";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { ListingCardSheet } from "@/components/product/ListingCardSheet";
@@ -174,6 +175,10 @@ const toInput = (
  */
 const hasDetails = (form: FormState) =>
     Boolean(form.brandName || form.place || form.barcode || form.purchaseDate || form.purchasePlace || form.memo);
+
+/** 수량은 네 자리(9,999)까지 받는다 */
+const COUNT_MAX_DIGITS = 4;
+const COUNT_MAX = 10 ** COUNT_MAX_DIGITS - 1;
 
 type ProductFormProps =
     | { mode: "add"; initialBarcode?: string }
@@ -618,18 +623,15 @@ export default function ProductForm(props: ProductFormProps) {
                         }}
                     />
 
-                    <div className="grid grid-cols-2 gap-3">
+                    {/* 가격은 9자리까지 적으므로 수량(네 자리)보다 칸을 두 배로 준다 — 가장 좁은 화면에서도 다 보인다(#397) */}
+                    <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
                         {/* 금액·수량은 손글씨를 쓰지 않는다 — Gaegu 는 숫자 글리프가 불규칙하다 */}
-                        <Input
+                        <PriceInput
                             label="구매 가격"
                             placeholder="0"
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            className="font-sans tabular-nums"
                             icon={<span className="text-ink-soft font-bold">₩</span>}
                             value={formData.price}
-                            onChange={(e) => updateFormData("price", e.target.value)}
+                            onValueChange={(digits) => updateFormData("price", digits)}
                             disabled={formData.isGift}
                         />
                         <Input
@@ -638,9 +640,13 @@ export default function ProductForm(props: ProductFormProps) {
                             type="number"
                             inputMode="numeric"
                             min={1}
+                            max={COUNT_MAX}
                             className="font-sans tabular-nums"
                             value={formData.count}
-                            onChange={(e) => updateFormData("count", e.target.value)}
+                            // 수량은 네 자리까지 — 가격 × 수량(합계)이 화면에 다 들어가게 한다(#397)
+                            onChange={(e) => {
+                                if (e.target.value.length <= COUNT_MAX_DIGITS) updateFormData("count", e.target.value);
+                            }}
                         />
                     </div>
 
