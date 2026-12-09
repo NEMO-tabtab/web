@@ -1,9 +1,9 @@
 import { ORT_BASE } from "./engine";
-import type { Mask } from "./mask";
+import { feather, type Mask } from "./mask";
 
 /*
- * MobileSAM(#380) — 사진 속 물건을 눌러서 오린다. 자동 오리기가 잘 안 될 때 사용자가 직접 오리는 길로 쓴다
- * (평소에는 `engine.ts` 의 자동 오리기를 쓴다 — 사용자 결정).
+ * MobileSAM(#380, 앱에는 #386) — 사진 속 물건을 눌러서 오린다. 자동 오리기가 잘 안 될 때 사용자가 직접 오리는 길로 쓴다
+ * (평소에는 `engine.ts` 의 자동 오리기를 쓴다 — 사용자 결정). 누끼 고치기 창의 '눌러서'(src/components/cutout/TapMode.tsx)가 쓴다.
  *
  * 인코더(약 28MB)가 사진을 한 번 읽고, 디코더(약 16MB)가 누른 점마다 모양을 낸다. 인코더는 느리고(데스크톱 2초 남짓,
  * 휴대폰은 더 걸린다) 디코더는 빠르다(0.1초) — 사진마다 인코더를 한 번만 돌리고 점은 몇 번이고 바꿔 누를 수 있다.
@@ -14,7 +14,11 @@ import type { Mask } from "./mask";
  *   가장 큰 후보를 고른다. 입을 눌렀을 때 한 개짜리는 입만(2.2%), 마지막 후보는 오리 전체(16.5%)였다(#380)
  */
 
-/** 받은 파일이 바뀌지 않게 커밋을 고정한다. 앱에서 쓸 때는 우리 주소에 두고 이 해시로 확인한다 */
+/**
+ * 받은 파일이 바뀌지 않게 커밋을 고정하고, 받은 뒤 아래 SHA-256 으로 확인한다.
+ * 지금은 허깅페이스의 제3자 저장소에서 받는다. 우리 주소로 옮길지는 사용자가 정한다(결정 기록 0010) —
+ * 45MB 가까운 파일을 저장소(public/)에 올리면 되돌릴 수 없이 기록에 남는다.
+ */
 export const SAM_REVISION = "465be8e75889fea5afd37924f678ad6559ed5439";
 const SAM_BASE = `https://huggingface.co/Heliosoph/sam-onnx/resolve/${SAM_REVISION}/`;
 
@@ -33,6 +37,8 @@ export const SAM_FILES = {
 
 /** 처음 한 번 받는 크기(바이트) — 인코더와 디코더. 실행 파일(onnxruntime)은 자동 오리기와 같은 것을 쓴다 */
 export const SAM_DOWNLOAD_BYTES = SAM_FILES.encoder.bytes + SAM_FILES.decoder.bytes;
+/** 화면에 적는 크기. 휴대폰의 저장 공간 표시와 같은 단위(MiB)로 센다 — 자동 오리기의 "약 19MB"(CutoutReveal)와 같은 방식 */
+export const SAM_DOWNLOAD_MB = Math.round(SAM_DOWNLOAD_BYTES / 1024 / 1024);
 
 /** 인코더가 받는 정사각형의 한 변 */
 export const SAM_EDGE = 1024;
@@ -115,6 +121,14 @@ export function pickWholeCandidate(areas: readonly number[], ious: readonly numb
     return top;
 }
 
+/**
+ * 눌러서 오린 후보를 저장할 모양으로. 0.5 에서 반으로 딱 잘라(점수 0 이 경계) 가장자리를 1화소 흐린다 —
+ * 손으로 그린 둘레(lasso.ts 의 lassoMask)와 같은 처리라 두 방법의 가장자리가 같게 보인다.
+ */
+export function samCutoutMask(mask: Mask): Mask {
+    return feather({ ...mask, data: mask.data.map((value) => (value >= 0.5 ? 1 : 0)) }, 1);
+}
+
 /** 디코더가 내놓은 점수(logit)를 0~1 마스크로. 0 이 경계이고 값이 클수록 확실히 물건이다 */
 export function samMaskFromLogits(logits: Float32Array, offset: number, width: number, height: number): Mask {
     const data = new Float32Array(width * height);
@@ -146,35 +160,111 @@ interface SamRuntime {
 }
 
 let runtime: Promise<SamRuntime> | null = null;
+/** 이번에 연 화면에서 모델을 다 받아 준비를 마쳤는가 */
+let prepared = false;
 /** 한 번에 하나씩 돌린다 — 실행기는 한 세션을 동시에 두 번 돌리지 못한다 */
 let queue: Promise<unknown> = Promise.resolve();
 
+/**
+ * 받은 파일을 담아 두는 브라우저 캐시 저장소의 이름. 이름의 lab 은 시험 화면(#380)에서 처음 만든 흔적이다 —
+ * 바꾸면 이미 받아 둔 기기가 43MB 를 다시 받아야 해서 그대로 둔다.
+ */
 const CACHE_NAME = "nemo-lab-sam";
+
+/** 받거나 준비하다 멈춘 까닭의 갈래 — 화면이 사용자에게 알맞은 말을 고른다 */
+export type SamErrorKind = "network" | "checksum" | "memory" | "unknown";
+
+export class SamError extends Error {
+    readonly kind: SamErrorKind;
+
+    constructor(kind: SamErrorKind, message: string) {
+        super(message);
+        this.name = "SamError";
+        this.kind = kind;
+    }
+}
+
+/** 던져진 것이 어느 갈래인가. 메모리가 모자라면 RangeError 나 "memory"·"alloc" 이 든 메시지가 난다 */
+export function samErrorKind(error: unknown): SamErrorKind {
+    if (error instanceof SamError) return error.kind;
+    if (error instanceof RangeError) return "memory";
+    const message = error instanceof Error ? error.message : String(error);
+    return /memory|alloc|OOM/i.test(message) ? "memory" : "unknown";
+}
+
+/** 눌러서 오리기가 멈춘 까닭을 사용자가 읽을 말로. 어느 말이든 다른 방법(자동·그려서)이 있다는 길을 함께 알린다 */
+export function samFailureText(error: unknown): string {
+    switch (samErrorKind(error)) {
+        case "network":
+            return "연결이 끊겨서 받지 못했어요. 연결을 확인하고 다시 해 주세요.";
+        case "checksum":
+            return "받은 파일이 올바르지 않아요. 다시 받아 주세요.";
+        case "memory":
+            return "기기의 메모리가 모자라 사진을 읽지 못했어요. 다른 앱을 닫고 다시 해 보거나 다른 방법으로 오려 주세요.";
+        default:
+            return "눌러서 오리기를 쓰지 못했어요. 다른 방법으로 오려 주세요.";
+    }
+}
 
 const sha256Hex = async (bytes: Uint8Array) =>
     Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) =>
         b.toString(16).padStart(2, "0"),
     ).join("");
 
-/** 파일을 받는다. 시험 화면에서는 브라우저 캐시 저장소에 담아 다시 받지 않게 한다. 받는 동안 진행을 알린다 */
-async function download(
+/** 받기에 쓰는 것 — 테스트에서 바꿔 끼운다. 기본은 브라우저의 캐시 저장소와 fetch */
+export interface DownloadDeps {
+    /** 받은 파일을 담는 곳. 쓸 수 없으면 null — 그때는 담지 않고 쓸 때마다 받는다 */
+    openCache: () => Promise<Pick<Cache, "match" | "put" | "delete"> | null>;
+    fetch: (url: string) => Promise<Response>;
+}
+
+const browserDeps: DownloadDeps = {
+    openCache: async () => {
+        if (typeof caches === "undefined") return null;
+        try {
+            return await caches.open(CACHE_NAME);
+        } catch {
+            // 사생활 보호 창 등에서는 캐시 저장소를 못 열기도 한다
+            return null;
+        }
+    },
+    fetch: (url) => fetch(url),
+};
+
+/**
+ * 파일을 받는다. 이미 받아 둔 것이 있으면 그것을 쓰고, 받는 동안 진행을 알린다.
+ * 반쯤 받은 파일이나 바뀐 파일을 쓰지 않게 SHA-256 을 확인한다(crypto.subtle 은 HTTPS·localhost 에만 있다).
+ * 받아 둔 것이 깨져 있으면 지우고 한 번 다시 받는다. 저장 공간이 모자라 담지 못해도 이번에는 쓸 수 있다.
+ */
+export async function downloadFile(
     file: { url: string; bytes: number; sha256: string },
     onBytes: (loaded: number) => void,
+    deps: DownloadDeps = browserDeps,
 ): Promise<Uint8Array> {
-    const cache = typeof caches === "undefined" ? null : await caches.open(CACHE_NAME);
+    const cache = await deps.openCache();
     const hit = await cache?.match(file.url);
-    const response = hit ?? (await fetch(file.url));
-    if (!response.ok || !response.body) throw new Error(`모델을 받지 못했어요 (${response.status})`);
+    let response: Response;
+    try {
+        response = hit ?? (await deps.fetch(file.url));
+    } catch {
+        throw new SamError("network", "모델을 받지 못했어요 (연결)");
+    }
+    if (!response.ok || !response.body) throw new SamError("network", `모델을 받지 못했어요 (${response.status})`);
 
-    const reader = response.clone().body!.getReader();
     const chunks: Uint8Array[] = [];
     let loaded = 0;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        loaded += value.length;
-        onBytes(loaded);
+    try {
+        const reader = response.clone().body!.getReader();
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            loaded += value.length;
+            onBytes(loaded);
+        }
+    } catch {
+        // 받는 도중에 연결이 끊겼다
+        throw new SamError("network", "모델을 받지 못했어요 (끊김)");
     }
     const bytes = new Uint8Array(loaded);
     let at = 0;
@@ -182,47 +272,89 @@ async function download(
         bytes.set(chunk, at);
         at += chunk.length;
     }
-    // 반쯤 받은 파일이나 바뀐 파일을 쓰지 않게 한다. crypto.subtle 은 HTTPS·localhost 에만 있다
     if (globalThis.crypto?.subtle && (await sha256Hex(bytes)) !== file.sha256) {
-        throw new Error("받은 모델 파일이 맞지 않아요");
+        if (hit) {
+            await cache?.delete(file.url);
+            return downloadFile(file, onBytes, deps);
+        }
+        throw new SamError("checksum", "받은 모델 파일이 맞지 않아요");
     }
-    if (!hit) await cache?.put(file.url, response);
+    if (!hit) {
+        try {
+            await cache?.put(file.url, response);
+        } catch {
+            // 저장 공간이 모자라면 담지 못한다. 이번에는 쓸 수 있고, 다음에 다시 받는다
+        }
+    }
     return bytes;
 }
 
 /** 이 기기에 받아 둔 MobileSAM 파일을 지운다(시험 화면의 저장 공간 정리) */
 export async function clearSamDownloads(): Promise<void> {
     runtime = null;
+    prepared = false;
     if (typeof caches !== "undefined") await caches.delete(CACHE_NAME);
 }
 
 /** 받아 둔 MobileSAM 파일이 있는가 */
 export async function hasSamDownloads(): Promise<boolean> {
     if (typeof caches === "undefined") return false;
-    const cache = await caches.open(CACHE_NAME);
-    return (
-        (await cache.match(SAM_FILES.encoder.url)) !== undefined &&
-        (await cache.match(SAM_FILES.decoder.url)) !== undefined
-    );
+    try {
+        const cache = await caches.open(CACHE_NAME);
+        return (
+            (await cache.match(SAM_FILES.encoder.url)) !== undefined &&
+            (await cache.match(SAM_FILES.decoder.url)) !== undefined
+        );
+    } catch {
+        return false;
+    }
+}
+
+/** 이번에 연 화면에서 모델이 어느 단계인가. 받는 중이면 같은 받기를 이어서 보여 주려고 쓴다 */
+export function samStatus(): "idle" | "loading" | "ready" {
+    if (prepared) return "ready";
+    return runtime ? "loading" : "idle";
+}
+
+/**
+ * 묻지 않고 바로 써도 되는가 — 이번에 준비를 마쳤거나, 파일을 받아 둔 기기.
+ * 둘 다 아니면 약 43MB 를 받아야 하니 사용자가 누르기 전에는 받지 않는다(결정 기록 0010 "처음 한 번만 묻는다").
+ */
+export async function isSamReady(): Promise<boolean> {
+    return prepared || (await hasSamDownloads());
+}
+
+type ProgressListener = (loaded: number, total: number) => void;
+
+/** 받는 중인 진행을 듣는 쪽들. 창을 닫았다 다시 열어도 같은 받기를 이어서 본다 */
+const listeners = new Set<ProgressListener>();
+let received = { encoder: 0, decoder: 0 };
+
+function report() {
+    const loaded = received.encoder + received.decoder;
+    for (const listener of listeners) listener(loaded, SAM_DOWNLOAD_BYTES);
 }
 
 /**
  * 모델 두 개를 받아 준비한다. 여러 번 불러도 한 번만 받는다. 실패하면 다음에 다시 해 볼 수 있게 잊는다.
- * 처음이면 약 45MB 를 받는다 — 사용자가 누를 때만 부를 것(결정 기록 0010 "처음 한 번만 묻는다").
+ * 처음이면 약 43MB 를 받는다 — 사용자가 누를 때만 부를 것(결정 기록 0010 "처음 한 번만 묻는다").
  */
-export function prepareSam(onProgress?: (loaded: number, total: number) => void): Promise<void> {
+export function prepareSam(onProgress?: ProgressListener): Promise<void> {
+    if (onProgress) {
+        listeners.add(onProgress);
+        // 이미 받고 있는 중이면 지금까지 받은 만큼부터 보여 준다
+        if (runtime && !prepared) onProgress(received.encoder + received.decoder, SAM_DOWNLOAD_BYTES);
+    }
     runtime ??= (async () => {
-        let encoderBytes = 0;
-        let decoderBytes = 0;
-        const report = () => onProgress?.(encoderBytes + decoderBytes, SAM_DOWNLOAD_BYTES);
+        received = { encoder: 0, decoder: 0 };
         const [ort, encoderModel, decoderModel] = await Promise.all([
             import(/* webpackIgnore: true */ `${ORT_BASE}ort.wasm.min.mjs`) as Promise<OrtModule>,
-            download(SAM_FILES.encoder, (loaded) => {
-                encoderBytes = loaded;
+            downloadFile(SAM_FILES.encoder, (loaded) => {
+                received.encoder = loaded;
                 report();
             }),
-            download(SAM_FILES.decoder, (loaded) => {
-                decoderBytes = loaded;
+            downloadFile(SAM_FILES.decoder, (loaded) => {
+                received.decoder = loaded;
                 report();
             }),
         ]);
@@ -233,13 +365,18 @@ export function prepareSam(onProgress?: (loaded: number, total: number) => void)
         const options = { executionProviders: ["wasm"] };
         const encoder = await ort.InferenceSession.create(encoderModel, options);
         const decoder = await ort.InferenceSession.create(decoderModel, options);
+        prepared = true;
         return { ort, encoder, decoder };
     })();
     const pending = runtime;
     pending.catch(() => {
         if (runtime === pending) runtime = null;
     });
-    return pending.then(() => undefined);
+    return pending
+        .then(() => undefined)
+        .finally(() => {
+            if (onProgress) listeners.delete(onProgress);
+        });
 }
 
 function enqueue<T>(work: () => Promise<T>): Promise<T> {

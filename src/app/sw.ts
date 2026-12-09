@@ -87,6 +87,13 @@ const serwist = new Serwist({
             }),
         },
         {
+            // 눌러서 오리기(MobileSAM)의 모델 파일(약 43MB, 결정 기록 0010). 화면이 직접 받아 브라우저 캐시 저장소에 담고 쓰므로
+            // (src/lib/cutout/mobileSam.ts) 서비스 워커는 담지 않는다. 아래 기본 규칙에 맡기면 다른 사이트의 응답으로 보고 같은 파일을
+            // 한 번 더(한 시간 동안) 저장해 휴대폰의 저장 공간을 두 배로 쓴다. 주소는 mobileSam.ts 의 SAM_FILES 와 같아야 한다(테스트가 맞춰 본다).
+            matcher: ({ url }) => url.hostname === "huggingface.co",
+            handler: new NetworkOnly(),
+        },
+        {
             // 누끼(자동 오리기)의 모델과 실행 파일(결정 기록 0010). 약 19MB 라 설치 때 미리 받지 않고(next.config.mjs 의
             // NOT_PRECACHED) 처음 쓸 때 받아 여기 담는다. 주소에 버전·해시가 들어 있어 내용이 바뀌지 않으니 한 번 받으면 계속 쓴다.
             // 기본 규칙에 맡기면 큰 파일이 금방 밀려나 다음에 또 19MB 를 받는다.
