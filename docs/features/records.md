@@ -50,6 +50,7 @@
 - 로그인하지 않으면 사진도 줄입니다(#388): 물건 하나에 1장, 한 장은 5MB까지입니다. PR #335 위에 쌓은 PR이라 `main`에는 아직 없습니다.
 - 앱 색 방식을 하나로 정합니다(#304): 가장 많이 모은 색을 기본으로 하고, 모은 색에서 골라 바꿉니다.
 - 서버에 올린 기록은 기기에서 지워 용량을 줄입니다(#312, 나중에).
+- 등록·수정을 저장하는 순간에 짧은 움직임을 넣습니다(#387). 시험 화면(`/dev/lab/387`)에서 네 가지 움직임과 목록으로 넘어가는 모습을 휴대폰으로 보고 하나를 고른 뒤 앱 화면에 붙입니다.
 
 ## 코드 위치
 
@@ -57,3 +58,4 @@
 - 검색·필터: `src/lib/productSearch.ts`
 - 앱 색: `src/lib/tint/`
 - 화면: `src/app/(home)/`, `src/app/product/`, `src/app/analysis/`, 하단 메뉴는 `src/components/common/BottomNavigation.tsx`(칸 구성은 `src/lib/navTabs.ts`)
+- 시험 화면: `src/app/dev/lab/387/`(저장하는 순간의 움직임), 목록 `src/app/dev/lab/experiments.ts`
