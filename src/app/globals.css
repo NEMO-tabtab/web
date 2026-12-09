@@ -100,6 +100,62 @@ img {
     rotate: -0.4deg;
 }
 
+/* 옆으로 넘기는 줄(ScrollRow, #385) — 넘기는 줄(스크롤바)을 숨기고, 더 이어지는 쪽의 끝을 흐리게 한다.
+ * 흐림은 바탕색을 덮는 그라데이션이 아니라 마스크라서, 앱 색이 화면 바탕을 물들여도 그대로 어울린다.
+ * 어느 쪽이 이어지는지는 data-more-start / data-more-end 로 받는다(없으면 흐리게 하지 않는다).
+ * --scroll-clear: 화살표 단추가 놓이는 끝에서 칸을 아예 비우는 폭(마우스가 있는 기기에서만 0 이 아니다).
+ * --scroll-fade: 그 안쪽에서 서서히 나타나는 폭.
+ * overscroll-behavior-x: 줄 끝에서 더 밀어도 브라우저의 "뒤로 가기" 스와이프로 넘어가지 않게 한다. */
+.scroll-row {
+    --scroll-clear: 0px;
+    --scroll-fade: 1.75rem;
+    --scroll-clear-start: 0px;
+    --scroll-clear-end: 0px;
+    --scroll-fade-start: 0px;
+    --scroll-fade-end: 0px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent var(--scroll-clear-start),
+        #000 calc(var(--scroll-clear-start) + var(--scroll-fade-start)),
+        #000 calc(100% - var(--scroll-clear-end) - var(--scroll-fade-end)),
+        transparent calc(100% - var(--scroll-clear-end))
+    );
+    mask-image: linear-gradient(
+        to right,
+        transparent var(--scroll-clear-start),
+        #000 calc(var(--scroll-clear-start) + var(--scroll-fade-start)),
+        #000 calc(100% - var(--scroll-clear-end) - var(--scroll-fade-end)),
+        transparent calc(100% - var(--scroll-clear-end))
+    );
+}
+.scroll-row::-webkit-scrollbar {
+    display: none;
+}
+.scroll-row[data-more-start="true"] {
+    --scroll-clear-start: var(--scroll-clear);
+    --scroll-fade-start: var(--scroll-fade);
+}
+.scroll-row[data-more-end="true"] {
+    --scroll-clear-end: var(--scroll-clear);
+    --scroll-fade-end: var(--scroll-fade);
+}
+/* 화살표 단추는 마우스가 있는 기기에서만 — 손가락으로 밀 수 있는 화면에서는 자리만 차지한다 */
+.scroll-row-arrow {
+    display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+    .scroll-row {
+        --scroll-clear: 2.5rem;
+    }
+    .scroll-row-arrow {
+        display: block;
+    }
+}
+
 /* 하단 내비 아이콘도 손그림 선으로 */
 nav[aria-label="주요 메뉴"] svg {
     filter: url(#rough-line-sm);

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { Badge, Button, Chip, EmptyState, Icon, Input, PageHeader, PageShell } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { ScrollRow } from "@/components/common/ScrollRow";
 import { CutoutBackfill } from "@/components/product/CutoutBackfill";
 import { SeriesShelves } from "@/components/product/SeriesShelves";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
@@ -390,29 +391,32 @@ interface FacetRowProps {
     onSelect: (value: string | null) => void;
 }
 
-/** 필터 칩 한 줄. 좁은 화면에서는 옆으로 밀고, 넓은 화면에서는 줄을 바꿔 다 보여 준다 */
+/**
+ * 필터 칩 한 줄. 넓은 화면에서도 줄을 바꾸지 않고 한 줄로 두며, 넘치면 옆으로 넘긴다(#385).
+ * 넘기는 줄(스크롤바)은 숨기고 끝을 흐리게 해서 이어짐을 보여 주고, 마우스가 있으면 화살표와 휠로도 넘긴다.
+ * 고른 칩이 화면 밖이면 보이는 자리로 옮긴다.
+ */
 function FacetRow({ label, field, options, value, onSelect }: FacetRowProps) {
     return (
-        <div role="group" aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:overflow-visible">
-            <div className="flex w-max items-center gap-2 py-1 sm:w-auto sm:flex-wrap">
-                <span aria-hidden="true" className="mr-1 shrink-0 text-xs font-bold text-ink-soft">
-                    {label}
-                </span>
-                <Chip selected={value === null} onClick={() => onSelect(null)}>
-                    전체
+        // 값이 "" 인 칩(미지정)과 아무것도 안 고른 상태(null)를 구별한다
+        <ScrollRow label={label} revealKey={value === null ? "all" : `value:${value}`}>
+            <span aria-hidden="true" className="mr-1 shrink-0 text-xs font-bold text-ink-soft">
+                {label}
+            </span>
+            <Chip selected={value === null} onClick={() => onSelect(null)}>
+                전체
+            </Chip>
+            {options.map((option) => (
+                <Chip
+                    key={`${field}:${option.value}`}
+                    selected={value === option.value}
+                    // 고른 칩을 다시 누르면 푼다
+                    onClick={() => onSelect(value === option.value ? null : option.value)}
+                >
+                    {option.label}
+                    <span className="font-sans tabular-nums opacity-70">{option.count}</span>
                 </Chip>
-                {options.map((option) => (
-                    <Chip
-                        key={`${field}:${option.value}`}
-                        selected={value === option.value}
-                        // 고른 칩을 다시 누르면 푼다
-                        onClick={() => onSelect(value === option.value ? null : option.value)}
-                    >
-                        {option.label}
-                        <span className="font-sans tabular-nums opacity-70">{option.count}</span>
-                    </Chip>
-                ))}
-            </div>
-        </div>
+            ))}
+        </ScrollRow>
     );
 }

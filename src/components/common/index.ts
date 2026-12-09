@@ -1,7 +1,7 @@
 /**
  * NEMO 공통 프리미티브 배럴.
  *
- * `BottomNavigation` / `Tabs` / `Modal` 은 의도적으로 제외한다 — "use client" 모듈이라
+ * `BottomNavigation` / `Tabs` / `Modal` / `ScrollRow` 는 의도적으로 제외한다 — "use client" 모듈이라
  * 서버 컴포넌트가 이 배럴에서 아무거나 import 하면 클라이언트 경계가 딸려온다.
  * 이들은 `@/components/common/Tabs` 처럼 직접 경로로 import 할 것.
  */

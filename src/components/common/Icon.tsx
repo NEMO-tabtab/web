@@ -20,6 +20,7 @@ const ICONS = {
     // ── 방향 ──
     "arrow-left": [{ d: "M19 12 H5.5 M11 6 L5 12 L11 18" }],
     "arrow-up": [{ d: "M12 19 V5.5 M6 11 L12 5 L18 11" }],
+    "chevron-left": [{ d: "M14.5 6 L8.5 12 L14.5 18" }],
     "chevron-right": [{ d: "M9.5 6 L15.5 12 L9.5 18" }],
     "chevron-down": [{ d: "M6 9.5 L12 15.5 L18 9.5" }],
 
