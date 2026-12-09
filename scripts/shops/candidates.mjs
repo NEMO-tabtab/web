@@ -115,8 +115,8 @@ function floorNote(raw) {
  * @property {string} [note] 검수하며 남긴 말 — 왜 뺐는지, 무엇을 고쳤는지
  * @property {string} [id] 굿즈샵 id. 지도에 실을 때 매긴다(assignIds). 한 번 매기면 바꾸지 않는다
  * @property {string} [sourceId] 상가업소번호 — 다시 뽑을 때 같은 곳인지 알아본다. 손으로 더한 후보에는 없다
- * @property {"gacha" | "claw" | "franchise"} kind 후보가 된 까닭
- * @property {string} matched 걸린 낱말이나 프랜차이즈 이름
+ * @property {"gacha" | "claw" | "franchise" | "list"} kind 후보가 된 까닭. list 는 엑셀·CSV 로 받은 목록에 있어서다
+ * @property {string} matched 걸린 낱말이나 프랜차이즈 이름. list 는 받은 곳("가게목록.xlsx 5행")
  * @property {string} name
  * @property {string} address
  * @property {string} [floorNote]
@@ -125,7 +125,7 @@ function floorNote(raw) {
  * @property {string} sido
  * @property {string} sigungu
  * @property {string} region 시군구코드 5자리(시도 2 + 시군구 3) — id 를 매길 때 쓴다
- * @property {string} category 상가정보의 업종 — 검수할 때 참고
+ * @property {string} [category] 상가정보의 업종 — 검수할 때 참고
  * @property {string} [building] 상가정보의 건물명 — 검수할 때 참고(엉뚱한 값이 많다)
  */
 
@@ -186,8 +186,9 @@ export function mergeCandidates(existing, found, sidos) {
     const added = [];
 
     for (const candidate of found) {
-        if (sources.has(candidate.sourceId) || places.has(place(candidate))) continue;
-        sources.add(candidate.sourceId);
+        // 상가업소번호가 없는 후보(엑셀·CSV 로 받은 목록, 손으로 더한 것)는 이름·주소로만 같은 곳인지 본다
+        if ((candidate.sourceId && sources.has(candidate.sourceId)) || places.has(place(candidate))) continue;
+        if (candidate.sourceId) sources.add(candidate.sourceId);
         places.add(place(candidate));
         added.push(candidate);
     }
