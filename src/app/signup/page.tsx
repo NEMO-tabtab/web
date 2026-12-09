@@ -23,7 +23,6 @@ type FormType = {
     loginId: string;
     password: string;
     passwordConfirm: string;
-    name: string;
     nickname: string;
     email: string;
     gender: string;
@@ -61,7 +60,6 @@ export default function SignupPage() {
         loginId: "",
         password: "",
         passwordConfirm: "",
-        name: "",
         nickname: "",
         email: "",
         gender: "",
@@ -136,12 +134,6 @@ export default function SignupPage() {
                     message = "비밀번호 확인을 입력해주세요.";
                 } else if (value !== dataForm.password) {
                     message = "비밀번호가 일치하지 않습니다.";
-                }
-                break;
-
-            case "name":
-                if (!value.trim()) {
-                    message = "이름을 입력해주세요.";
                 }
                 break;
 
@@ -220,11 +212,6 @@ export default function SignupPage() {
             newErrors.passwordConfirm = "비밀번호 확인을 입력해주세요.";
         } else if (dataForm.password !== dataForm.passwordConfirm) {
             newErrors.passwordConfirm = "비밀번호가 일치하지 않습니다.";
-        }
-
-        // 이름
-        if (!dataForm.name.trim()) {
-            newErrors.name = "이름을 입력해주세요.";
         }
 
         // 닉네임
@@ -322,7 +309,6 @@ export default function SignupPage() {
             const dto: SignupInput = {
                 loginId: dataForm.loginId,
                 password: dataForm.password,
-                name: dataForm.name,
                 nickname: dataForm.nickname,
                 email: dataForm.email,
                 gender: dataForm.gender,
@@ -400,27 +386,17 @@ export default function SignupPage() {
                                 autoComplete="new-password"
                             />
 
-                            {/* 짧은 칸 둘은 한 줄로 묶는다 — 좁은 화면에서는 그대로 세로로 쌓인다 */}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <Input
-                                    id="signup-name"
-                                    name="name"
-                                    label="이름"
-                                    value={dataForm.name}
-                                    onChange={handleChange}
-                                    error={errors.name}
-                                    autoComplete="name"
-                                />
-                                <Input
-                                    id="signup-nickname"
-                                    name="nickname"
-                                    label="닉네임"
-                                    value={dataForm.nickname}
-                                    onChange={handleChange}
-                                    error={errors.nickname}
-                                    autoComplete="nickname"
-                                />
-                            </div>
+                            {/* 이름은 받지 않는다(#396) — 앱에서 부르는 이름은 닉네임 하나다 */}
+                            <Input
+                                id="signup-nickname"
+                                name="nickname"
+                                label="닉네임"
+                                placeholder="2~12자"
+                                value={dataForm.nickname}
+                                onChange={handleChange}
+                                error={errors.nickname}
+                                autoComplete="nickname"
+                            />
 
                             <Input
                                 id="signup-email"
@@ -448,6 +424,11 @@ export default function SignupPage() {
                         <Divider label="주소" />
 
                         <div className="space-y-4">
+                            {/* 왜 받는지를 칸 가까이에 적는다(#396). 쓰이는 이유만 적고, 보이는 범위는 확인 전이라 쓰지 않는다 */}
+                            <Text size="xs" tone="muted">
+                                주변 가챠샵을 추천해 드리려고 주소를 받아요.
+                            </Text>
+
                             <div className="flex items-end gap-2">
                                 <div className="min-w-0 flex-1">
                                     <Input

@@ -14,7 +14,6 @@ const mock = createMockFetch({ delayMs: 0 });
 const member: SignupInput = {
     loginId: "nemo01",
     password: "password1",
-    name: "네모",
     nickname: "네모",
     email: "nemo@example.com",
     gender: "F",
@@ -132,7 +131,19 @@ describe("회원가입", () => {
         expect(String(url)).toBe(`${BASE}/api/user/insert`);
         const dto = (init?.body as FormData).get("dto") as Blob;
         expect(dto.type).toBe("application/json");
-        expect(JSON.parse(await dto.text())).toEqual(member);
+        // 이름은 받지 않는다 — 서버가 이름을 필수로 받는 동안은 닉네임을 이름 자리에 보낸다(#396)
+        expect(JSON.parse(await dto.text())).toEqual({ ...member, name: member.nickname });
+    });
+
+    it("이름을 묻지 않아도 가입된다 — 서버가 이름을 필수로 받는 동안은 닉네임이 이름 자리에 간다 (#396)", async () => {
+        await expect(call((api) => api.signup(member))).resolves.toBeUndefined();
+
+        // 이름 자리가 비면 서버가 거절한다(모의 서버도 같다) — 닉네임을 보내지 않으면 이렇게 된다
+        const form = new FormData();
+        form.append("dto", new Blob([JSON.stringify({ ...member })], { type: "application/json" }));
+        const response = await mock(`${BASE}/api/user/insert`, { method: "POST", body: form });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({ message: expected.nameRequired.message });
     });
 
     it("이미 쓰는 아이디면 서버가 한 말을 보여 준다 (내부 정보는 빼고)", async () => {
