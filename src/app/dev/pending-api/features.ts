@@ -169,21 +169,21 @@ export const PENDING_FEATURES: readonly PendingFeature[] = [
     {
         id: "account",
         status: "api-unused",
-        title: "내 정보 보기·수정·탈퇴, 서버 로그아웃",
-        now: "프로필 수정 화면은 닫아 두었고(#104) 탈퇴 화면은 없어요. 로그아웃은 기기에 저장한 로그인만 지워요.",
+        title: "내 정보 보기·수정, 서버 로그아웃 (탈퇴는 연결함)",
+        now: "탈퇴는 연결했어요(#317). 마이에서 탈퇴하고, 로그인 없이 읽는 안내 주소(/account-deletion)가 있어요. 프로필 수정 화면은 닫아 두었고(#104) 로그아웃은 기기에 저장한 로그인만 지워요.",
         endpoints: [
             { method: "GET", path: "/api/user/{userIdx}", state: "spec" },
             { method: "PUT", path: "/api/user/modify", state: "spec" },
-            { method: "POST", path: "/api/user/exit", state: "spec" },
             { method: "POST", path: "/api/user/logout", state: "spec" },
         ],
         steps: [
             { who: "함께", text: "본인 확인 방식과 로그아웃이 무엇을 무효로 하는지 정하기 (#97 3-1)" },
             { who: "앱", text: "src/lib/api 를 거치는 화면으로 다시 열기" },
             {
-                who: "앱",
-                text: "탈퇴(#317) — Google Play는 계정을 만들 수 있는 앱에 앱 안과 웹의 계정 삭제 길을 요구해요",
+                who: "백엔드",
+                text: "탈퇴 때 서버에서 무엇이 지워지는지 알려 주기 — 알려 주면 탈퇴 창의 안내 문구를 맞춰요(#317, #403)",
             },
+            { who: "팀", text: "계정 삭제 요청을 받을 연락처 정하기 — 정하면 안내 화면의 '준비 중'을 바꿔요(#317)" },
         ],
         issues: [317, 97, 104],
         link: {

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Badge, Button, Icon, Section, Text } from "@/components/common";
+import { ExitAccountDialog } from "@/components/account/ExitAccountDialog";
+import { LeaveDoneNotice } from "@/components/account/LeaveDoneNotice";
 import { Modal } from "@/components/common/Modal";
 import { NemoFace } from "@/components/NemoFace";
 import { cn } from "@/lib/cn";
@@ -60,10 +62,13 @@ export interface AccountSectionProps {
 export function AccountSection({ guestLinks }: AccountSectionProps) {
     const session = useSession();
     const [isConfirming, setIsConfirming] = useState(false);
+    const [isLeaving, setIsLeaving] = useState(false);
+    const closeLeaving = useCallback(() => setIsLeaving(false), []);
 
     if (!session) {
         return (
             <Section title="계정" titleClassName="scribble">
+                <LeaveDoneNotice />
                 <div className="sticker overflow-hidden rounded-nemo bg-paper">
                     {guestLinks.map((link, index) => (
                         <Link key={link.href} href={link.href} className={rowClassName(index)}>
@@ -95,6 +100,13 @@ export function AccountSection({ guestLinks }: AccountSectionProps) {
                     </span>
                     <Icon name="chevron-right" className="text-lg text-ink-soft" />
                 </button>
+                <button type="button" onClick={() => setIsLeaving(true)} className={rowClassName(2)}>
+                    <span className="min-w-0">
+                        <span className="block text-sm font-bold">회원 탈퇴</span>
+                        <span className="block text-xs text-ink-soft">계정을 지워요. 기기의 기록은 그대로 남아요</span>
+                    </span>
+                    <Icon name="chevron-right" className="text-lg text-ink-soft" />
+                </button>
             </div>
 
             <Modal
@@ -122,6 +134,8 @@ export function AccountSection({ guestLinks }: AccountSectionProps) {
                     {PRODUCT_UPLOAD_ENABLED && " 계정에 올린 것은 계정에도 남아요."}
                 </Text>
             </Modal>
+
+            <ExitAccountDialog open={isLeaving} session={session} onClose={closeLeaving} />
         </Section>
     );
 }

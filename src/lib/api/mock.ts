@@ -19,6 +19,7 @@ import type { ApiEnvelope } from "./client";
  *   상품 이름 `거절`  — 상품 등록이 400 (묶음 전체가 취소된다)
  *   상품 이름 `장애`  — 상품 등록이 500
  *   상품 이름 `끊김`  — 상품 등록의 응답을 받지 못함
+ *   탈퇴 회원 번호 `999999` — 없는 회원(500), `777777` — 서버가 DB 에 연결하지 못함, `888888` — 응답을 받지 못함
  */
 
 const json = (status: number, body: ApiEnvelope) =>
@@ -329,6 +330,11 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
             case "POST /api/user/insert":
                 if (loginId === "taken") return json(400, expected.idTaken);
                 return json(200, expected.ok("회원가입이 완료되었습니다."));
+            case "POST /api/user/exit":
+                if (dto.userIdx === 888888) throw new TypeError("Failed to fetch");
+                if (dto.userIdx === 777777) return json(500, expected.dbDown);
+                if (dto.userIdx === 999999) return json(500, expected.notFound("회원"));
+                return json(200, expected.ok("회원 탈퇴가 완료되었습니다."));
             default:
                 return json(501, expected.notMocked);
         }
