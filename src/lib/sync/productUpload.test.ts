@@ -230,6 +230,11 @@ describe("올리기", () => {
     });
 
     it("갱신한 토큰은 이어지는 묶음에도 쓰고, 갱신은 한 번만 한다", async () => {
+        // 로그인하지 않으면 10개까지만 담을 수 있다(#311) — 12개를 담으려고 로그인한 상태로 만든다
+        saveSession({
+            token: "stale",
+            user: { userIdx: 7, loginId: "nemo01", nickname: undefined, profileImageUrl: undefined },
+        });
         await seed(Array.from({ length: 12 }, (_, i) => `기록${i + 1}`));
         vi.stubGlobal("fetch", rejectTokens("stale"));
         const renewToken = vi.fn(async () => "fresh");
