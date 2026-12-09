@@ -129,7 +129,13 @@ export function ScrollRow({
     return (
         <div role="group" aria-label={label} className={cn("relative -mx-4", className)} {...props}>
             <div ref={scrollerRef} className="scroll-row px-4" data-more-start={edges.start} data-more-end={edges.end}>
-                <Track className={cn("flex w-max items-center gap-2 py-1.5", trackClassName)}>{children}</Track>
+                <Track
+                    // list-style 을 지우면 Safari 의 화면 낭독기가 목록으로 읽지 않는다 — 역할을 직접 준다
+                    role={list ? "list" : undefined}
+                    className={cn("flex w-max items-center gap-2 py-1.5", trackClassName)}
+                >
+                    {children}
+                </Track>
             </div>
 
             {edges.start && <Arrow side="start" label={`${label} 왼쪽으로 넘기기`} onClick={() => nudge(-1)} />}
