@@ -1,14 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it, vi } from "vitest";
 
 import {
     SAM_DOWNLOAD_BYTES,
+    SAM_DOWNLOAD_MB,
     SAM_EDGE,
     SAM_FILES,
+    SamError,
+    downloadFile,
     pickWholeCandidate,
+    samCutoutMask,
+    samErrorKind,
+    samFailureText,
     samLayout,
     samMaskFromLogits,
     toSamInput,
     toSamPrompt,
+    type DownloadDeps,
 } from "./mobileSam";
 
 describe("samLayout", () => {
@@ -119,5 +129,225 @@ describe("받는 파일", () => {
             expect(file.bytes).toBeGreaterThan(10_000_000);
         }
         expect(SAM_DOWNLOAD_BYTES).toBe(SAM_FILES.encoder.bytes + SAM_FILES.decoder.bytes);
+    });
+});
+
+describe("samCutoutMask", () => {
+    it("0.5 에서 반으로 자른 뒤 가장자리를 흐린다 — 손으로 그린 둘레와 같은 처리", () => {
+        // 한 줄 5화소: 물건(1) 둘, 배경 셋. 반으로 자른 값은 [0,0,1,1,0] 이고 흐리면 경계가 부드러워진다
+        const soft = { width: 5, height: 1, data: Float32Array.from([0.1, 0.4, 0.6, 0.9, 0.3]) };
+        const shape = samCutoutMask(soft);
+
+        // 물건 한가운데는 그대로 켜져 있고, 먼 배경은 꺼져 있다
+        expect(shape.data[2]).toBeGreaterThan(0.5);
+        expect(shape.data[3]).toBeGreaterThan(0.5);
+        expect(shape.data[0]).toBeLessThan(0.5);
+        // 경계는 0 과 1 사이다(계단이 아니다)
+        expect(shape.data[1]).toBeGreaterThan(0);
+        expect(shape.data[1]).toBeLessThan(1);
+    });
+
+    it("원래 마스크를 바꾸지 않는다", () => {
+        const soft = { width: 2, height: 1, data: Float32Array.from([0.2, 0.8]) };
+        samCutoutMask(soft);
+
+        expect(Array.from(soft.data)).toEqual([expect.closeTo(0.2), expect.closeTo(0.8)]);
+    });
+});
+
+describe("안내 문구의 크기", () => {
+    it("화면에 적는 크기는 받는 파일의 합을 MiB 로 센 값이다", () => {
+        expect(SAM_DOWNLOAD_MB).toBe(Math.round(SAM_DOWNLOAD_BYTES / 1024 / 1024));
+        // 결정 기록 0010·docs/features/cutout.md 의 "약 43MB"(휴대폰 저장 공간 표시 기준)와 같다. 파일을 바꾸면 문서도 고친다
+        expect(SAM_DOWNLOAD_MB).toBe(43);
+    });
+});
+
+describe("samFailureText", () => {
+    it("까닭마다 알아볼 말을 준다", () => {
+        expect(samErrorKind(new SamError("network", "x"))).toBe("network");
+        expect(samFailureText(new SamError("network", "x"))).toContain("연결");
+        expect(samFailureText(new SamError("checksum", "x"))).toContain("올바르지");
+        expect(samFailureText(new RangeError("Array buffer allocation failed"))).toContain("메모리");
+        expect(samFailureText(new Error("out of memory"))).toContain("메모리");
+    });
+
+    it("모르는 까닭이어도 다른 방법이 있다는 길을 알린다", () => {
+        for (const error of [new Error("???"), "문자열", undefined, 42]) {
+            expect(samErrorKind(error)).toBe("unknown");
+            expect(samFailureText(error)).toContain("다른 방법");
+        }
+    });
+});
+
+describe("downloadFile", () => {
+    const payload = Uint8Array.from({ length: 5000 }, (_, i) => i % 251);
+    const sha256 = async (bytes: Uint8Array) =>
+        Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (b) =>
+            b.toString(16).padStart(2, "0"),
+        ).join("");
+
+    const fileOf = async (bytes = payload) => ({
+        url: "https://example.test/model.onnx",
+        bytes: bytes.length,
+        sha256: await sha256(bytes),
+    });
+
+    /** 브라우저의 캐시 저장소 대신 쓰는 메모리 구현 */
+    function fakeCache(initial: Record<string, Uint8Array> = {}) {
+        const store = new Map(Object.entries(initial));
+        return {
+            store,
+            async match(url: string) {
+                const bytes = store.get(url);
+                return bytes ? new Response(bytes) : undefined;
+            },
+            async put(url: string, response: Response) {
+                store.set(url, new Uint8Array(await response.arrayBuffer()));
+            },
+            async delete(url: string) {
+                return store.delete(url);
+            },
+        };
+    }
+
+    const depsOf = (cache: ReturnType<typeof fakeCache> | null, fetchImpl: DownloadDeps["fetch"]): DownloadDeps => ({
+        openCache: async () => cache as unknown as Awaited<ReturnType<DownloadDeps["openCache"]>>,
+        fetch: fetchImpl,
+    });
+
+    it("받으면서 진행을 알리고, 해시를 확인한 뒤 캐시에 담는다", async () => {
+        const file = await fileOf();
+        const cache = fakeCache();
+        const fetchMock = vi.fn(async () => new Response(payload));
+        const seen: number[] = [];
+
+        const bytes = await downloadFile(file, (loaded) => seen.push(loaded), depsOf(cache, fetchMock));
+
+        expect(Array.from(bytes)).toEqual(Array.from(payload));
+        expect(seen.length).toBeGreaterThan(0);
+        expect(seen[seen.length - 1]).toBe(payload.length);
+        expect(cache.store.has(file.url)).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("받아 둔 것이 있으면 다시 받지 않는다", async () => {
+        const file = await fileOf();
+        const fetchMock = vi.fn(async () => new Response(payload));
+
+        const bytes = await downloadFile(file, () => undefined, depsOf(fakeCache({ [file.url]: payload }), fetchMock));
+
+        expect(bytes.length).toBe(payload.length);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("받아 둔 것이 깨져 있으면 지우고 한 번 다시 받는다", async () => {
+        const file = await fileOf();
+        const broken = payload.slice(0, 100);
+        const cache = fakeCache({ [file.url]: broken });
+        const fetchMock = vi.fn(async () => new Response(payload));
+
+        const bytes = await downloadFile(file, () => undefined, depsOf(cache, fetchMock));
+
+        expect(bytes.length).toBe(payload.length);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(cache.store.get(file.url)?.length).toBe(payload.length);
+    });
+
+    it("받은 파일이 해시와 다르면 쓰지 않고 캐시에도 담지 않는다", async () => {
+        const file = await fileOf();
+        const cache = fakeCache();
+        const tampered = payload.slice().reverse();
+
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(cache, async () => new Response(tampered)),
+            ),
+        ).rejects.toMatchObject({
+            kind: "checksum",
+        });
+        expect(cache.store.size).toBe(0);
+    });
+
+    it("연결이 안 되거나 서버가 거절하면 network 오류다", async () => {
+        const file = await fileOf();
+
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(fakeCache(), async () => {
+                    throw new TypeError("Failed to fetch");
+                }),
+            ),
+        ).rejects.toMatchObject({ kind: "network" });
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(fakeCache(), async () => new Response("nope", { status: 404 })),
+            ),
+        ).rejects.toMatchObject({ kind: "network" });
+    });
+
+    it("받는 도중에 끊기면 network 오류다", async () => {
+        const file = await fileOf();
+        const broken = new ReadableStream<Uint8Array>({
+            start(controller) {
+                controller.enqueue(payload.slice(0, 100));
+            },
+            pull() {
+                throw new TypeError("network error");
+            },
+        });
+
+        await expect(
+            downloadFile(
+                file,
+                () => undefined,
+                depsOf(fakeCache(), async () => new Response(broken)),
+            ),
+        ).rejects.toMatchObject({ kind: "network" });
+    });
+
+    it("저장 공간이 모자라 캐시에 못 담아도 이번에는 쓸 수 있다", async () => {
+        const file = await fileOf();
+        const cache = fakeCache();
+        cache.put = async () => {
+            throw new DOMException("quota", "QuotaExceededError");
+        };
+
+        const bytes = await downloadFile(
+            file,
+            () => undefined,
+            depsOf(cache, async () => new Response(payload)),
+        );
+
+        expect(bytes.length).toBe(payload.length);
+    });
+
+    it("캐시 저장소를 쓸 수 없는 환경(null)에서도 받아서 쓴다", async () => {
+        const file = await fileOf();
+
+        const bytes = await downloadFile(
+            file,
+            () => undefined,
+            depsOf(null, async () => new Response(payload)),
+        );
+
+        expect(bytes.length).toBe(payload.length);
+    });
+});
+
+describe("서비스 워커", () => {
+    it("모델을 받는 주소는 서비스 워커가 따로 담지 않는다(저장 공간이 두 배로 쓰이지 않게)", () => {
+        const sw = readFileSync(join(process.cwd(), "src/app/sw.ts"), "utf8");
+
+        for (const file of Object.values(SAM_FILES)) {
+            expect(sw).toContain(`"${new URL(file.url).hostname}"`);
+        }
+        expect(sw).toMatch(/hostname === "huggingface\.co",\s*\n\s*handler: new NetworkOnly\(\)/);
     });
 });
