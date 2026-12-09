@@ -118,23 +118,28 @@ describe("알아보기", () => {
         expect((await kindOnly.json()).data).toEqual({});
     });
 
-    it("양식의 나머지 칸도 같은 규칙으로 거른다 — 맞는 값은 남고, 틀린 바코드·모델명·상태는 버린다 (#378)", async () => {
+    it("양식의 나머지 칸도 같은 규칙으로 거른다 — 맞는 값은 남고, 틀린 바코드·상태는 버린다 (#378)", async () => {
         const good = await handleGoodsRecognition(post({ image: JPEG }), {
             apiKey: KEY,
-            fetchImpl: gemini({ ...FOUND, modelName: "NM-001", barcode: "4901234567894", status: "NEW" }),
+            fetchImpl: gemini({ ...FOUND, barcode: "4901234567894", status: "NEW" }),
         });
         const bad = await handleGoodsRecognition(post({ image: JPEG }), {
             apiKey: KEY,
-            fetchImpl: gemini({ ...FOUND, modelName: "반다이", barcode: "4901234567895", status: "GOOD" }),
+            fetchImpl: gemini({ ...FOUND, barcode: "4901234567895", status: "GOOD" }),
         });
 
-        expect((await good.json()).data).toEqual({
-            ...FOUND,
-            modelName: "NM-001",
-            barcode: "4901234567894",
-            status: "NEW",
-        });
+        expect((await good.json()).data).toEqual({ ...FOUND, barcode: "4901234567894", status: "NEW" });
         expect((await bad.json()).data).toEqual(FOUND);
+    });
+
+    it("모델명은 화면에서 숨겨서 묻지도 받지도 않는다 — 모델이 답해도 응답에 싣지 않는다 (#398)", async () => {
+        const fetchImpl = gemini({ ...FOUND, modelName: "NM-001" });
+
+        const response = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect((await response.json()).data).toEqual(FOUND);
+        const sent = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
+        expect(sent.systemInstruction.parts[0].text).not.toMatch(/model number|modelName/);
     });
 
     it("Gemini 에는 칸마다 설명이 붙은 양식과 카테고리 목록을 보낸다 (#378)", async () => {
@@ -144,15 +149,7 @@ describe("알아보기", () => {
 
         const sent = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
         const properties = sent.generationConfig.responseJsonSchema.properties;
-        expect(Object.keys(properties)).toEqual([
-            "title",
-            "character",
-            "kind",
-            "brand",
-            "modelName",
-            "barcode",
-            "status",
-        ]);
+        expect(Object.keys(properties)).toEqual(["title", "character", "kind", "brand", "barcode", "status"]);
         expect(properties.kind.description).toContain("피규어");
         expect(sent.systemInstruction.parts[0].text).toContain("아크릴 키링");
     });

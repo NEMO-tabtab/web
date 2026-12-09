@@ -119,16 +119,13 @@ describe("가챠 카테고리 목록 (#378)", () => {
 describe("양식의 나머지 칸 거르기 (#378)", () => {
     const KNOWN = { title: "치이카와", character: "하치와레" };
 
-    it("모델명은 영문·숫자·기호 몇 개로 된 코드만 받는다. 숫자가 없거나 한글·일본어가 섞이면 버린다", () => {
-        const model = (modelName: string) => cleanGoodsRecognition({ ...KNOWN, modelName })?.modelName;
+    it("모델명은 화면에서 숨겨서 받지 않는다. AI 가 답해도 버린다 (#398)", () => {
+        // 타입에는 없는 칸이라 일부러 넓혀서 넘긴다 — 서버가 바뀌어도 앱이 받은 값을 그대로 믿지 않는다
+        const withModel = { ...KNOWN, modelName: "NM-001" } as Parameters<typeof cleanGoodsRecognition>[0];
 
-        expect(model(" NM-001 ")).toBe("NM-001");
-        expect(model("BC-2024/05")).toBe("BC-2024/05");
-        expect(model("반다이")).toBeUndefined();
-        expect(model("ちいかわ 01")).toBeUndefined();
-        expect(model("MODEL")).toBeUndefined(); // 숫자가 없다 — 이름이나 설명이 들어온 것
-        expect(model("A".repeat(40) + "1")).toBeUndefined();
-        expect(model("")).toBeUndefined();
+        expect(cleanGoodsRecognition(withModel)).toEqual(KNOWN);
+        expect(goodsRegistration(withModel)).not.toHaveProperty("modelName");
+        expect(seenLine(withModel)).toBe("치이카와 · 하치와레");
     });
 
     it("바코드는 길이와 검증 숫자가 맞을 때만 받는다. 한 자리를 잘못 읽은 값은 버린다", () => {
@@ -159,16 +156,13 @@ describe("양식의 나머지 칸 거르기 (#378)", () => {
             barcode: "4901234567894",
         });
         expect(cleanGoodsRecognition({ barcode: "4901234567895", kind: "피규어" })).toBeNull();
-        expect(cleanGoodsRecognition({ modelName: "NM-001", status: "NEW" })).toBeNull();
+        expect(cleanGoodsRecognition({ status: "NEW" })).toBeNull();
     });
 
-    it("등록 칸에 맞춘다 — 모델명·바코드·상태가 들어가고, 바코드만 있으면 이름은 비어 있다", () => {
-        expect(
-            goodsRegistration({ ...KNOWN, kind: "인형", modelName: "NM-001", barcode: "4901234567894", status: "NEW" }),
-        ).toEqual({
+    it("등록 칸에 맞춘다 — 바코드·상태가 들어가고, 바코드만 있으면 이름은 비어 있다", () => {
+        expect(goodsRegistration({ ...KNOWN, kind: "인형", barcode: "4901234567894", status: "NEW" })).toEqual({
             name: "치이카와 하치와레 인형",
             category: "인형",
-            modelName: "NM-001",
             barcode: "4901234567894",
             status: "NEW",
             memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
@@ -177,9 +171,9 @@ describe("양식의 나머지 칸 거르기 (#378)", () => {
     });
 
     it("AI 가 본 것을 한 줄에 적는다", () => {
-        expect(
-            seenLine({ title: "치이카와", kind: "인형", modelName: "NM-001", barcode: "4901234567894", status: "NEW" }),
-        ).toBe("치이카와 · 인형 · NM-001 · 바코드 4901234567894 · 미개봉");
+        expect(seenLine({ title: "치이카와", kind: "인형", barcode: "4901234567894", status: "NEW" })).toBe(
+            "치이카와 · 인형 · 바코드 4901234567894 · 미개봉",
+        );
         expect(seenLine({ barcode: "4901234567894" })).toBe("바코드 4901234567894");
     });
 });

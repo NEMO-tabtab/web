@@ -137,6 +137,19 @@ describe("빈 칸만 채우기", () => {
         expect(fillEmptyFields({ ...typed, brandName: "직접 적음" }, info).filled).toEqual([]);
     });
 
+    it("모델명은 채워 두되 화면에서 숨긴 칸이라 채웠다고 알리지 않는다 (#398)", () => {
+        expect(fillEmptyFields(empty, { ...info, modelName: "AB-123" })).toEqual({
+            next: { name: "새우깡", brandName: "농심", modelName: "AB-123", memo: "" },
+            filled: ["제품명", "브랜드"],
+        });
+        expect(
+            fillEmptyFields({ ...empty, name: "내 과자", brandName: "직접" }, { ...info, modelName: "AB-123" }),
+        ).toEqual({
+            next: { name: "내 과자", brandName: "직접", modelName: "AB-123", memo: "" },
+            filled: [],
+        });
+    });
+
     it("공백만 있는 칸은 빈 칸으로 본다. 원래 값은 바꾸지 않는다", () => {
         const current = { ...empty, name: "   " };
         const { next } = fillEmptyFields(current, info);

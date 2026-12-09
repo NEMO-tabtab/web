@@ -166,17 +166,12 @@ const toInput = (
         : null,
 });
 
-/** 상세 정보 칸에 무엇이든 적혀 있으면 처음부터 펼쳐 둔다 */
+/**
+ * 상세 정보 칸에 무엇이든 적혀 있으면 처음부터 펼쳐 둔다.
+ * 모델명은 화면에서 숨겨서(#398) 적혀 있어도 펼칠 까닭이 아니다 — 저장된 값은 그대로 두고 저장할 때 다시 넣는다.
+ */
 const hasDetails = (form: FormState) =>
-    Boolean(
-        form.modelName ||
-            form.brandName ||
-            form.place ||
-            form.barcode ||
-            form.purchaseDate ||
-            form.purchasePlace ||
-            form.memo,
-    );
+    Boolean(form.brandName || form.place || form.barcode || form.purchaseDate || form.purchasePlace || form.memo);
 
 type ProductFormProps =
     | { mode: "add"; initialBarcode?: string }
@@ -735,12 +730,6 @@ export default function ProductForm(props: ProductFormProps) {
                                 placeholder="예: 거실 서랍"
                                 value={formData.place}
                                 onChange={(e) => updateFormData("place", e.target.value)}
-                            />
-                            <Input
-                                label="모델명"
-                                placeholder="모델명을 입력해주세요"
-                                value={formData.modelName}
-                                onChange={(e) => updateFormData("modelName", e.target.value)}
                             />
                             <Input
                                 label="브랜드"

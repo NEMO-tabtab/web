@@ -229,10 +229,11 @@ export async function contributeBarcode(input: BarcodeContribution): Promise<Con
     return "saved";
 }
 
-const FIELD_LABELS: Record<keyof BarcodeInfo, string> = {
+/** 채운 칸을 알릴 때 쓰는 이름. 화면에서 숨긴 칸(모델명, #398)은 null — 값은 채우되 알리지 않는다 */
+const FIELD_LABELS: Record<keyof BarcodeInfo, string | null> = {
     name: "제품명",
     brandName: "브랜드",
-    modelName: "모델명",
+    modelName: null,
 };
 
 /**
@@ -250,7 +251,8 @@ export function fillEmptyFields<T extends Record<keyof BarcodeInfo, string>>(
         const value = info[field];
         if (value && !current[field].trim()) {
             (next as Record<keyof BarcodeInfo, string>)[field] = value;
-            filled.push(FIELD_LABELS[field]);
+            const label = FIELD_LABELS[field];
+            if (label) filled.push(label);
         }
     }
 
