@@ -16,6 +16,7 @@ import {
     PRODUCT_UPLOAD_LIMITS,
     type ProductUpload,
 } from "@/lib/api/productForm";
+import { wakeServer } from "@/lib/api/wake";
 import type { Product } from "@/lib/db";
 import { listImages, listPendingUploads, markUploaded } from "@/lib/db/products";
 
@@ -23,8 +24,6 @@ import { listImages, listPendingUploads, markUploaded } from "@/lib/db/products"
 const MAX_PRODUCTS_PER_REQUEST = 10;
 /** 요청 제한 50MB 에서 multipart 머리글 몫을 남긴다 */
 const MAX_BYTES_PER_REQUEST = PRODUCT_UPLOAD_LIMITS.requestBytes - 5 * 1024 * 1024;
-/** 잠든 서버가 깨는 데 114초가 걸린 적이 있다 */
-const WAKE_TIMEOUT_MS = 150_000;
 const UPLOAD_TIMEOUT_MS = 180_000;
 /** 하나씩 다시 보낼 때 이만큼 잇달아 실패하면 기록 문제가 아니라고 보고 멈춘다 */
 const MAX_FAILURES_IN_A_ROW = 3;
@@ -135,7 +134,7 @@ export async function uploadPendingProducts({
 
     // 잠든 서버에 큰 요청부터 보내면 시간 초과가 나고, 등록됐는지 알 수 없게 된다
     try {
-        await apiFetch({ method: "GET", path: "/api/health", timeoutMs: WAKE_TIMEOUT_MS });
+        await wakeServer();
     } catch {
         return result();
     }

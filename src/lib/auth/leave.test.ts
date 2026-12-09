@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockFetch, fakeToken } from "@/lib/api/mock";
+import { resetServerWake } from "@/lib/api/wake";
 
 import { LEAVE_UNKNOWN_MESSAGE, leaveAccount } from "./leave";
 import { dismissLeaveNotice, readLeaveNotice, subscribeLeaveNotice } from "./leaveNotice";
@@ -41,6 +42,8 @@ const called = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url));
 beforeEach(() => {
     vi.stubGlobal("localStorage", memoryStorage());
     dismissLeaveNotice();
+    // 서버가 깨어 있다는 기억은 시험끼리 이어지지 않게 한다(#307)
+    resetServerWake();
     stubFetch();
 });
 

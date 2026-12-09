@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockFetch } from "@/lib/api/mock";
+import { resetServerWake } from "@/lib/api/wake";
 import { readSession, readSessionEnded, saveSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import {
@@ -77,6 +78,8 @@ const sentTokens = () => posts().map(([, init]) => (init?.headers as Record<stri
 const upload = (overrides = {}) => uploadPendingProducts({ userIdx: 7, token: "token", ...overrides });
 
 beforeEach(async () => {
+    // 서버가 깨어 있다는 기억은 시험끼리 이어지지 않게 한다(#307)
+    resetServerWake();
     await db.products.clear();
     await db.images.clear();
     const store = new Map<string, string>();

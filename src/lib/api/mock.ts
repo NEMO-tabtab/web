@@ -9,6 +9,7 @@ import type { ApiEnvelope } from "./client";
  *   아이디 `down`     — 서버가 DB 에 연결하지 못함 (2026-11 에 실제로 본 500 응답)
  *   아이디 `offline`  — 응답 자체를 못 받음
  *   아이디 `odd`      — 성공인데 data 가 예상과 다른 형식
+ *   아이디 `late`     — 가입을 서버가 늦게 처리: 첫 가입은 처리되지만 답을 받지 못하고, 다시 보내면 이미 쓰는 아이디(400)
  *   비밀번호 `wrong`  — 로그인 401
  *   바코드 `0000…`    — 못 찾음 (명세대로 500)
  *   바코드 `9999…`    — 응답 자체를 못 받음
@@ -20,6 +21,9 @@ import type { ApiEnvelope } from "./client";
  *   상품 이름 `장애`  — 상품 등록이 500
  *   상품 이름 `끊김`  — 상품 등록의 응답을 받지 못함
  *   탈퇴 회원 번호 `999999` — 없는 회원(500), `777777` — 서버가 DB 에 연결하지 못함, `888888` — 응답을 받지 못함
+ *
+ * 잠든 서버 흉내(#307): `sleepMs` 를 주면 처음 받은 요청이 그만큼 붙잡혀 있고, 그 사이 온 요청도 함께 기다린다.
+ * 깨어난 뒤에는 바로 답한다. 화면에서는 `NEXT_PUBLIC_API_MOCK_SLEEP_MS` 로 정한다.
  */
 
 const json = (status: number, body: ApiEnvelope) =>
@@ -254,8 +258,33 @@ function createProducts(body: BodyInit | null | undefined): Response {
     return json(200, { success: true, message: "상품 등록이 완료되었습니다.", code: 200, data: names.length });
 }
 
-export function createMockFetch({ delayMs }: { delayMs: number }) {
+export function createMockFetch({ delayMs, sleepMs = 0 }: { delayMs: number; sleepMs?: number }) {
+    /** 잠든 서버가 깨어나는 때. 처음 요청을 받은 순간부터 센다 */
+    let wakesAt: number | null = null;
+    /** 늦게 처리한 가입(`late`)이 이미 만든 아이디 */
+    const registered = new Set<string>();
+
+    /** 잠든 동안 온 요청은 깨어날 때까지 붙잡아 둔다. 호출한 쪽이 포기하면(abort) 거기서 끝난다 */
+    const holdWhileAsleep = async (signal?: AbortSignal | null) => {
+        if (sleepMs <= 0) return;
+        wakesAt ??= Date.now() + sleepMs;
+        const remaining = wakesAt - Date.now();
+        if (remaining <= 0) return;
+        await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, remaining);
+            signal?.addEventListener(
+                "abort",
+                () => {
+                    clearTimeout(timer);
+                    reject(new DOMException("Aborted", "AbortError"));
+                },
+                { once: true },
+            );
+        });
+    };
+
     return async function mockFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
+        await holdWhileAsleep(init.signal);
         if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
 
         const url = new URL(String(input));
@@ -333,10 +362,15 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
             case "GET /api/health":
                 return json(200, expected.health);
             case "GET /api/user/checkId":
-                return json(200, expected.idCheck(loginId, loginId !== "taken"));
+                return json(200, expected.idCheck(loginId, loginId !== "taken" && !registered.has(loginId)));
             case "POST /api/user/insert":
-                if (loginId === "taken") return json(400, expected.idTaken);
+                if (loginId === "taken" || registered.has(loginId)) return json(400, expected.idTaken);
                 if (!String(dto.name ?? "").trim()) return json(400, expected.nameRequired);
+                if (loginId === "late") {
+                    // 서버는 가입을 처리했지만 답이 닿지 않았다
+                    registered.add(loginId);
+                    throw new TypeError("Failed to fetch");
+                }
                 return json(200, expected.ok("회원가입이 완료되었습니다."));
             case "POST /api/user/exit":
                 if (dto.userIdx === 888888) throw new TypeError("Failed to fetch");
@@ -349,5 +383,8 @@ export function createMockFetch({ delayMs }: { delayMs: number }) {
     };
 }
 
-/** 화면용 — 누르고 기다리는 느낌이 나도록 조금 늦게 답한다 */
-export const mockFetch = createMockFetch({ delayMs: 400 });
+/** 화면용 — 누르고 기다리는 느낌이 나도록 조금 늦게 답한다. 잠든 서버를 보려면 NEXT_PUBLIC_API_MOCK_SLEEP_MS 를 준다 */
+export const mockFetch = createMockFetch({
+    delayMs: 400,
+    sleepMs: Number(process.env.NEXT_PUBLIC_API_MOCK_SLEEP_MS) || 0,
+});

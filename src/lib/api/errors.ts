@@ -81,5 +81,15 @@ function serverMessage(error: ApiError): string | undefined {
     return message;
 }
 
+/**
+ * 요청은 서버에 갔을 수 있는데 답을 받지 못한 실패 — 연결이 끊겼거나, 제한 시간이 지났거나, 읽을 수 없는 답.
+ * 서버가 처리했는지 모른다. 가입·탈퇴처럼 한 번만 일어나야 하는 일은 이때 "됐다/안 됐다"고 말하지 않는다.
+ */
+export function isAnswerLost(error: unknown): boolean {
+    return (
+        error instanceof ApiError && (error.kind === "timeout" || error.kind === "network" || error.kind === "parse")
+    );
+}
+
 /** 기록은 기기에 있으므로, 서버 실패가 기록에 영향이 없다는 것을 덧붙일 때 쓴다 */
 export const LOCAL_DATA_SAFE = "기록한 물건은 이 기기에 그대로 있어요.";
