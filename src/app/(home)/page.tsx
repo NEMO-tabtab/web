@@ -83,12 +83,22 @@ export default function Home() {
             ) : (
                 <div className="flex flex-col gap-4">
                     {/* 인사 카드 — 캐릭터 옆에 자산 요약 한 줄, 그리고 유일한 먹 채움 버튼 */}
-                    <section className="sticker flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
+                    <section className="sticker relative flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
+                        {/* 분석은 하단 메뉴의 칸이 아니라 여기서 들어간다(#393). 물건이 없으면 볼 것이 없어 두지 않는다 */}
+                        {totalCount > 0 && (
+                            <Link
+                                href="/analysis"
+                                className="absolute right-2 top-1.5 inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-ink-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                            >
+                                분석
+                                <Icon name="chevron-right" className="text-base" />
+                            </Link>
+                        )}
                         <span className="shrink-0 leading-none">
                             <NemoFace size={76} />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <p className="font-display text-[17px] leading-snug">
+                            <p className="pr-12 font-display text-[17px] leading-snug">
                                 {totalCount === 0 ? "아직 기록한 물건이 없어요" : "지금까지 기록한 내 자산"}
                             </p>
                             {/* 금액은 손글씨 대신 sans + 고정폭 숫자 (Price 가 보장한다) */}
@@ -130,25 +140,6 @@ export default function Home() {
                         <StatTile label="보관 장소" value={`${groupCounts.locations}곳`} />
                         <StatTile label="카테고리" value={`${groupCounts.categories}종`} />
                     </section>
-
-                    {/* 분석 — 하단 메뉴에서 빠지고 여기서 들어간다(#393). 눈에 띄지 않게 작고 조용한 줄 하나 */}
-                    {totalCount > 0 && (
-                        <Link
-                            href="/analysis"
-                            className="sticker sticker-press flex items-center justify-between gap-3 rounded-nemo bg-paper px-4 py-2.5"
-                        >
-                            <span className="flex min-w-0 items-center gap-2.5">
-                                <Icon name="chart-line" className="shrink-0 text-xl text-ink-soft" />
-                                <span className="min-w-0">
-                                    <span className="block text-sm font-bold">분석</span>
-                                    <span className="block truncate text-xs text-ink-soft">
-                                        자산 변동과 카테고리 비중
-                                    </span>
-                                </span>
-                            </span>
-                            <Icon name="chevron-right" className="shrink-0 text-lg text-ink-soft" />
-                        </Link>
-                    )}
 
                     {products.length > 0 ? (
                         <>

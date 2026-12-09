@@ -2,6 +2,7 @@ import React from "react";
 
 import { cn } from "@/lib/cn";
 import { COLORS } from "@/lib/nemo/geometry";
+import { fillFor, lineColorFor, type NemoTone } from "@/lib/nemo/tone";
 import type { Drawing, Paint, Stroke } from "@/lib/nemo/types";
 
 /**
@@ -18,26 +19,31 @@ export interface NemoSvgProps {
     drawing: Drawing;
     /** px 단위 정사각 */
     size: number;
+    /** 칠하는 방식. 기본은 원본(line). 먹 바탕에 흰 선(ink)은 하단 메뉴의 등록 버튼처럼 먹 채움이 필요한 자리에 쓴다 */
+    tone?: NemoTone;
     /** 주면 화면 낭독기가 읽는다. 없으면 장식으로 숨긴다 */
     title?: string;
     className?: string;
 }
 
 /** 획의 목록을 SVG 패스로 옮긴다. 그림의 층을 따로 감싸 움직여야 하는 곳(GachaPull)도 이것을 쓴다 */
-export function StrokePaths({ strokes }: { strokes: readonly Stroke[] }) {
+export function StrokePaths({ strokes, tone = "line" }: { strokes: readonly Stroke[]; tone?: NemoTone }) {
     return (
         <>
-            {strokes.map((stroke, index) => (
-                <path
-                    key={index}
-                    d={stroke.d}
-                    fill={stroke.fill ? COLORS[stroke.fill] : "none"}
-                    style={stroke.fill ? LIVE_FILL[stroke.fill] : undefined}
-                    fillOpacity={stroke.opacity}
-                    stroke={stroke.w ? COLORS.ink : "none"}
-                    strokeWidth={stroke.w}
-                />
-            ))}
+            {strokes.map((stroke, index) => {
+                const fill = fillFor(stroke.fill, tone);
+                return (
+                    <path
+                        key={index}
+                        d={stroke.d}
+                        fill={fill ? COLORS[fill] : "none"}
+                        style={fill ? LIVE_FILL[fill] : undefined}
+                        fillOpacity={stroke.opacity}
+                        stroke={stroke.w ? lineColorFor(tone) : "none"}
+                        strokeWidth={stroke.w}
+                    />
+                );
+            })}
         </>
     );
 }
@@ -46,7 +52,7 @@ export function StrokePaths({ strokes }: { strokes: readonly Stroke[] }) {
  * 조합한 그림(src/lib/nemo/compose.ts)을 SVG 로 옮긴다. 캐릭터 그림은 모두 이 한 곳을 거친다.
  * 패스는 곧고, 손떨림은 루트 레이아웃의 필터(#rough-line)가 낸다.
  */
-export function NemoSvg({ drawing, size, title, className }: NemoSvgProps) {
+export function NemoSvg({ drawing, size, tone = "line", title, className }: NemoSvgProps) {
     const { box, unit } = drawing;
     // size 는 캐릭터의 크기다. 소품 때문에 그림 칸이 넓어지면 그만큼 자리를 더 차지한다
     const scale = size / unit;
@@ -64,7 +70,7 @@ export function NemoSvg({ drawing, size, title, className }: NemoSvgProps) {
             <g filter={`url(#${drawing.filter})`} strokeLinecap="round" strokeLinejoin="round">
                 {drawing.layers.map((layer, layerIndex) => (
                     <g key={layerIndex} transform={layer.transform}>
-                        <StrokePaths strokes={layer.strokes} />
+                        <StrokePaths strokes={layer.strokes} tone={tone} />
                     </g>
                 ))}
             </g>

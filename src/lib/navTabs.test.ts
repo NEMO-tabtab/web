@@ -9,13 +9,16 @@ describe("하단 메뉴의 칸 (#393)", () => {
         expect(NAV_TABS[Math.floor(NAV_TABS.length / 2)].id).toBe("register");
     });
 
-    it("등록만 화면이 아니라 퀵 메뉴를 여는 칸이라 갈 주소가 없고, 나머지는 있다", () => {
-        expect(NAV_TABS.filter((tab) => tab.href === null).map((tab) => tab.id)).toEqual(["register"]);
-        for (const tab of NAV_TABS.filter((each) => each.id !== "register")) expect(tab.href).toMatch(/^\//);
+    it("등록 칸은 메뉴 없이 곧바로 빠른 등록으로 간다", () => {
+        expect(NAV_TABS.find((tab) => tab.id === "register")?.href).toBe("/product/quick");
     });
 
-    it("분석은 칸이 아니다 — 홈의 카드로 들어간다", () => {
-        expect(NAV_TABS.map((tab) => tab.href as string | null)).not.toContain("/analysis");
+    it("모든 칸이 갈 화면을 가진다", () => {
+        for (const tab of NAV_TABS) expect(tab.href).toMatch(/^\//);
+    });
+
+    it("분석은 칸이 아니다 — 홈의 '분석' 링크로 들어간다", () => {
+        expect(NAV_TABS.map((tab) => tab.href as string)).not.toContain("/analysis");
     });
 });
 
@@ -38,8 +41,9 @@ describe("isImmersive — 하단 메뉴를 숨기는 화면", () => {
         expect(isImmersive("/barcodes")).toBe(false);
     });
 
-    it("등록 퀵 메뉴가 보내는 화면은 모두 몰입 화면이다 — 저장 바와 메뉴가 겹치지 않는다", () => {
-        for (const href of ["/product/quick", "/product/add", "/barcode"]) expect(isImmersive(href)).toBe(true);
+    it("등록 칸이 보내는 빠른 등록은 몰입 화면이다 — 저장 바와 메뉴가 겹치지 않는다", () => {
+        const register = NAV_TABS.find((tab) => tab.id === "register");
+        expect(isImmersive(register?.href ?? "")).toBe(true);
     });
 });
 
