@@ -65,9 +65,8 @@ export function DraftRow({
     // 따로 적어 둔 것이 있으면 펼쳐서 보여 준다 — 안 보이는 값이 들어가지 않게
     const [open, setOpen] = useState(() => Boolean(draft.price || draft.purchaseDate) || draft.keepPhoto === false);
     const number = `물건 ${index + 1}`;
-    const known = [draft.barcode && `바코드 ${draft.barcode}`, draft.brandName && `브랜드 ${draft.brandName}`]
-        .filter(Boolean)
-        .join(" · ");
+    // 바코드 숫자는 이 화면에 늘어놓지 않는다 — 값은 그대로 저장되고, 자세히 등록·수정 화면의 상세 정보에서만 보인다(#399)
+    const known = draft.brandName ? `브랜드 ${draft.brandName}` : "";
 
     return (
         <li className="space-y-2">
