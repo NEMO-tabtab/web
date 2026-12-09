@@ -3,10 +3,29 @@
 import { useState } from "react";
 
 import { Chip, Text } from "@/components/common";
+import { ScrollRow } from "@/components/common/ScrollRow";
 
 import { ClassName, DocSection, ExamplePreview, PageHeader } from "../_components/DocSection";
 
 const CATEGORIES = ["카메라", "시계", "가방", "신발", "가전"];
+
+/** 한 줄에 다 들어가지 않는 개수 — 옆으로 넘기는 줄의 예 */
+const MANY_CATEGORIES = [
+    "카메라",
+    "시계",
+    "가방",
+    "신발",
+    "가전",
+    "키링",
+    "피규어",
+    "스티커",
+    "인형",
+    "문구",
+    "도서",
+    "의류",
+    "악세서리",
+    "미지정",
+];
 
 export default function ChipsPage() {
     const [selected, setSelected] = useState("카메라");
@@ -30,6 +49,18 @@ export default function ChipsPage() {
                 <Text size="sm" tone="muted">
                     선택 여부와 무관하게 테두리는 항상 <ClassName>.sticker</ClassName> 2px 먹선입니다. 바뀌는 것은 안쪽
                     채움뿐이라 필터 줄의 높이와 폭이 흔들리지 않습니다.
+                </Text>
+            </DocSection>
+
+            <DocSection
+                title="Scroll row"
+                description="칩이 한 줄에 다 들어가지 않으면 ScrollRow 로 감쌉니다. 줄바꿈 대신 한 줄로 두고 옆으로 넘깁니다."
+            >
+                <ScrollRowExample />
+                <Text size="sm" tone="muted">
+                    넘기는 줄(스크롤바)은 숨기고, 더 이어지는 쪽의 끝을 흐리게 해서 옆에 더 있다는 것을 보여 줍니다.
+                    마우스가 있는 기기에서는 넘칠 때만 양 끝에 화살표가 나오고 마우스 휠로도 움직입니다. 고른 칩이 화면
+                    밖이면 보이는 자리로 옮깁니다.
                 </Text>
             </DocSection>
 
@@ -104,5 +135,30 @@ export default function ChipsPage() {
                 </ul>
             </DocSection>
         </div>
+    );
+}
+
+function ScrollRowExample() {
+    const [selected, setSelected] = useState<string | null>(null);
+    return (
+        <ExamplePreview caption="ScrollRow — revealKey 가 바뀌면 고른 칩(aria-pressed)을 줄 안으로 가져옵니다">
+            <div className="w-full max-w-md">
+                <ScrollRow label="카테고리" revealKey={selected ?? "all"}>
+                    <Chip selected={selected === null} onClick={() => setSelected(null)}>
+                        전체
+                    </Chip>
+                    {MANY_CATEGORIES.map((category) => (
+                        <Chip
+                            key={category}
+                            selected={selected === category}
+                            onClick={() => setSelected(selected === category ? null : category)}
+                        >
+                            {category}
+                            <span className="font-sans tabular-nums opacity-70">3</span>
+                        </Chip>
+                    ))}
+                </ScrollRow>
+            </div>
+        </ExamplePreview>
     );
 }
