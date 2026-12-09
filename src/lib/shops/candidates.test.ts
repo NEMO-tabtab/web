@@ -146,6 +146,13 @@ describe("검수 파일에 합치기", () => {
         expect(mergeCandidates([], [a, twin], ["서울특별시"]).candidates).toEqual([a]);
     });
 
+    it("상가업소번호가 없는 후보(받은 목록·손으로 더한 것)는 이름·주소로만 같은 곳인지 보고, 여럿을 한꺼번에 합쳐도 서로 지우지 않는다", () => {
+        const byHand = (name: string, address: string) => ({ ...a, sourceId: undefined, name, address });
+        const { candidates, added } = mergeCandidates([], [byHand("가게X", "주소 1"), byHand("가게Y", "주소 2")], []);
+        expect(added.map((each) => each.name)).toEqual(["가게X", "가게Y"]);
+        expect(mergeCandidates(candidates, [byHand("가게X", "주소 1")], []).added).toEqual([]);
+    });
+
     it("이번 자료에 없는 후보는 지우지 않고 알려 준다 — 뽑은 시도 안에서만, 손으로 더한 후보는 빼고", () => {
         const busan = { ...b, sourceId: "MA03", sido: "부산광역시", region: "26110" };
         const byHand = { ...b, name: "손으로 더한 가챠", sourceId: undefined };

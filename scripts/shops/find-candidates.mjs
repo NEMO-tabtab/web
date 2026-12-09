@@ -3,6 +3,8 @@
  * 가챠샵 후보 뽑기·싣기. 쓰는 법은 scripts/shops/README.md
  *
  *   node scripts/shops/find-candidates.mjs find <상가정보 CSV>...   후보를 뽑아 candidates.json 에 합친다
+ *   node scripts/shops/find-candidates.mjs import <엑셀·CSV>...     받은 가게 목록을 이미 있는 곳과 견주어 후보로 더한다
+ *   node scripts/shops/find-candidates.mjs resolve                  합칠지 확인(merge-review.json)의 결정을 적용한다
  *   node scripts/shops/find-candidates.mjs apply                    검수를 통과한 후보를 public/shops/index.json 에 더한다
  */
 import { createReadStream, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,10 +13,12 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { FRANCHISES, applyReviewed, mergeCandidates, splitCsvLine, toCandidate } from "./candidates.mjs";
+import { runImport, runResolve } from "./import-command.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CANDIDATES = path.join(here, "candidates.json");
 const INDEX = path.join(here, "../../public/shops/index.json");
+const REVIEW = path.join(here, "merge-review.json");
 
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 4)}\n`);
@@ -90,8 +94,10 @@ const [command, ...rest] = process.argv.slice(2);
 try {
     if (command === "find") await find(rest);
     else if (command === "apply") apply();
+    else if (command === "import") await runImport(rest, { candidates: CANDIDATES, index: INDEX, review: REVIEW });
+    else if (command === "resolve") runResolve({ candidates: CANDIDATES, index: INDEX, review: REVIEW });
     else {
-        console.error("쓰는 법: find-candidates.mjs find <CSV>... | apply");
+        console.error("쓰는 법: find-candidates.mjs find <상가정보 CSV>... | import <엑셀·CSV>... | resolve | apply");
         process.exitCode = 1;
     }
 } catch (error) {
