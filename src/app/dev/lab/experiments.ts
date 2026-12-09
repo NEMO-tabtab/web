@@ -60,6 +60,21 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 389,
+        title: "금액·숫자도 손글씨로 — 숫자를 고딕으로 고정한 규칙 고치기",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 손글씨 숫자가 작은 크기와 세로로 쌓은 금액에서도 읽히는지 휴대폰에서 봐야 해요.",
+        checks: [
+            "0~9와 쉼표가 손글씨로도 헷갈리지 않는지(특히 1과 7, 0과 6, 3과 8)",
+            "12px 안팎의 작은 금액·날짜·바코드 번호가 읽히는지",
+            "세로로 쌓은 금액의 쉼표와 자릿수가 가지런한지(‘숫자 폭 재기’의 차이가 작은지)",
+            "숫자만 다른 손글씨(감자꽃·푸어스토리·패트릭 핸드)가 개구보다 읽기 쉬운지",
+            "한글까지 손글씨로 바꿀 때 받는 글꼴 양이 참을 만한지(화면 맨 아래의 숫자)",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+    {
         issue: 380,
         title: "누끼 잣대(굿즈 시험 사진 세트)와 개선 방법 비교, MobileSAM으로 직접 오리기",
         status: "testing",
