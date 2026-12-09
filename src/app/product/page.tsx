@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
 import { Badge, Button, Chip, EmptyState, Icon, Input, PageHeader, PageShell } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
 import { ScrollRow } from "@/components/common/ScrollRow";
@@ -11,6 +12,7 @@ import { CutoutBackfill } from "@/components/product/CutoutBackfill";
 import { SeriesShelves } from "@/components/product/SeriesShelves";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
 import { Tabs } from "@/components/common/Tabs";
+import { barcodeForEmptyResult, registerWithBarcodeHref, scannedQuery } from "@/lib/barcodeSearch";
 import type { Product } from "@/lib/db";
 import { useProducts } from "@/lib/db/hooks";
 import {
@@ -135,6 +137,10 @@ interface ProductBrowserProps {
 function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
     const inputRef = useRef<HTMLInputElement>(null);
     const [sortOpen, setSortOpen] = useState(false);
+    // 검색칸 오른쪽 버튼으로 바코드를 찍어 찾는다(#442)
+    const [scanOpen, setScanOpen] = useState(false);
+    /** 방금 찍어 검색칸에 넣은 번호 — 숫자가 아닌 바코드도 결과가 없을 때 '바코드'로 알아보려고 적어 둔다 */
+    const [scannedCode, setScannedCode] = useState<string | null>(null);
 
     // 카드가 많으면 글자마다 목록을 다시 그리느라 입력이 버벅인다 — 입력 칸은 바로, 목록은 한 박자 늦게 따라간다
     const shown = useDeferredValue(query);
@@ -150,18 +156,33 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
     const shelves = useMemo(() => collectSeries(results), [results]);
     const loose = useMemo(() => results.filter((product) => !product.catalog).length, [results]);
     const openSeries = useMemo(
-        () => (query.series === null ? null : (collectSeries(products).find((each) => each.key === query.series) ?? null)),
+        () =>
+            query.series === null ? null : (collectSeries(products).find((each) => each.key === query.series) ?? null),
         [products, query.series],
     );
     const seriesView = shown.view === "series" && hasSeries;
 
     const update = (patch: Partial<ProductQuery>) => setQuery((prev) => ({ ...prev, ...patch }));
+    const closeScan = useCallback(() => setScanOpen(false), []);
+    /** 찍은 번호를 검색어로 넣는다. 걸려 있던 필터는 풀어, 찾는 굿즈가 가려지지 않게 한다 */
+    const handleScanned = useCallback(
+        (code: string) => {
+            setScanOpen(false);
+            setScannedCode(code);
+            setQuery((prev) => scannedQuery(prev, code));
+            inputRef.current?.blur();
+        },
+        [setQuery],
+    );
     // 정렬은 물건을 빼지 않으므로 그대로 둔다
     const clearConditions = () => setQuery((prev) => ({ ...EMPTY_QUERY, sort: prev.sort, view: prev.view }));
 
     const narrowed = isNarrowed(query);
     const sortLabel = SORT_OPTIONS.find((option) => option.value === query.sort)?.label;
     const searched = shown.q.trim();
+    // 결과가 없는데 검색칸이 바코드면 "이 바코드의 굿즈가 아직 없어요"로 등록까지 잇는다
+    const searchedBarcode = barcodeForEmptyResult(searched, scannedCode);
+    const hasOtherConditions = isNarrowed({ ...query, q: "" });
 
     return (
         <>
@@ -183,21 +204,35 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                     value={query.q}
                     onChange={(event) => update({ q: event.target.value })}
                     icon={<Icon name="search" className="text-lg" />}
+                    // 오른쪽 버튼 자리: 바코드 찍기(늘 보임) + 검색어 지우기(적었을 때만)
+                    className={query.q ? "!pr-[5.25rem]" : "!pr-14"}
                     trailing={
-                        query.q && (
+                        <span className="flex items-center">
+                            {query.q && (
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    shape="circle"
+                                    size="sm"
+                                    aria-label="검색어 지우기"
+                                    leftIcon={<Icon name="close-circle" className="text-lg" />}
+                                    onClick={() => {
+                                        update({ q: "" });
+                                        inputRef.current?.focus();
+                                    }}
+                                />
+                            )}
                             <Button
                                 type="button"
                                 variant="ghost"
                                 shape="circle"
-                                size="sm"
-                                aria-label="검색어 지우기"
-                                leftIcon={<Icon name="close-circle" className="text-lg" />}
-                                onClick={() => {
-                                    update({ q: "" });
-                                    inputRef.current?.focus();
-                                }}
+                                size="md"
+                                className="h-11 w-11"
+                                aria-label="바코드로 찾기"
+                                leftIcon={<Icon name="barcode" className="text-lg" />}
+                                onClick={() => setScanOpen(true)}
                             />
-                        )
+                        </span>
                     }
                 />
             </form>
@@ -237,8 +272,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                                 update({ listed: !query.listed });
                             }}
                         >
-                            내놓은 것
-                            <span className="font-sans tabular-nums opacity-70">{listedCount}</span>
+                            내놓은 것<span className="font-sans tabular-nums opacity-70">{listedCount}</span>
                         </Chip>
                     )}
                 </div>
@@ -301,7 +335,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                         />
                     )}
                     {loose > 0 && (
-                        <p className="text-ink-soft text-center text-[13px] font-bold">
+                        <p className="text-center text-[13px] font-bold text-ink-soft">
                             시리즈를 안 적은 물건 <span className="font-sans tabular-nums">{loose}</span>개는 전체
                             목록에서 볼 수 있어요.
                         </p>
@@ -333,6 +367,38 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                         />
                     ))}
                 </div>
+            ) : searchedBarcode ? (
+                <EmptyState
+                    title="이 바코드의 굿즈가 아직 없어요"
+                    description={`${searchedBarcode} 바코드로 등록한 굿즈를 찾지 못했어요. 이 바코드로 바로 등록할 수 있어요.`}
+                    action={
+                        <div className="flex flex-col items-center gap-3">
+                            <Link
+                                href={registerWithBarcodeHref(searchedBarcode)}
+                                className="sticker sticker-press rounded-full bg-ink px-5 py-2.5 font-display text-paper"
+                            >
+                                이 바코드로 등록하기
+                            </Link>
+                            {hasOtherConditions && (
+                                <Button
+                                    variant="ghost"
+                                    shape="pill"
+                                    onClick={() =>
+                                        update({
+                                            category: null,
+                                            place: null,
+                                            unnamed: false,
+                                            series: null,
+                                            listed: false,
+                                        })
+                                    }
+                                >
+                                    걸어 둔 조건 지우기
+                                </Button>
+                            )}
+                        </div>
+                    }
+                />
             ) : (
                 <EmptyState
                     title="맞는 물건이 없어요"
@@ -348,6 +414,14 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                     }
                 />
             )}
+
+            {/* 바코드를 찍는 창 — 열려 있는 동안만 카메라를 켠다(#442) */}
+            <BarcodeScanDialog
+                open={scanOpen}
+                onClose={closeScan}
+                onScanned={handleScanned}
+                problemHint="검색칸에 바코드 숫자를 직접 넣어도 돼요."
+            />
 
             {/* 라디오 대신 버튼 목록 — 라디오는 화살표 키로 옮기는 순간 값이 바뀌어, 고르자마자 닫으면 키보드로 고를 수 없다 */}
             <Modal open={sortOpen} onClose={() => setSortOpen(false)} title="정렬">
