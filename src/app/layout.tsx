@@ -10,7 +10,6 @@ import StoragePersist from "./components/StoragePersist";
 import TintProvider from "./components/TintProvider";
 import BottomNavigation from "@/components/common/BottomNavigation";
 import { NavTrail } from "@/components/common/NavTrail";
-import { RegisterQuickMenu } from "@/components/product/RegisterQuickMenu";
 import { StatsBeacon } from "@/components/stats/StatsBeacon";
 import { StatsConsentPrompt } from "@/components/stats/StatsConsentPrompt";
 import { LAUNCH_BOOT_SCRIPT } from "@/lib/launchSplash";
@@ -103,7 +102,6 @@ export default function RootLayout({
                     <div className="mx-auto flex min-h-dvh w-full max-w-[1600px]">
                         <AppChrome>
                             <BottomNavigation />
-                            <RegisterQuickMenu />
                         </AppChrome>
                         <div className="w-full min-w-0 flex-1 pb-16 sm:pb-0">{children}</div>
                     </div>

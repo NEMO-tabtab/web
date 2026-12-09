@@ -1,16 +1,30 @@
-import BottomNavigation from "@/components/common/BottomNavigation";
+import BottomNavigation, { type RegisterLook } from "@/components/common/BottomNavigation";
 import { Card, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
+import { NAV_TABS } from "@/lib/navTabs";
 
 import { ClassName, DocSection, ExamplePreview, PageHeader } from "../_components/DocSection";
 
-/** 다섯 갈래 — 이 앱의 주요 메뉴는 여기서 늘어나지 않는다 */
-const TABS = [
-    { label: "홈", href: "/" },
-    { label: "제품", href: "/product" },
-    { label: "지도", href: "/shops" },
-    { label: "분석", href: "/analysis" },
-    { label: "마이", href: "/user-info" },
+/** 다섯 갈래 — 이 앱의 주요 메뉴는 여기서 늘어나지 않는다. 순서와 주소의 원본은 src/lib/navTabs.ts */
+const TABS = NAV_TABS.map((tab) => ({ label: tab.label, to: tab.href ?? "등록 퀵 메뉴(창)를 연다" }));
+
+/** 가운데 등록 칸의 모양 — 앱은 line 을 쓴다. 바꾸려면 BottomNavigation.tsx 의 REGISTER_LOOK 한 줄 */
+const LOOKS: { look: RegisterLook; title: string; body: string }[] = [
+    {
+        look: "plain",
+        title: "plain — 다른 칸과 같게",
+        body: "+ 줄 아이콘만 다릅니다. 가장 조용하지만 가운데 칸이 눈에 띄지 않습니다.",
+    },
+    {
+        look: "line",
+        title: "line — 동그라미 안의 + (앱의 기본)",
+        body: "선만으로 구별합니다. 색도 채움도 더하지 않고, 아이콘만 살짝 커집니다.",
+    },
+    {
+        look: "fill",
+        title: "fill — 먹 채운 동그라미",
+        body: "채움으로 구별합니다. 가장 눈에 띄지만 모든 화면에 먹 채움이 하나 더 생깁니다.",
+    },
 ];
 
 /** 좁은 화면 / 넓은 화면 — 같은 컴포넌트가 CSS 만으로 두 모습이 된다 */
@@ -71,24 +85,43 @@ export default function NavigationPage() {
 
             <DocSection
                 title="갈래"
-                description="다섯 개 고정. 여섯 번째가 필요해지면 메뉴가 아니라 정보 구조를 고칩니다. 지도를 넣을 때(#159) 등록을 떠 있는 퀵 메뉴로 옮긴 것이 그 예입니다."
+                description="다섯 개 고정, 가운데가 등록입니다. 여섯 번째가 필요해지면 메뉴가 아니라 정보 구조를 고칩니다. 지도를 넣을 때(#159) 등록을 밖으로 옮기고, 분석을 홈의 카드로 옮기며(#393) 등록을 가운데로 되돌린 것이 그 예입니다."
             >
                 <Card padding="none" className="overflow-hidden">
                     <ul>
                         {TABS.map((tab, index) => (
                             <li
-                                key={tab.href}
+                                key={tab.label}
                                 className={cn(
                                     "flex items-baseline justify-between gap-4 px-4 py-2.5",
                                     index > 0 && "border-line border-t",
                                 )}
                             >
                                 <span className="text-sm font-bold">{tab.label}</span>
-                                <ClassName>{tab.href}</ClassName>
+                                <ClassName>{tab.to}</ClassName>
                             </li>
                         ))}
                     </ul>
                 </Card>
+            </DocSection>
+
+            <DocSection
+                title="등록 칸"
+                description="가운데 칸은 화면으로 가지 않고 등록 퀵 메뉴(빠른 등록·자세히 등록·바코드)를 엽니다. 다른 칸과 얼마나 구별해 보일지는 셋 중에서 고릅니다."
+            >
+                <div className="space-y-4">
+                    {LOOKS.map(({ look, title, body }) => (
+                        <ExamplePreview key={look} className="justify-center" caption={`${title} — ${body}`}>
+                            <div className="w-[390px] max-w-full bg-paper">
+                                <BottomNavigation preview registerLook={look} />
+                            </div>
+                        </ExamplePreview>
+                    ))}
+                </div>
+                <Text size="sm" tone="muted">
+                    앱이 쓰는 모양은 <ClassName>BottomNavigation.tsx</ClassName> 의 <ClassName>REGISTER_LOOK</ClassName>{" "}
+                    한 줄입니다. 셋 모두 다른 칸의 아이콘 자리(24px)를 늘리지 않아 하단 메뉴의 높이는 그대로입니다.
+                </Text>
             </DocSection>
 
             <DocSection title="아이콘" description="색을 쓰지 않으므로 활성 여부는 획 두께가 말합니다.">
@@ -118,6 +151,8 @@ export default function NavigationPage() {
                         <li>
                             <Text size="sm" tone="muted">
                                 고정 모드는 <ClassName>z-40</ClassName> — 떠 있는 버튼(z-30) 위, 모달(z-50) 아래입니다.
+                                등록 퀵 메뉴 창은 내비 밖에 그려, 내비의 쌓임 맥락과 &apos;주요 메뉴&apos; 영역에 갇히지
+                                않습니다.
                             </Text>
                         </li>
                         <li>
@@ -134,9 +169,16 @@ export default function NavigationPage() {
                         </li>
                         <li>
                             <Text size="sm" tone="muted">
-                                몰입 플로우(<ClassName>/product/add</ClassName> · <ClassName>/product/edit</ClassName> ·{" "}
-                                <ClassName>/barcode</ClassName>)에서는 저장 바·스캐너와 부딪히지 않도록 내비가 스스로
-                                사라집니다.
+                                몰입 플로우(<ClassName>/product/add</ClassName> · <ClassName>/product/quick</ClassName>{" "}
+                                · <ClassName>/product/edit</ClassName> · <ClassName>/barcode</ClassName>)에서는 저장
+                                바·스캐너와 부딪히지 않도록 내비가 스스로 사라집니다. 등록 퀵 메뉴가 보내는 화면이 모두
+                                여기에 듭니다.
+                            </Text>
+                        </li>
+                        <li>
+                            <Text size="sm" tone="muted">
+                                분석(<ClassName>/analysis</ClassName>)은 칸이 아니라 홈의 작은 카드로 들어가는 안쪽
+                                화면입니다. 뒤로 가기 화살표가 있고, 어느 칸도 켜지지 않습니다.
                             </Text>
                         </li>
                         <li>

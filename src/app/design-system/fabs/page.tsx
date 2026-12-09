@@ -17,7 +17,7 @@ export default function FabsPage() {
         <div className="space-y-16">
             <PageHeader
                 title="FAB"
-                description="떠 있는 동그란 먹선 버튼. 그림자로 띄우지 않고, 눌리는 반응(sticker-press)으로만 살아 있음을 알립니다."
+                description="떠 있는 동그란 먹선 버튼. 그림자로 띄우지 않고, 눌리는 반응(sticker-press)으로만 살아 있음을 알립니다. 지금 앱에는 떠 있는 버튼이 없습니다 — 등록은 하단 메뉴 가운데 칸으로 옮겼습니다(#393)."
             />
 
             <DocSection
@@ -57,7 +57,7 @@ export default function FabsPage() {
                 title="글자와 함께"
                 description="아이콘만으로는 처음 보는 사람이 무엇인지 알기 어려울 때 label 을 줍니다. 둥근 버튼 대신 아이콘과 글자가 함께 있는 알약이 됩니다."
             >
-                <ExamplePreview className="gap-4" caption='label="등록"  ·  label="바코드"'>
+                <ExamplePreview className="gap-4" caption='label="등록"  ·  label="바코드" — 예전 등록 퀵 메뉴의 모습'>
                     <FAB variant="solid" label="바코드" icon={<PlusIcon />} aria-label="바코드 스캔" />
                     <FAB variant="ink" label="등록" icon={<PlusIcon />} aria-label="빠른 등록" />
                 </ExamplePreview>

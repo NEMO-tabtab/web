@@ -1,38 +1,82 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import Link from "next/link";
 
-import { FAB, Icon } from "@/components/common";
+import { Icon, IconTile, type IconName } from "@/components/common";
+import { Modal } from "@/components/common/Modal";
+import { cn } from "@/lib/cn";
 
 /**
- * 물건 등록 퀵 메뉴 — 떠 있는 바코드 스캔·등록 버튼. 등록(+)은 사진만으로 끝나는 빠른 등록(#199)으로 간다.
- * 하단 메뉴의 '등록' 자리를 '지도'에 내주면서(#159) 등록은 이 버튼으로 한다. 주요 화면 어디서든 같은 자리에 뜬다.
- * 마이(설정)와 몰입 화면(등록·수정·스캐너), 내부 지도처럼 화면을 꽉 쓰는 곳에는 띄우지 않는다.
+ * 물건 등록 퀵 메뉴 — 하단 메뉴 가운데 '등록' 칸을 누르면 열리는 창(#393).
+ * 예전에는 화면 위에 떠 있는 바코드·등록 버튼이었다. 등록하는 길 세 가지를 한곳에 모아 보여 준다.
+ * 길이 가는 화면은 모두 하단 메뉴를 숨기는 몰입 화면이다(src/lib/navTabs.ts).
  */
-const SHOWN_ON = ["/", "/product", "/shops", "/analysis"];
+const WAYS = [
+    {
+        href: "/product/quick",
+        title: "빠른 등록",
+        hint: "사진만 찍어 여러 개를 한 번에 기록해요.",
+        icon: "camera",
+        primary: true,
+    },
+    {
+        href: "/product/add",
+        title: "자세히 등록",
+        hint: "이름·가격·보관 장소까지 하나씩 적어요.",
+        icon: "pencil",
+        primary: false,
+    },
+    {
+        href: "/barcode",
+        title: "바코드로 등록",
+        hint: "바코드를 찍어서 제품 이름을 찾아요.",
+        icon: "barcode",
+        primary: false,
+    },
+] as const satisfies readonly { href: string; title: string; hint: string; icon: IconName; primary: boolean }[];
 
-export function RegisterQuickMenu() {
-    const pathname = usePathname();
-    if (!SHOWN_ON.includes(pathname)) return null;
+export interface RegisterQuickMenuProps {
+    open: boolean;
+    onClose: () => void;
+    /** 길을 골라 다른 화면으로 갈 때. 창은 닫는다 — 되돌아왔을 때 열려 있지 않게 */
+    onNavigate: () => void;
+}
 
+export function RegisterQuickMenu({ open, onClose, onNavigate }: RegisterQuickMenuProps) {
     return (
-        // 좁은 화면에선 하단 탭 바 위로 띄우고, 넓은 화면에선 내비가 왼쪽 레일로 옮겨 가므로 화면 아래에 바짝 붙인다
-        <div className="fixed bottom-20 right-4 z-30 flex flex-col items-end gap-3 sm:bottom-7">
-            {/* 아이콘만으로는 처음 보는 사람이 무엇인지 몰라서 글자를 함께 둔다(#347) */}
-            <FAB
-                href="/barcode"
-                variant="solid"
-                label="바코드"
-                aria-label="바코드 스캔"
-                icon={<Icon name="barcode" className="text-xl" />}
-            />
-            <FAB
-                href="/product/quick"
-                variant="ink"
-                label="등록"
-                aria-label="빠른 등록"
-                icon={<Icon name="plus" className="text-xl" strokeWidth={2.6} />}
-            />
-        </div>
+        <Modal open={open} onClose={onClose} title="물건을 어떻게 등록할까요?">
+            <ul className="space-y-2.5">
+                {WAYS.map((way) => (
+                    <li key={way.href}>
+                        <Link
+                            href={way.href}
+                            onClick={onNavigate}
+                            className={cn(
+                                "sticker sticker-press flex items-center gap-3 rounded-nemo px-3.5 py-3",
+                                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                                // 가장 자주 쓰는 길 하나만 먹 채움 — 이 창의 강조 1단계
+                                way.primary ? "bg-ink text-paper" : "bg-paper text-ink",
+                            )}
+                        >
+                            <IconTile tone={way.primary ? "default" : "muted"} size="md" shape="circle">
+                                <Icon name={way.icon} />
+                            </IconTile>
+                            <span className="min-w-0 flex-1">
+                                <span className="block break-keep text-sm font-bold">{way.title}</span>
+                                <span
+                                    className={cn(
+                                        "block break-keep text-xs",
+                                        way.primary ? "text-paper/80" : "text-ink-soft",
+                                    )}
+                                >
+                                    {way.hint}
+                                </span>
+                            </span>
+                            <Icon name="chevron-right" className={cn("text-lg", !way.primary && "text-ink-soft")} />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </Modal>
     );
 }
