@@ -7,7 +7,7 @@ import { ClassName, DocSection, ExamplePreview, PageHeader } from "./_components
 const PRINCIPLES = [
     {
         title: "손그림 흑백 라인아트",
-        body: "화이트 종이 위에 2px 먹선. 면이 아니라 선으로 구조를 잘라 만든다. 러프한 손맛이 기본값이다.",
+        body: "종이색 위에 2px 먹선. 면이 아니라 선으로 구조를 잘라 만든다. 러프한 손맛이 기본값이다.",
     },
     {
         title: "색은 절제, 선이 주인공",
@@ -31,7 +31,7 @@ const LADDER = [
     { step: "1 · 최강", name: "먹 채움", cls: "sticker bg-ink text-paper", use: "화면당 하나 — 주 동작" },
     { step: "2 · 중간", name: "먹선 아웃라인", cls: "sticker bg-paper", use: "카드 · 보조 버튼 · 칩" },
     { step: "3 · 약함", name: "옅은 헤어라인", cls: "border border-line bg-paper", use: "목록 구분 · 정보 행" },
-    { step: "4 · 면", name: "cream 면", cls: "bg-cream", use: "이미지 영역 · 비활성 면" },
+    { step: "4 · 면", name: "cream 면", cls: "bg-cream", use: "이미지 영역 · 옅은 면 (비활성 칸은 sand)" },
 ];
 
 const DEVICES = [

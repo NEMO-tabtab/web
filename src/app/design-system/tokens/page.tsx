@@ -1,25 +1,41 @@
-import { Card, Divider, Text } from "@/components/common";
+import { Badge, Card, Divider, Text } from "@/components/common";
 import { NemoFace } from "@/components/NemoFace";
 import { cn } from "@/lib/cn";
+import { COLOR_TOKENS } from "@/lib/designTokens/colors";
+import { showRatio } from "@/lib/designTokens/contrast";
+import { evaluate, type PairResult } from "@/lib/designTokens/pairs";
 
 import { ClassName, DocSection, ExamplePreview, PageHeader } from "../_components/DocSection";
 import { SwatchGrid, type SwatchItem } from "../_components/Swatch";
 
-// 리터럴 클래스 문자열 — 조합하면 Tailwind 스캐너가 못 보고 규칙을 방출하지 않는다.
+// 값은 colors.ts 에서 가져온다(견본에 값을 따로 적지 않는다). 클래스는 리터럴 문자열 — 조합하면 Tailwind 스캐너가 못 보고 규칙을 방출하지 않는다.
+const hex = (value: string) => value.toUpperCase();
+
 const SURFACE: readonly SwatchItem[] = [
-    { name: "paper", hex: "#FFFFFF", className: "bg-paper", note: "바탕 · 카드 · 입력창" },
-    { name: "cream", hex: "#F7F6F3", className: "bg-cream", note: "이미지 영역 · 옅은 면" },
-    { name: "line", hex: "#E9E7E2", className: "bg-line", note: "옅은 구분선 (헤어라인)" },
+    { name: "paper", hex: hex(COLOR_TOKENS.paper), className: "bg-paper", note: "바탕 · 카드 · 입력창" },
+    { name: "cream", hex: hex(COLOR_TOKENS.cream), className: "bg-cream", note: "이미지 영역 · 옅은 면" },
+    { name: "sand", hex: hex(COLOR_TOKENS.sand), className: "bg-sand", note: "사진 없는 자리 · 비활성 칸" },
+];
+
+const LINES: readonly SwatchItem[] = [
+    { name: "line", hex: hex(COLOR_TOKENS.line), className: "bg-line", note: "옅은 구분선 (헤어라인)" },
+    {
+        name: "stone",
+        hex: hex(COLOR_TOKENS.stone),
+        className: "bg-stone",
+        note: "도드라진 선 · 사진 없는 자리의 아이콘",
+    },
 ];
 
 const INK: readonly SwatchItem[] = [
-    { name: "ink", hex: "#1C1B19", className: "bg-ink", note: "먹선 · 채움 · 본문 텍스트" },
-    { name: "ink-soft", hex: "#8B8680", className: "bg-ink-soft", note: "보조 텍스트 전용 · 본문 금지" },
+    { name: "ink", hex: hex(COLOR_TOKENS.ink), className: "bg-ink", note: "먹선 · 채움 · 본문 텍스트" },
+    { name: "ink-mid", hex: hex(COLOR_TOKENS.inkMid), className: "bg-ink-mid", note: "부제목 · 날짜 같은 보조 정보" },
+    { name: "ink-soft", hex: hex(COLOR_TOKENS.inkSoft), className: "bg-ink-soft", note: "보조 설명 · 캡션 · 비활성" },
 ];
 
 const POINT: readonly SwatchItem[] = [
-    { name: "cheek", hex: "#F0C1B2", className: "bg-cheek", note: "볼터치 — 유일한 포인트 컬러" },
-    { name: "danger", hex: "#D0554E", className: "bg-danger", note: "삭제 · 오류 전용" },
+    { name: "cheek", hex: hex(COLOR_TOKENS.cheek), className: "bg-cheek", note: "볼터치 — 유일한 포인트 컬러" },
+    { name: "danger", hex: hex(COLOR_TOKENS.danger), className: "bg-danger", note: "삭제 · 오류 전용" },
 ];
 
 // 견본은 리터럴 클래스가 박힌 JSX 그대로 둔다 — 클래스 이름을 문자열로 조립하지 않는다.
@@ -28,6 +44,11 @@ const TEXT_TOKENS = [
         cls: "text-ink",
         label: "본문과 제목 — 기본값",
         sample: <span className="text-ink">가치 있는 물건을 기록하세요</span>,
+    },
+    {
+        cls: "text-ink-mid",
+        label: "부제목 · 날짜 같은 보조 정보",
+        sample: <span className="text-ink-mid">2026.12.10 등록 · 5개 중 2번째</span>,
     },
     {
         cls: "text-ink-soft",
@@ -52,19 +73,65 @@ const Z_INDEX = [
     { value: "z-50", body: "모달 백드롭과 본체" },
 ];
 
+/** 자동 시험(src/lib/designTokens/tokens.test.ts)과 같은 계산 */
+const CONTRAST = evaluate(COLOR_TOKENS);
+
+/** 기준을 넘으면 통과, 못 넘어도 장식선이면 장식, 아니면 미달 */
+function verdict(result: PairResult) {
+    if (result.pass) return { label: "통과", variant: "neutral" } as const;
+    if (result.spec.decorative) return { label: "장식", variant: "warning" } as const;
+    return { label: "미달", variant: "danger" } as const;
+}
+
+function ContrastRow({ result, first }: { result: PairResult; first: boolean }) {
+    const { label, variant } = verdict(result);
+    return (
+        <div className={cn("flex items-center gap-3 px-4 py-2.5", !first && "border-t border-line")}>
+            {/* 견본의 색은 토큰 값에서 계산한 데이터라 인라인으로 칠한다 */}
+            <span
+                aria-hidden="true"
+                className="flex h-9 w-14 shrink-0 items-center justify-center rounded-nemo border border-line text-sm font-bold"
+                style={{ background: result.bg, color: result.fg }}
+            >
+                가나 Aa
+            </span>
+            <span className="min-w-0 flex-1 text-[13px]">{result.spec.label}</span>
+            <span className="w-24 shrink-0 text-right text-[11px] tabular-nums text-ink-soft">
+                {showRatio(result.ratio)}:1 · 기준 {result.spec.need}:1
+            </span>
+            <Badge size="sm" variant={variant}>
+                {label}
+            </Badge>
+        </div>
+    );
+}
+
 export default function TokensPage() {
     return (
         <div className="space-y-16">
             <PageHeader
                 title="Colors & Tokens"
-                description="종이 · 먹 · 옅은 선. 여기에 볼터치와 danger 를 더한 일곱 개가 팔레트 전부입니다."
+                description="종이 · 먹 · 선에 중간색(sand · stone · ink-mid)을 더하고, 볼터치와 danger 를 더한 열 개가 팔레트 전부입니다."
             />
 
-            <DocSection title="면 — paper · cream · line" description="바탕과 옅은 면. 세 값 모두 거의 무채색입니다.">
+            <DocSection
+                title="면 — paper · cream · sand"
+                description="바탕과 면. 순백이 아니라 살짝 따뜻한 종이색이고, sand 는 사진이 없는 자리와 비활성 칸에 씁니다."
+            >
                 <SwatchGrid items={SURFACE} />
             </DocSection>
 
-            <DocSection title="먹 — ink · ink-soft" description="구조 · 텍스트 · 채움을 전부 담당하는 두 단계.">
+            <DocSection
+                title="선 — line · stone"
+                description="옅은 구분선은 장식, 도드라진 선과 아이콘에는 stone 을 씁니다."
+            >
+                <SwatchGrid items={LINES} />
+            </DocSection>
+
+            <DocSection
+                title="먹 — ink · ink-mid · ink-soft"
+                description="구조 · 텍스트 · 채움을 전부 담당하는 세 단계."
+            >
                 <SwatchGrid items={INK} />
             </DocSection>
 
@@ -91,6 +158,17 @@ export default function TokensPage() {
                             <span className="flex-1 text-sm">{token.sample}</span>
                             <span className="text-ink-soft w-56 shrink-0 text-[11px]">{token.label}</span>
                         </div>
+                    ))}
+                </Card>
+            </DocSection>
+
+            <DocSection
+                title="글자 대비"
+                description="글자와 바탕이 실제로 맞닿는 짝입니다. 본문 글자는 4.5:1, 큰 글자와 부품의 경계는 3:1 이 기준이고, 색을 고치면 자동 시험이 같은 표로 확인합니다."
+            >
+                <Card padding="none" className="overflow-hidden">
+                    {CONTRAST.map((result, index) => (
+                        <ContrastRow key={result.spec.id} result={result} first={index === 0} />
                     ))}
                 </Card>
             </DocSection>

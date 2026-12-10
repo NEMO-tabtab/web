@@ -50,7 +50,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
                         aria-describedby={describedBy}
                         className={cn(
                             "field text-ink placeholder:text-ink-soft block",
-                            "disabled:!bg-cream disabled:text-ink-soft disabled:cursor-not-allowed",
+                            "disabled:!bg-sand disabled:text-ink-soft disabled:cursor-not-allowed",
                             icon && "!pl-10",
                             trailing && "!pr-11",
                             error && "!border-danger",

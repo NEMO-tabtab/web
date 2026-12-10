@@ -63,7 +63,13 @@ export function ProductCard({
                 )}
             >
                 {/* 목록용 썸네일 — 사진 위에는 인쇄 질감을 한 겹 덮는다 */}
-                <span className="sticker rounded-nemo bg-cream relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden">
+                <span
+                    className={cn(
+                        "sticker rounded-nemo relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden",
+                        // 사진이 없는 자리는 한 단계 진한 면(sand)에 옅은 선 색(stone) 아이콘
+                        imageSrc ? "bg-cream" : "bg-sand text-stone",
+                    )}
+                >
                     {imageSrc ? (
                         <>
                             <Image
@@ -85,7 +91,7 @@ export function ProductCard({
 
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-[13.5px] font-bold">{name}</p>
-                    {description && <p className="text-ink-soft mt-0.5 truncate text-[11.5px]">{description}</p>}
+                    {description && <p className="text-ink-mid mt-0.5 truncate text-[11.5px]">{description}</p>}
                     {meta && <div className="mt-1 flex flex-wrap items-center gap-1.5">{meta}</div>}
                 </div>
 
@@ -103,7 +109,12 @@ export function ProductCard({
             className={cn("sticker sticker-press rounded-nemo bg-paper block overflow-hidden", className)}
         >
             {/* 오브제 무대 — 옅은 면 위에 물건이 놓인 듯한 콘택트 섀도가 깔린다 */}
-            <div className="obj-stage bg-cream relative flex aspect-square items-center justify-center overflow-hidden">
+            <div
+                className={cn(
+                    "obj-stage relative flex aspect-square items-center justify-center overflow-hidden",
+                    imageSrc ? "bg-cream" : "bg-sand text-stone",
+                )}
+            >
                 {imageSrc ? (
                     <>
                         <Image
@@ -127,7 +138,7 @@ export function ProductCard({
             {/* 정보 영역 — 이미지와는 2px 먹선으로 끊는다 */}
             <div className="border-ink border-t-2 px-2.5 py-1.5">
                 <p className="truncate text-[13px] font-bold">{name}</p>
-                {description && <p className="text-ink-soft mt-0.5 line-clamp-2 text-[11.5px]">{description}</p>}
+                {description && <p className="text-ink-mid mt-0.5 line-clamp-2 text-[11.5px]">{description}</p>}
                 {meta && <div className="mt-1 flex flex-wrap items-center gap-1.5">{meta}</div>}
                 <div className="mt-1">
                     <Price value={price} size="sm" />

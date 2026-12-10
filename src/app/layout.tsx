@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
-    themeColor: "#ffffff",
+    themeColor: "#fbf9f5", // 종이색(paper) — src/lib/designTokens/tokens.test.ts 가 토큰과 같은지 확인한다
     // 하단 내비를 화면 끝까지 붙이려면 safe-area 값이 필요하다 (cover가 아니면 항상 0)
     viewportFit: "cover",
 };

@@ -3,6 +3,7 @@
 import React from "react";
 
 import { cn } from "@/lib/cn";
+import { COLOR_TOKENS } from "@/lib/designTokens/colors";
 import { toPercent } from "@/lib/format";
 
 /* ------------------------------------------------------------------ *
@@ -10,23 +11,21 @@ import { toPercent } from "@/lib/format";
  * ------------------------------------------------------------------ */
 
 /**
- * SVG 의 stroke/fill 속성은 Tailwind 클래스를 받을 수 없어 토큰 값을 그대로 복제한다.
- * globals.css 의 `@theme` 과 값이 어긋나지 않게 함께 고칠 것.
+ * SVG 의 stroke/fill 속성은 Tailwind 클래스를 받을 수 없어 토큰 값을 가져다 쓴다.
+ * 값은 src/lib/designTokens/colors.ts 한 곳에서 오고, tailwind.config.ts·globals.css 와 같은지 시험이 지킨다.
  */
-const INK = "#1c1b19"; // --color-ink
-const INK_SOFT = "#8b8680"; // --color-ink-soft
-const LINE = "#e9e7e2"; // --color-line
+const { ink: INK, inkSoft: INK_SOFT, line: LINE, stone: STONE, cream: CREAM } = COLOR_TOKENS;
 
 /**
  * 도넛 조각 명도 단계. 색이 아니라 밝기로만 구분하므로 **순서가 곧 의미**다 —
  * 슬롯을 돌려쓰지 않고 앞에서부터 차례로 채운다. 항목이 5개를 넘으면 호출부에서
  * 뒤쪽을 "기타"로 묶어 넘길 것(단계를 늘리면 인접한 두 조각을 구분할 수 없다).
  *
- * 가장 옅은 단계(#e9e7e2)는 흰 바탕과 대비가 1.2:1 뿐이라 **채움만으로는 보이지 않는다.**
+ * 가장 옅은 단계(cream)는 종이색 바탕과 대비가 1.1:1 뿐이라 **채움만으로는 보이지 않는다.**
  * 그래서 조각마다 2px 먹선 윤곽 + 조각 사이 바탕 간격을 함께 준다 — 강조 위계 2단계와 같은 원리로,
  * 이 시스템에서 경계를 만드는 것은 색이 아니라 선이다.
  */
-export const donutRamp = [INK, INK_SOFT, "#c9c5be", LINE] as const;
+export const donutRamp = [INK, STONE, LINE, CREAM] as const;
 
 /** y축 눈금 폭. 라벨("8,000만")이 잘리지 않을 만큼만 비운다. */
 const AXIS_GUTTER = 54;

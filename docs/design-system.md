@@ -7,13 +7,13 @@
 
 ## 시각 언어 한 줄
 
-손그림 흑백 라인아트. 흰 바탕에 먹선, 포인트는 볼터치 색 하나. 강조는 색이 아니라 채움과 선으로 만든다.
+손그림 흑백 라인아트. 살짝 따뜻한 종이색 바탕에 먹선, 포인트는 볼터치 색 하나. 강조는 색이 아니라 채움과 선으로 만든다.
 
 ## 지금 있는 토큰
 
 | 종류 | 이름 | 비고 |
 |---|---|---|
-| 색 7개 | `paper`, `cream`, `ink`, `ink-soft`, `line`, `cheek`, `danger` | `cheek`는 정서적 강조에만, `danger`는 삭제·오류에만. `cheek`은 아래 "앱 색"이 바꿀 수 있다 |
+| 색 10개 | `paper`, `cream`, `sand`, `line`, `stone`, `ink`, `ink-mid`, `ink-soft`, `cheek`, `danger` | `sand`(중간 면)는 사진 없는 자리·비활성 칸, `stone`(강한 선)은 도드라진 선과 사진 없는 자리의 아이콘, `ink-mid`(중간 글자)는 부제목·날짜에. `cheek`는 정서적 강조에만, `danger`는 삭제·오류에만. `cheek`은 아래 "앱 색"이 바꿀 수 있다 |
 | 글꼴 2개 | `font-display`(Gaegu, 제목 1~3단계), `font-sans`(Noto Sans KR) | 숫자는 늘 `font-sans` |
 | 모서리 2개 | `rounded-nemo`, `rounded-full` | 쓰인 곳 28 : 32, 그 밖의 값은 1곳 |
 | 포커스 링 | `outline-3` (3px) | |
@@ -29,10 +29,10 @@
 - 강도: 권장 / 확인: 리뷰
 - 예시: 남은 예외는 `border-gray-200` 1곳과 `src/components/analysis/Charts.tsx`의 색 상수(토큰 값의 사본)다.
 
-**U2. 색 값을 고칠 때는 두 곳을 함께 고친다**
-- 규칙: `tailwind.config.ts`의 `colors`와 `src/app/globals.css`의 `:root`를 같은 PR에서 같은 값으로 고친다.
-- 이유: P5. 한쪽만 고치면 유틸리티와 손그림 장치의 색이 조용히 갈린다(두 파일의 주석 참고).
-- 강도: 권장 / 확인: 리뷰
+**U2. 색 값을 고칠 때는 세 곳을 함께 고친다**
+- 규칙: `tailwind.config.ts`의 `colors`, `src/app/globals.css`의 `:root`, 클래스를 쓸 수 없는 코드(캔버스·SVG)가 가져다 쓰는 `src/lib/designTokens/colors.ts`를 같은 PR에서 같은 값으로 고친다. 글자와 바탕의 색은 대비 4.5:1(큰 글자·부품 경계는 3:1)을 넘는 짝으로만 쓰고, 새 짝이 생기면 `src/lib/designTokens/pairs.ts`에 한 줄을 더한다.
+- 이유: P5. 한쪽만 고치면 유틸리티와 손그림 장치의 색이 조용히 갈린다(두 파일의 주석 참고). 대비는 눈으로 가늠하면 보조 글자가 조용히 흐려진다(#390).
+- 강도: 권장 / 확인: 자동(`src/lib/designTokens/tokens.test.ts`가 세 곳이 같은지, 주소창 색·앱 설치 정보의 바탕 색이 `paper`와 같은지, 모든 글자·바탕 짝이 기준을 넘는지, 옛 색 값이 화면 코드에 남지 않았는지 확인한다)
 
 **U3. 글자 크기는 정해진 단계만 쓴다**
 - 규칙: Tailwind 기본 단계(`text-xs` ~ `text-3xl`)와 지금 널리 쓰이는 `text-[11px]`, `text-[13px]`만 쓴다. `text-[12px]`은 `text-xs`로 쓰고, 그 밖의 임의 크기는 새로 넣지 않는다.
@@ -86,9 +86,11 @@
 - 캐릭터 그림은 화면에서만 물듭니다. 내려받는 그림(`src/lib/nemo/exportSvg.ts`)은 원래 볼 색 그대로입니다.
 - 먹선·글자·채움 버튼·포커스 링·`danger`는 바꾸지 않습니다. 강조는 여전히 채움과 선으로 만듭니다.
 - 꺼져 있으면 변수의 기본값이 지금 화면과 똑같아야 합니다. 새 곳을 물들일 때도 기본값을 지금 색으로 둡니다.
-- `cheek`의 값은 `globals.css`의 `--color-cheek` 한 곳에만 있습니다(U2의 예외 — `tailwind.config.ts`는 그 변수를 읽기만 함).
+- `cheek`의 값은 `globals.css`의 `--color-cheek` 한 곳에만 있습니다(U2의 예외 — `tailwind.config.ts`는 그 변수를 읽기만 함). `src/lib/designTokens/colors.ts`의 `cheek`은 꺼져 있을 때의 값이고 시험과 대비 계산에만 씁니다.
 
 ## 정하지 못한 것
+
+- **종이색의 진하기**: 2026-12-10에 사용자가 색 시험 화면(#390)의 제안을 "좋다"고 했지만 A(살짝)와 B(분명히) 가운데 어느 쪽인지는 정하지 않았습니다. 지금은 A입니다. B로 바꾸려면 세 곳(`tailwind.config.ts`, `globals.css`의 `:root`, `src/lib/designTokens/colors.ts`)과 `layout.tsx`의 `themeColor`, `public/manifest.json`의 두 색을 아래 값으로 바꿉니다. 자동 시험(`tokens.test.ts`)이 글자 대비 4.5:1과 세 곳의 일치를 확인합니다. B의 값: `paper #f6f2ea` · `cream #ebe6db` · `sand #dcd5c6` · `line #d2cbbd` · `stone #877f70` · `ink-soft #5e5951` · `ink-mid #45413a` · `ink #34302b` · `danger #b03f39`(`cheek`는 그대로).
 
 - **앱 색의 기본 방식**: 지금은 처음부터 켜져 있고 "제일 많은 색"입니다. 마이 > 앱 색의 다섯 방식 중 무엇을 남길지는 써 보고 정합니다(#153).
 

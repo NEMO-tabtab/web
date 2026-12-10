@@ -638,10 +638,10 @@ export default function ProductForm(props: ProductFormProps) {
                         </div>
                     ))}
                     {Array.from({ length: emptySlotCount }).map((_, index) => (
-                        // 아직 안 채운 자리는 강조 위계 3~4단계 — 옅은 헤어라인 + cream 면
+                        // 아직 안 채운 자리는 강조 위계 3~4단계 — 옅은 헤어라인 + sand 면
                         <div
                             key={`empty-${index}`}
-                            className="flex aspect-square items-center justify-center rounded-nemo border border-line bg-cream text-ink-soft"
+                            className="flex aspect-square items-center justify-center rounded-nemo border border-line bg-sand text-stone"
                         >
                             <Icon name="image" className="text-2xl" />
                         </div>

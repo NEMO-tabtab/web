@@ -34,7 +34,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
                     aria-describedby={describedBy}
                     className={cn(
                         "field text-ink placeholder:text-ink-soft block resize-y",
-                        "disabled:!bg-cream disabled:text-ink-soft disabled:cursor-not-allowed disabled:resize-none",
+                        "disabled:!bg-sand disabled:text-ink-soft disabled:cursor-not-allowed disabled:resize-none",
                         error && "!border-danger",
                         className,
                     )}

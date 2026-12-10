@@ -53,7 +53,7 @@ export default function InputsPage() {
                 <Text size="sm" tone="muted">
                     <ClassName>required</ClassName> 의 별표는 먹선 그대로입니다 — danger 는 삭제·오류 전용이라
                     &quot;필수 입력&quot; 같은 평상시 표시에는 쓰지 않습니다. 비활성 필드는{" "}
-                    <ClassName>bg-cream</ClassName> 으로 가라앉습니다.
+                    <ClassName>bg-sand</ClassName> 으로 가라앉습니다.
                 </Text>
             </DocSection>
 
