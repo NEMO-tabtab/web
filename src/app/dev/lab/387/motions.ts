@@ -6,16 +6,25 @@ import type { PoseId } from "@/lib/nemo/poses";
  * 시간은 모두 ms다. 사람이 눈으로 보고 고르는 시험이라 '느리게 보기'(SLOW_FACTOR 배)로 늘려 볼 수 있다.
  */
 
-export type MotionId = "none" | "stamp" | "stack" | "check" | "nod";
+export type MotionId = "none" | "stamp" | "stack" | "check" | "nod" | "lever" | "coin" | "open" | "roll";
 export type LeaveId = "slide" | "fade" | "cut";
+
+/**
+ * 고르는 칸의 묶음. base 는 처음 올린 네 가지와 '지금처럼', gacha 는 가챠를 뽑는 동작에서 따온 것이다
+ * (2026-12-10 사용자: "우리 앱의 핵심은 가챠니까 움직임에 가챠 뽑기와 관련된 동작이 몇 개 더 있으면 좋겠어").
+ */
+export type MotionGroup = "base" | "gacha";
 
 export interface MotionInfo {
     id: MotionId;
     /** 화면에 보이는 이름 */
     title: string;
     summary: string;
-    /** 네모가 내는 소리말(docs/decisions/0008-character.md). 캐릭터가 나오지 않으면 null */
+    group: MotionGroup;
+    /** 움직임이 끝날 즈음에 나오는 소리말(docs/decisions/0008-character.md — 한 낱말). 소리말이 없으면 null */
     sound: string | null;
+    /** 두 박자인 움직임의 첫 박자 소리말. 없으면 생략한다 */
+    lead?: string;
     /** 저장을 누른 뒤 움직임이 끝나기까지(ms). 0이면 지금처럼 움직임이 없다 */
     durationMs: number;
 }
@@ -46,6 +55,7 @@ export const NOD_FRAMES: readonly NodFrame[] = [
 export const MOTIONS: readonly MotionInfo[] = [
     {
         id: "none",
+        group: "base",
         title: "지금처럼",
         summary: "움직임 없이 바로 목록으로 넘어가요. 비교하려고 둔 칸이에요.",
         sound: null,
@@ -53,6 +63,7 @@ export const MOTIONS: readonly MotionInfo[] = [
     },
     {
         id: "stamp",
+        group: "base",
         title: "도장 꾹",
         summary: "네모 도장이 위에서 내려와 카드를 꾹 누르고 자국이 남아요.",
         sound: "꾹!",
@@ -60,6 +71,7 @@ export const MOTIONS: readonly MotionInfo[] = [
     },
     {
         id: "stack",
+        group: "base",
         title: "차곡",
         summary: "카드가 아래의 더미 위로 내려앉고 개수가 하나 늘어요. 캐릭터는 나오지 않아요.",
         sound: "차곡!",
@@ -67,6 +79,7 @@ export const MOTIONS: readonly MotionInfo[] = [
     },
     {
         id: "check",
+        group: "base",
         title: "체크 슥",
         summary: "동그라미와 체크가 손으로 쓰이듯 그려져요. 가장 조용해요. 캐릭터는 나오지 않아요.",
         sound: null,
@@ -74,12 +87,68 @@ export const MOTIONS: readonly MotionInfo[] = [
     },
     {
         id: "nod",
+        group: "base",
         title: "네모 끄덕",
         summary: "네모가 초당 8장으로 끊어서 올라오고 웃고 꾸벅해요.",
         sound: "달그락!",
         durationMs: Math.round(NOD_FRAMES.length * FRAME_MS),
     },
+    {
+        id: "lever",
+        title: "레버 돌려 툭",
+        group: "gacha",
+        summary:
+            "가챠 기계의 손잡이가 한 바퀴 드르륵 돌고, 캡슐이 툭 떨어져 굴러가요. 기계 그림은 앱에 있는 정면 그림이에요.",
+        lead: "드르륵!",
+        sound: "툭!",
+        durationMs: 720,
+    },
+    {
+        id: "coin",
+        title: "동전 넣고 돌려 툭",
+        group: "gacha",
+        summary: "동전이 손잡이 틈으로 쏙 들어가고, 손잡이가 돌고, 캡슐이 툭 나와요. 세 박자라서 가장 길어요.",
+        lead: "짤랑!",
+        sound: "툭!",
+        durationMs: 800,
+    },
+    {
+        id: "open",
+        title: "캡슐 딸깍",
+        group: "gacha",
+        summary: "캡슐 친구 동글이 들썩이다가 딸깍 열리고, 안에서 굿즈 카드가 튀어나와요.",
+        sound: "딸깍!",
+        durationMs: 720,
+    },
+    {
+        id: "roll",
+        title: "데굴 담기",
+        group: "gacha",
+        summary: "동글이 데굴데굴 굴러와 캡슐 더미 옆에 톡 멈추고, 더미가 흔들리며 개수가 하나 늘어요.",
+        lead: "데굴데굴!",
+        sound: "톡!",
+        durationMs: 700,
+    },
 ];
+
+/** 고르는 칸의 묶음과 안내 — 위에서부터 보여 주는 순서 */
+export const MOTION_GROUPS: readonly { id: MotionGroup; title: string; note: string }[] = [
+    { id: "base", title: "기본 움직임", note: "도장·더미·체크·네모. ‘지금처럼’은 비교하려고 둔 칸이에요." },
+    {
+        id: "gacha",
+        title: "가챠 뽑기에서 따온 움직임",
+        note: "동전을 넣고 손잡이를 돌려 캡슐이 나오고, 캡슐이 열리는 동작이에요. 앱의 중심이 가챠라서 어울리는지 봐 주세요.",
+    },
+];
+
+export const motionsIn = (group: MotionGroup): readonly MotionInfo[] =>
+    MOTIONS.filter((motion) => motion.group === group);
+
+/** 가챠 뽑기에서 따온 움직임인가 */
+export const isGachaMotion = (id: MotionId): boolean => motionInfo(id).group === "gacha";
+
+/** 기계 장면(손잡이·캡슐)을 쓰는 움직임 */
+export const isMachineMotion = (id: MotionId): boolean => id === "lever" || id === "coin";
 
 export interface LeaveInfo {
     id: LeaveId;
