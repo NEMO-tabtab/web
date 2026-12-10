@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { FIRST_DOWNLOAD_BYTES, MODEL_URL, ORT_BASE } from "@/lib/cutout/engine";
+import { SAM_DOWNLOAD_BYTES, SAM_FILES } from "@/lib/cutout/mobileSam";
 
 import { DELIVERIES, MODEL_ASSETS, assetBytes, findAsset } from "./registry";
 
@@ -28,17 +29,32 @@ describe("모델 목록(#340)", () => {
     });
 
     it("적어 둔 파일 크기가 실제 파일 크기와 같다", () => {
-        for (const asset of MODEL_ASSETS) {
+        // 다른 사이트의 파일(fetcher)은 저장소에 없다 — 아래에서 받는 코드의 값과 맞춰 본다
+        for (const asset of MODEL_ASSETS.filter((each) => !each.fetcher)) {
             for (const file of asset.files) {
                 expect(file.bytes, file.url).toBe(statSync(sourceOf(file.url)).size);
             }
         }
     });
 
-    it("주소는 앱 주소 기준 경로이고 서로 겹치지 않는다", () => {
+    it("주소는 앱 주소 기준 경로이고(다른 곳에서 받는 것은 https) 서로 겹치지 않는다", () => {
         const urls = MODEL_ASSETS.flatMap((asset) => asset.files.map((file) => file.url));
-        for (const url of urls) expect(url.startsWith("/")).toBe(true);
+        for (const asset of MODEL_ASSETS) {
+            for (const file of asset.files) {
+                expect(file.url.startsWith(asset.fetcher ? "https://" : "/"), file.url).toBe(true);
+            }
+        }
         expect(new Set(urls).size).toBe(urls.length);
+    });
+
+    it("꾹 눌러 오리기의 목록이 그 코드가 받는 주소·크기와 같다", () => {
+        const hold = findAsset("hold-cutout");
+        expect(hold.fetcher).toBe("sam");
+        expect(hold.delivery).toBe("background");
+        expect(hold.files).toEqual(
+            [SAM_FILES.encoder, SAM_FILES.decoder].map(({ url, bytes }) => ({ url, bytes })),
+        );
+        expect(assetBytes(hold)).toBe(SAM_DOWNLOAD_BYTES);
     });
 
     it("오리기 모델의 목록이 오리기 코드가 쓰는 주소와 같다", () => {

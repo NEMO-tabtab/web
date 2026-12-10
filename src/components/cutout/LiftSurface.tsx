@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { Spot } from "./lift";
-import { createLongPress } from "./longPress";
+import type { Spot } from "@/lib/cutout/lift";
+import { HOLD_MS, createLongPress } from "@/lib/cutout/longPress";
 
 export interface Lifted {
     /** 새로 떠오를 때마다 바뀐다 — 움직임을 처음부터 다시 돌린다 */
@@ -27,7 +27,8 @@ interface LiftSurfaceProps {
 const percent = (value: number) => `${value * 100}%`;
 
 /**
- * 사진 면(#462). 꾹 누르면 `onHold` 를 부르고, 떠오른 물건은 어두워진 사진 위에 얹어 보여 준다.
+ * 꾹 눌러 오리는 사진 면(#462). 꾹 누르면 `onHold` 를 부르고, 떠오른 물건은 어두워진 사진 위에 얹어 보여 준다.
+ * 움직임은 globals.css 의 `.lift-*` 에 있다.
  * 휴대폰의 길게 누르기 메뉴·글자 선택이 끼어들지 않게 막는다. 쓸어 넘기면(스크롤) 아무 일도 하지 않는다.
  */
 export function LiftSurface({ source, lifted, waiting, onHold, onTap }: LiftSurfaceProps) {
@@ -92,7 +93,8 @@ export function LiftSurface({ source, lifted, waiting, onHold, onTap }: LiftSurf
             }}
             className="relative mx-auto w-full cursor-pointer select-none"
             style={{
-                maxWidth: `calc(60vh * ${source.width / source.height})`,
+                // 창 안에서 아래의 버튼까지 보이게 높이를 줄인다 — 너비로 줄여야 누른 자리가 어긋나지 않는다
+                maxWidth: `calc(34vh * ${source.width / source.height})`,
                 aspectRatio: `${source.width} / ${source.height}`,
                 // manipulation: 스크롤과 두 손가락 확대는 그대로 두고, 빠르게 두 번 눌러 확대되는 것만 막는다
                 touchAction: "manipulation",
@@ -116,7 +118,7 @@ export function LiftSurface({ source, lifted, waiting, onHold, onTap }: LiftSurf
                 <div
                     key={lifted.key}
                     data-testid="lifted"
-                    className="lift462-pop pointer-events-none absolute"
+                    className="lift-pop pointer-events-none absolute"
                     style={{
                         left: percent(lifted.place.left),
                         top: percent(lifted.place.top),
@@ -128,7 +130,7 @@ export function LiftSurface({ source, lifted, waiting, onHold, onTap }: LiftSurf
                     <img src={lifted.url} alt="떠오른 물건" draggable={false} className="block h-full w-full" />
                     <span
                         aria-hidden
-                        className="lift462-shine"
+                        className="lift-shine"
                         style={{ maskImage: `url(${lifted.url})`, WebkitMaskImage: `url(${lifted.url})` }}
                     />
                 </div>
@@ -138,8 +140,13 @@ export function LiftSurface({ source, lifted, waiting, onHold, onTap }: LiftSurf
                     aria-hidden
                     // 누르는 중에는 차오르고, 기다리는 동안에는 숨 쉬듯 움직인다
                     key={pressing ? "pressing" : "waiting"}
-                    className={`lift462-ring ${pressing ? "" : "lift462-wait"}`}
-                    style={{ left: percent(mark.x), top: percent(mark.y) }}
+                    className={`lift-ring ${pressing ? "" : "lift-wait"}`}
+                    // 고리가 다 차는 때가 '꾹'으로 치는 때다
+                    style={{
+                        left: percent(mark.x),
+                        top: percent(mark.y),
+                        animationDuration: pressing ? `${HOLD_MS}ms` : undefined,
+                    }}
                 />
             )}
         </div>

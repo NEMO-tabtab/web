@@ -4,11 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
-import { Tabs } from "@/components/common/Tabs";
 import {
     CUTOUT_MODES,
+    FIRST_MODE,
     hasShape,
-    initialMode,
     methodOf,
     replacesHandMade,
     type Candidates,
@@ -21,7 +20,7 @@ import { removeCutout, saveCutout } from "@/lib/db/products";
 
 import { AutoMode } from "./AutoMode";
 import { DrawMode } from "./DrawMode";
-import { TapMode } from "./TapMode";
+import { HoldMode } from "./HoldMode";
 
 export interface CutoutEditorProps {
     open: boolean;
@@ -31,13 +30,11 @@ export interface CutoutEditorProps {
     imageId: string;
 }
 
-const TAB_ITEMS = CUTOUT_MODES.map(({ value, label }) => ({ value, label }));
-
 /**
- * 누끼 만들기·고치기 창(#263, #386). 방법을 고른다: 자동 / 눌러서(MobileSAM) / 그려서.
+ * 누끼 만들기·고치기 창(#263, #386, #462). 열면 꾹 눌러 오리기이고, 아래의 버튼으로 알아서 오리기·그려서 오리기로 바꾼다.
  * 어느 방법이든 고른 모양은 미리 보여 주기만 하고, '저장'을 눌러야 사진 기록에 남는다.
- * 눌러서·그려서로 만든 모양은 방법을 hand 로 남긴다 — 자동 오리기는 그것을 덮지 않는다(src/lib/cutout/covers.ts).
- * 사용자가 '자동'을 골라 저장하는 것만 손으로 고친 모양을 바꾸는데, 그때는 저장하기 전에 한 번 묻는다.
+ * 꾹 눌러서·그려서 만든 모양은 방법을 hand 로 남긴다 — 자동 오리기는 그것을 덮지 않는다(src/lib/cutout/covers.ts).
+ * 사용자가 '알아서 오리기'를 골라 저장하는 것만 손으로 고친 모양을 바꾸는데, 그때는 저장하기 전에 한 번 묻는다.
  * "누끼 지우기"는 오린 모양을 지워 원래 사진으로 돌린다. 사진 자체는 건드리지 않는다.
  */
 export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditorProps) {
@@ -68,7 +65,7 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
     }, []);
 
     const setAuto = useCallback((mask: Mask | null) => setCandidates((prev) => ({ ...prev, auto: mask })), []);
-    const setTap = useCallback((mask: Mask | null) => setCandidates((prev) => ({ ...prev, tap: mask })), []);
+    const setHold = useCallback((mask: Mask | null) => setCandidates((prev) => ({ ...prev, hold: mask })), []);
     const setDraw = useCallback((mask: Mask | null) => setCandidates((prev) => ({ ...prev, draw: mask })), []);
 
     // 사진을 읽는다. 저장소에서 다시 읽혀 새 Blob 이 와도 같은 사진이면 그대로 둔다
@@ -109,9 +106,9 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
         };
     }, [source, storedMask]);
 
-    // 창을 처음 열 때 방법을 정한다: 이미 오린 모양이 있으면 전처럼 그려서, 처음 오리면 자동으로
+    // 창을 열면 꾹 눌러 오리기부터
     useEffect(() => {
-        if (mode === null && image) choose(initialMode(Boolean(image.cutout)));
+        if (mode === null && image) choose(FIRST_MODE);
     }, [mode, image, choose]);
 
     // 창을 닫으면 하던 것은 버린다
@@ -163,14 +160,14 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
     };
 
     const reset = () => {
-        if (mode === "tap") setTap(null);
+        if (mode === "hold") setHold(null);
         else if (mode === "draw") setDraw(null);
     };
 
     const footer = confirming ? (
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <Text size="xs" role="alert" className="min-w-0 flex-1 break-keep">
-                손으로 고친 모양이 없어지고 자동으로 오린 모양으로 바뀌어요. 바꿀까요?
+                손으로 고친 모양이 없어지고 알아서 오린 모양으로 바뀌어요. 바꿀까요?
             </Text>
             <div className="flex shrink-0 gap-2">
                 <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
@@ -186,11 +183,6 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
             {stored && !candidate && (
                 <Button variant="ghost" size="sm" onClick={() => void clear()} disabled={busy}>
                     누끼 지우기
-                </Button>
-            )}
-            {stored?.method === "hand" && mode !== "auto" && (
-                <Button variant="ghost" size="sm" onClick={() => choose("auto")} disabled={busy}>
-                    자동으로 다시
                 </Button>
             )}
             {candidate && mode !== "auto" && (
@@ -209,12 +201,24 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
             <div className="space-y-3">
                 {mode && source && photo ? (
                     <>
-                        <Tabs items={TAB_ITEMS} value={mode} onChange={choose} aria-label="오리는 방법" />
-                        <Text size="sm" className="break-keep">
-                            {CUTOUT_MODES.find((each) => each.value === mode)?.hint}
-                        </Text>
+                        {/* 꾹 눌러 오리기는 사진 아래에 지금 할 일이 나온다. 다른 방법은 위에 한 줄로 알린다 */}
+                        {mode !== "hold" && (
+                            <Text size="sm" className="break-keep">
+                                {CUTOUT_MODES.find((each) => each.value === mode)?.hint}
+                            </Text>
+                        )}
+                        {visited.has("hold") && (
+                            <div className={mode === "hold" ? undefined : "hidden"}>
+                                <HoldMode
+                                    source={source}
+                                    stored={storedShape}
+                                    candidate={candidates.hold ?? null}
+                                    onCandidate={setHold}
+                                />
+                            </div>
+                        )}
                         {visited.has("auto") && (
-                            <div role="tabpanel" aria-label="자동" className={mode === "auto" ? undefined : "hidden"}>
+                            <div className={mode === "auto" ? undefined : "hidden"}>
                                 <AutoMode
                                     imageId={imageId}
                                     photo={photo}
@@ -226,18 +230,8 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
                                 />
                             </div>
                         )}
-                        {visited.has("tap") && (
-                            <div role="tabpanel" aria-label="눌러서" className={mode === "tap" ? undefined : "hidden"}>
-                                <TapMode
-                                    source={source}
-                                    stored={storedShape}
-                                    candidate={candidates.tap ?? null}
-                                    onCandidate={setTap}
-                                />
-                            </div>
-                        )}
                         {visited.has("draw") && (
-                            <div role="tabpanel" aria-label="그려서" className={mode === "draw" ? undefined : "hidden"}>
+                            <div className={mode === "draw" ? undefined : "hidden"}>
                                 <DrawMode
                                     source={source}
                                     stored={storedShape}
@@ -246,6 +240,19 @@ export function CutoutEditor({ open, onClose, productId, imageId }: CutoutEditor
                                 />
                             </div>
                         )}
+                        <div role="group" aria-label="다른 방법으로 오리기" className="grid grid-cols-2 gap-2">
+                            {CUTOUT_MODES.filter((each) => each.value !== mode).map((each) => (
+                                <Button
+                                    key={each.value}
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => choose(each.value)}
+                                    disabled={busy}
+                                >
+                                    {each.label}
+                                </Button>
+                            ))}
+                        </div>
                     </>
                 ) : images !== undefined && !image ? (
                     <Text size="sm">사진을 찾지 못했어요.</Text>

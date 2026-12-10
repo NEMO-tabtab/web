@@ -2,7 +2,7 @@
 
 import { Button, Text } from "@/components/common";
 
-/** 모델을 받기 전의 안내 상태 — 자동과 눌러서가 함께 쓴다 */
+/** 모델을 받기 전의 안내 상태 — 알아서 오리기와 꾹 눌러 오리기가 함께 쓴다 */
 export type GateState =
     | { kind: "ask" }
     /** total 이 0 이면 크기를 모르는 것 — 막대 없이 '받는 중'만 보인다 */

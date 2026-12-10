@@ -2,8 +2,8 @@ import { ORT_BASE } from "./engine";
 import { feather, type Mask } from "./mask";
 
 /*
- * MobileSAM(#380, 앱에는 #386) — 사진 속 물건을 눌러서 오린다. 자동 오리기가 잘 안 될 때 사용자가 직접 오리는 길로 쓴다
- * (평소에는 `engine.ts` 의 자동 오리기를 쓴다 — 사용자 결정). 누끼 고치기 창의 '눌러서'(src/components/cutout/TapMode.tsx)가 쓴다.
+ * MobileSAM(#380, 앱에는 #386) — 사진 속 물건을 누른 곳을 보고 오린다. 누끼 창의 기본인 '꾹 눌러 오리기'
+ * (src/components/cutout/HoldMode.tsx, #462)가 쓴다. 등록 직후에 저절로 오리는 것은 `engine.ts` 의 자동 오리기다 — 사용자 결정.
  *
  * 인코더(약 28MB)가 사진을 한 번 읽고, 디코더(약 16MB)가 누른 점마다 모양을 낸다. 인코더는 느리고(데스크톱 2초 남짓,
  * 휴대폰은 더 걸린다) 디코더는 빠르다(0.1초) — 사진마다 인코더를 한 번만 돌리고 점은 몇 번이고 바꿔 누를 수 있다.
@@ -192,7 +192,7 @@ export function samErrorKind(error: unknown): SamErrorKind {
     return /memory|alloc|OOM/i.test(message) ? "memory" : "unknown";
 }
 
-/** 눌러서 오리기가 멈춘 까닭을 사용자가 읽을 말로. 어느 말이든 다른 방법(자동·그려서)이 있다는 길을 함께 알린다 */
+/** 꾹 눌러 오리기가 멈춘 까닭을 사용자가 읽을 말로. 어느 말이든 다시 하거나 다른 방법으로 가는 길을 함께 알린다 */
 export function samFailureText(error: unknown): string {
     switch (samErrorKind(error)) {
         case "network":
@@ -202,7 +202,7 @@ export function samFailureText(error: unknown): string {
         case "memory":
             return "기기의 메모리가 모자라 사진을 읽지 못했어요. 다른 앱을 닫고 다시 해 보거나 다른 방법으로 오려 주세요.";
         default:
-            return "눌러서 오리기를 쓰지 못했어요. 다른 방법으로 오려 주세요.";
+            return "꾹 눌러 오리기를 쓰지 못했어요. 다른 방법으로 오려 주세요.";
     }
 }
 
@@ -310,15 +310,15 @@ export async function hasSamDownloads(): Promise<boolean> {
     }
 }
 
-/** 이번에 연 화면에서 모델이 어느 단계인가. 받는 중이면 같은 받기를 이어서 보여 주려고 쓴다 */
+/** 이번에 연 화면에서 모델이 어느 단계인가. 받는 중(뒤에서 미리 받는 것 포함)이면 같은 받기를 이어서 보여 주려고 쓴다 */
 export function samStatus(): "idle" | "loading" | "ready" {
     if (prepared) return "ready";
-    return runtime ? "loading" : "idle";
+    return runtime || fetching ? "loading" : "idle";
 }
 
 /**
- * 묻지 않고 바로 써도 되는가 — 이번에 준비를 마쳤거나, 파일을 받아 둔 기기.
- * 둘 다 아니면 약 43MB 를 받아야 하니 사용자가 누르기 전에는 받지 않는다(결정 기록 0010 "처음 한 번만 묻는다").
+ * 받지 않고 바로 써도 되는가 — 이번에 준비를 마쳤거나, 파일을 받아 둔 기기.
+ * 둘 다 아니면 약 43MB 를 받아야 한다. Wi-Fi 가 아니면 사용자가 누르기 전에는 받지 않는다(결정 기록 0010).
  */
 export async function isSamReady(): Promise<boolean> {
     return prepared || (await hasSamDownloads());
@@ -329,38 +329,74 @@ type ProgressListener = (loaded: number, total: number) => void;
 /** 받는 중인 진행을 듣는 쪽들. 창을 닫았다 다시 열어도 같은 받기를 이어서 본다 */
 const listeners = new Set<ProgressListener>();
 let received = { encoder: 0, decoder: 0 };
+/** 지금 받고 있는 두 파일. 뒤에서 미리 받는 것과 화면에서 받는 것이 이것을 함께 쓴다 — 두 번 받지 않게 */
+let fetching: Promise<readonly [Uint8Array, Uint8Array]> | null = null;
 
 function report() {
     const loaded = received.encoder + received.decoder;
     for (const listener of listeners) listener(loaded, SAM_DOWNLOAD_BYTES);
 }
 
+function fetchModels(deps?: DownloadDeps): Promise<readonly [Uint8Array, Uint8Array]> {
+    if (!fetching) {
+        received = { encoder: 0, decoder: 0 };
+        // 두 파일은 차례로 받는다 — 함께 받아도 빨라지지 않고(통신 속도가 한계), 메모리만 한꺼번에 더 쓴다
+        const job = (async () => {
+            const encoder = await downloadFile(
+                SAM_FILES.encoder,
+                (loaded) => {
+                    received.encoder = loaded;
+                    report();
+                },
+                deps,
+            );
+            const decoder = await downloadFile(
+                SAM_FILES.decoder,
+                (loaded) => {
+                    received.decoder = loaded;
+                    report();
+                },
+                deps,
+            );
+            return [encoder, decoder] as const;
+        })();
+        fetching = job;
+        // 끝나면(성공이든 실패든) 잊는다 — 받은 것은 캐시에 있고, 큰 덩어리를 메모리에 붙들지 않는다
+        const forget = () => {
+            if (fetching === job) fetching = null;
+        };
+        job.then(forget, forget);
+    }
+    return fetching;
+}
+
+/**
+ * 두 파일을 받아 기기에 담아 두기만 한다(실행 준비는 하지 않는다). 뒤에서 미리 받을 때 쓴다(#465).
+ * 이미 담아 둔 파일은 다시 받지 않는다.
+ */
+export async function downloadSamFiles(onProgress?: ProgressListener, deps?: DownloadDeps): Promise<void> {
+    if (onProgress) listeners.add(onProgress);
+    try {
+        await fetchModels(deps);
+    } finally {
+        if (onProgress) listeners.delete(onProgress);
+    }
+}
+
 /**
  * 모델 두 개를 받아 준비한다. 여러 번 불러도 한 번만 받는다. 실패하면 다음에 다시 해 볼 수 있게 잊는다.
- * 처음이면 약 43MB 를 받는다 — 사용자가 누를 때만 부를 것(결정 기록 0010 "처음 한 번만 묻는다").
+ * 담아 둔 것이 없으면 약 43MB 를 받는다 — Wi-Fi 이거나 사용자가 눌렀을 때만 부를 것(결정 기록 0010).
  */
 export function prepareSam(onProgress?: ProgressListener): Promise<void> {
     if (onProgress) {
         listeners.add(onProgress);
         // 이미 받고 있는 중이면 지금까지 받은 만큼부터 보여 준다
-        if (runtime && !prepared) onProgress(received.encoder + received.decoder, SAM_DOWNLOAD_BYTES);
+        if ((runtime || fetching) && !prepared) onProgress(received.encoder + received.decoder, SAM_DOWNLOAD_BYTES);
     }
     runtime ??= (async () => {
-        received = { encoder: 0, decoder: 0 };
-        // 두 파일은 차례로 받는다 — 함께 받아도 빨라지지 않고(통신 속도가 한계), 메모리만 한꺼번에 더 쓴다
         const [ort, [encoderModel, decoderModel]] = await Promise.all([
             import(/* webpackIgnore: true */ `${ORT_BASE}ort.wasm.min.mjs`) as Promise<OrtModule>,
-            (async () => {
-                const encoder = await downloadFile(SAM_FILES.encoder, (loaded) => {
-                    received.encoder = loaded;
-                    report();
-                });
-                const decoder = await downloadFile(SAM_FILES.decoder, (loaded) => {
-                    received.decoder = loaded;
-                    report();
-                });
-                return [encoder, decoder] as const;
-            })(),
+            fetchModels(),
         ]);
         ort.env.wasm.wasmPaths = ORT_BASE;
         ort.env.wasm.numThreads = 1;

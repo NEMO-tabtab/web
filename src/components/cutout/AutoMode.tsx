@@ -38,7 +38,7 @@ interface AutoModeProps {
 }
 
 /**
- * 자동으로 오리기(#261). 이 기기에서 모델을 받은 적이 있으면 바로 오리고, 없으면 크기를 알리고 사용자가 누를 때만 받는다.
+ * 알아서 오리기(#261, 자동 모델). 이 기기에서 모델을 받은 적이 있으면 바로 오리고, 없으면 크기를 알리고 사용자가 누를 때만 받는다.
  * 오린 모양은 미리 보여 주기만 한다 — 저장은 창의 '저장'이 한다. 손으로 고친 것을 바꾸는 저장은 그 전에 한 번 더 묻는다.
  */
 export function AutoMode({ imageId, photo, source, stored, candidate, replacesHandMade, onCandidate }: AutoModeProps) {
@@ -106,7 +106,7 @@ export function AutoMode({ imageId, photo, source, stored, candidate, replacesHa
             {phase.kind === "ask" && (
                 <ModelGate
                     state={{ kind: "ask" }}
-                    title={`자동으로 오리려면 처음 한 번 약 ${FIRST_DOWNLOAD_MB}MB를 받아요.`}
+                    title={`알아서 오리려면 처음 한 번 약 ${FIRST_DOWNLOAD_MB}MB를 받아요.`}
                     note="한 번 받으면 다시 받지 않아요. 모바일 데이터라면 Wi-Fi에서 받는 것을 권해요."
                     actionLabel="받고 오리기"
                     onStart={() => void prepareAndCut(() => !mounted.current)}
@@ -127,12 +127,12 @@ export function AutoMode({ imageId, photo, source, stored, candidate, replacesHa
             )}
             {phase.kind === "none" && (
                 <Text size="sm" role="status" className="break-keep">
-                    자동으로는 물건을 찾지 못했어요. &lsquo;눌러서&rsquo;나 &lsquo;그려서&rsquo;로 오려 보세요.
+                    알아서는 물건을 찾지 못했어요. 꾹 눌러 오리거나 그려서 오려 보세요.
                 </Text>
             )}
             {phase.kind === "done" && (
                 <Text size="sm" role="status" className="break-keep">
-                    자동으로 오린 모양이에요.{" "}
+                    알아서 오린 모양이에요.{" "}
                     {replacesHandMade ? "저장하면 손으로 고친 모양이 이 모양으로 바뀌어요." : "마음에 들면 저장하세요."}
                 </Text>
             )}
@@ -141,7 +141,7 @@ export function AutoMode({ imageId, photo, source, stored, candidate, replacesHa
                 mask={candidate ?? stored}
                 onLasso={noop}
                 disabled
-                label="자동으로 오린 모양. 물건으로 본 곳은 먹색으로 덮여요."
+                label="알아서 오린 모양. 물건으로 본 곳은 먹색으로 덮여요."
             />
         </div>
     );
