@@ -8,7 +8,11 @@ import { isTintMode, type TintMode } from "@/lib/tint/palette";
 /** 여러 캐릭터를 모았을 때 어떻게 보여 줄지 — 무엇을 남길지 정할 때까지 모두 고를 수 있게 둔다 */
 const MODES: readonly { value: TintMode; title: string; hint: string }[] = [
     { value: "top", title: "제일 많은 색", hint: "가장 많이 모은 색 하나로 물들여요." },
-    { value: "blend", title: "물감 번짐", hint: "모은 색을 비율대로 함께 써요. 양 볼과 밑줄, 바탕 귀퉁이에 번져요." },
+    {
+        value: "blend",
+        title: "물감 번짐",
+        hint: "모은 색을 비율대로 함께 써요. 양 볼은 서로 다른 색으로, 제목 밑줄은 색 띠로 칠해요.",
+    },
     { value: "daily", title: "오늘의 색", hint: "모은 색 가운데 하나로 날마다 바뀌어요." },
     { value: "pick", title: "하나 고르기", hint: "위에서 누른 색으로 고정해요." },
     { value: "off", title: "끄기", hint: "원래의 흑백으로 봐요." },
@@ -39,7 +43,7 @@ export function TintSection() {
               : `사진이 있는 물건 ${progress.withPhoto}개 중 ${progress.colored}개에서 색을 찾았어요.`;
 
     return (
-        <Section title="앱 색" description="등록한 물건의 사진 색으로 볼터치·제목 밑줄·바탕이 물들어요.">
+        <Section title="앱 색" description="등록한 물건의 사진 색으로 볼터치·제목 밑줄·하단 메뉴 표시가 물들어요.">
             <Card padding="sm" className="space-y-4">
                 {palette.length > 0 && (
                     <div className="space-y-3">

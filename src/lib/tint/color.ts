@@ -102,6 +102,4 @@ export function oklchToRgb(color: Oklch): Rgb {
 /** CSS 변수에 넣는 꼴 — `rgb(var(--color-cheek) / 0.5)` 처럼 투명도를 붙일 수 있게 채널만 적는다 */
 export const rgbChannels = ([r, g, b]: Rgb) => `${r} ${g} ${b}`;
 
-export const rgbHex = ([r, g, b]: Rgb) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

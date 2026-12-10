@@ -1,5 +1,13 @@
 import type { Oklch } from "./color";
-import { TINT_VAR_NAMES, isFamilyId, isTintMode, type FamilyId, type TintMode, type TintVars } from "./palette";
+import {
+    LEGACY_TINT_VAR_NAMES,
+    TINT_VAR_NAMES,
+    isFamilyId,
+    isTintMode,
+    type FamilyId,
+    type TintMode,
+    type TintVars,
+} from "./palette";
 
 /*
  * 앱 색의 설정과 계산 결과는 localStorage 에 둔다. 물건 기록이 아니라 이 기기의 꾸밈이라
@@ -79,9 +87,6 @@ export function saveColorCache(cache: ColorCache, liveIds: ReadonlySet<string>):
     }
 }
 
-/** 기본 상태 표시줄 색 — src/app/layout.tsx 의 viewport.themeColor 와 같다 */
-const DEFAULT_THEME_COLOR = "#ffffff";
-
 /** 계산한 색을 화면에 칠하고, 다음에 켤 때를 위해 남긴다. null 이면 지금의 흑백으로 되돌린다 */
 export function applyTint(tint: TintVars | null): void {
     const root = document.documentElement;
@@ -90,9 +95,10 @@ export function applyTint(tint: TintVars | null): void {
         if (value) root.style.setProperty(name, value);
         else root.style.removeProperty(name);
     }
+    // 예전 방식(화면 바탕·바탕 귀퉁이 번짐)으로 칠해 둔 값이 남아 있으면 걷어 낸다(#451)
+    for (const name of LEGACY_TINT_VAR_NAMES) root.style.removeProperty(name);
     // 색이 칠해졌을 때만 보이는 장치(하단 메뉴의 현재 탭 표시)가 이 표시를 본다
     root.toggleAttribute("data-tint", tint !== null);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", tint?.themeColor ?? DEFAULT_THEME_COLOR);
 
     try {
         if (tint) localStorage.setItem(APPLIED_KEY, JSON.stringify(tint));
@@ -106,5 +112,6 @@ export function applyTint(tint: TintVars | null): void {
  * <head> 에 그대로 넣는 스크립트. React 가 뜨기 전에 지난번 색을 칠해 둔다 —
  * 그러지 않으면 켤 때마다 흑백 화면이 잠깐 보였다가 색이 든다.
  * applyTint 와 같은 일을 하므로 저장 꼴을 바꾸면 함께 고친다.
+ * 남겨 둔 값 가운데 지금 칠하는 변수(TINT_VAR_NAMES)만 칠한다 — 예전에 남은 바탕·번짐 값은 읽지 않는다(#451).
  */
-export const TINT_BOOT_SCRIPT = `(function(){try{var t=JSON.parse(localStorage.getItem(${JSON.stringify(APPLIED_KEY)})||"null");if(!t||!t.vars)return;var r=document.documentElement;for(var k in t.vars)r.style.setProperty(k,t.vars[k]);r.setAttribute("data-tint","")}catch(e){}})()`;
+export const TINT_BOOT_SCRIPT = `(function(){try{var t=JSON.parse(localStorage.getItem(${JSON.stringify(APPLIED_KEY)})||"null");if(!t||!t.vars)return;var n=${JSON.stringify(TINT_VAR_NAMES)},r=document.documentElement;for(var i=0;i<n.length;i++){var v=t.vars[n[i]];if(v)r.style.setProperty(n[i],v)}r.setAttribute("data-tint","")}catch(e){}})()`;

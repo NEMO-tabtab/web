@@ -39,7 +39,7 @@ export function useTint(): TintState {
 const yieldToBrowser = () => new Promise<void>((resolve) => setTimeout(resolve, 16));
 
 /**
- * 앱 색(물들이기). 등록한 물건의 대표 사진에서 색을 뽑아 앱의 볼터치·제목 밑줄·바탕을 칠한다.
+ * 앱 색(물들이기). 등록한 물건의 대표 사진에서 색을 뽑아 앱의 볼터치·제목 밑줄·하단 메뉴의 현재 칸을 칠한다. 화면 바탕은 칠하지 않는다(#451).
  *
  * 색은 사진 id 마다 한 번만 뽑아 기기에 남긴다(src/lib/tint/storage.ts). 사진이 바뀌면 id 가 바뀌므로 다시 뽑는다.
  * children 을 그대로 넘기므로 감싸인 화면은 서버 렌더링을 유지하고, 이 상태를 쓰는 곳만 다시 그려진다.
