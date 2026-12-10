@@ -39,7 +39,7 @@ export default function TabsPage() {
                 </Card>
                 <Text size="sm" tone="muted">
                     선택된 칩은 <ClassName>sticker bg-ink text-paper</ClassName>, 나머지는{" "}
-                    <ClassName>sticker bg-paper</ClassName> 입니다. 칩 묶음을 다시 테두리로 감싸지 마세요 — 먹선이 두
+                    <ClassName>sticker bg-sand</ClassName> 입니다. 칩 묶음을 다시 테두리로 감싸지 마세요 — 먹선이 두
                     겹으로 겹칩니다.
                 </Text>
             </DocSection>

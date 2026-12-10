@@ -169,7 +169,13 @@ export function BackupSection() {
     return (
         <Section
             title="데이터"
-            description={`앱을 지우거나 브라우저 데이터를 지우면 기록도 함께 사라져요. ${describeLastBackup(lastBackupAt)}`}
+            description={
+                <>
+                    앱을 지우거나 브라우저 데이터를 지우면 기록도 함께 사라져요.
+                    {/* 날짜 줄은 안내 문장과 나눠 중간 글자로 — 언제 백업했는지가 묻히지 않게 */}
+                    <span className="mt-1 block text-ink-mid">{describeLastBackup(lastBackupAt)}</span>
+                </>
+            }
         >
             <div className="sticker overflow-hidden rounded-nemo bg-paper">
                 {actions.map((action, index) => (

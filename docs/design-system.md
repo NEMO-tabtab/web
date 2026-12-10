@@ -13,7 +13,7 @@
 
 | 종류 | 이름 | 비고 |
 |---|---|---|
-| 색 10개 | `paper`, `cream`, `sand`, `line`, `stone`, `ink`, `ink-mid`, `ink-soft`, `cheek`, `danger` | `sand`(중간 면)는 사진 없는 자리·비활성 칸, `stone`(강한 선)은 도드라진 선과 사진 없는 자리의 아이콘, `ink-mid`(중간 글자)는 부제목·날짜에. `cheek`는 정서적 강조에만, `danger`는 삭제·오류에만. `cheek`은 아래 "앱 색"이 바꿀 수 있다 |
+| 색 10개 | `paper`, `cream`, `sand`, `line`, `stone`, `ink`, `ink-mid`, `ink-soft`, `cheek`, `danger` | `sand`(중간 면)는 꺼진 칩·탭, 사진 없는 자리, 비활성 칸(값을 넣어 주는 추천 칩·태그·링크 칩은 `paper`). `stone`(강한 선)은 항목 사이를 분명히 나눠야 하는 선과 사진 없는 자리의 아이콘(장식선은 `line`). `ink-mid`(중간 글자)는 부제목·날짜에. `cheek`는 정서적 강조에만, `danger`는 삭제·오류에만. `cheek`은 아래 "앱 색"이 바꿀 수 있다 |
 | 글꼴 1개 | 개구(Gaegu). `font-sans`가 기본, `font-display`는 제목 1~3단계(굵게·자간) | 고딕(Noto Sans KR)은 쓰지 않는다. 굵기는 700 하나만 받는다. 세로로 쌓이는 숫자는 `Digits`(U10) |
 | 모서리 2개 | `rounded-nemo`, `rounded-full` | 쓰인 곳 28 : 32, 그 밖의 값은 1곳 |
 | 포커스 링 | `outline-3` (3px) | |

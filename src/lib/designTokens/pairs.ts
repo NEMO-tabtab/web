@@ -26,7 +26,14 @@ export interface PairSpec {
 export const PAIRS: readonly PairSpec[] = [
     { id: "body", label: "본문 글자 ↔ 바탕", fg: "ink", bg: "paper", need: 4.5 },
     { id: "body-cream", label: "본문 글자 ↔ 옅은 면", fg: "ink", bg: "cream", need: 4.5 },
-    { id: "body-sand", label: "본문 글자 ↔ 중간 면", fg: "ink", bg: "sand", need: 4.5 },
+    { id: "body-sand", label: "본문 글자 ↔ 중간 면(꺼진 칩·탭)", fg: "ink", bg: "sand", need: 4.5 },
+    {
+        id: "off-chip-count",
+        label: "꺼진 칩의 흐린 개수(80%)",
+        fg: { front: "ink", over: "sand", alpha: 0.8 },
+        bg: "sand",
+        need: 4.5,
+    },
     { id: "mid", label: "중간 글자 ↔ 바탕", fg: "inkMid", bg: "paper", need: 4.5 },
     { id: "mid-cream", label: "중간 글자 ↔ 옅은 면", fg: "inkMid", bg: "cream", need: 4.5 },
     { id: "soft", label: "보조 글자 ↔ 바탕", fg: "inkSoft", bg: "paper", need: 4.5 },
