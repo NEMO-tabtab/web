@@ -4,13 +4,27 @@ import { useState } from "react";
 
 import { Card, Chip, PageHeader, PageShell, Section, Text } from "@/components/common";
 
-import { FILTER_IDS, MODES, RADIUS_STEPS, ROUND_CSS, findMode, type RoundMode } from "./modes";
+import {
+    DEFAULT_WOBBLE,
+    FILTER_IDS,
+    FILTER_MARGIN_X_PERCENT,
+    MODES,
+    RADIUS_STEPS,
+    ROUND_CSS,
+    WOBBLE_STEPS,
+    findMode,
+    findWobble,
+    type RoundMode,
+    type WobbleFilter,
+    type WobbleId,
+} from "./modes";
 import { PerfBench } from "./PerfBench";
 import { SampleScreen } from "./SampleScreen";
 
 const CHECKS = [
     "같은 화면에서 모서리 모양만 달라진 것을 번갈아 보고, 어느 쪽이 더 정돈돼 보이는지",
     "손글씨형의 흔들리는 선이 글자와 함께 있을 때 지저분하지 않은지, 서비스 분위기에 맞는지",
+    "‘삐뚤기’를 지금 정도 / 조금 더 / 많이로 바꿔 보며, 서비스에 맞는 삐뚤기가 어디까지인지",
     "아래 ‘성능 재 보기’에서 손글씨형이 긴 목록을 쓸 때 버벅이지 않는지(휴대폰에서 눌러 보세요)",
 ];
 
@@ -23,43 +37,18 @@ type ViewId = (typeof VIEWS)[number]["id"];
 export default function RoundLab() {
     const [view, setView] = useState<ViewId>("flip");
     const [selected, setSelected] = useState<RoundMode>("now");
+    const [wobbleId, setWobbleId] = useState<WobbleId>(DEFAULT_WOBBLE);
     const current = findMode(selected);
+    const wobble = findWobble(wobbleId);
 
     return (
         <PageShell className="space-y-8">
             <style>{ROUND_CSS}</style>
-            {/* 손글씨형이 쓰는 필터 — 선 모양을 따라 살짝 흔든다. 앱의 다른 화면은 이 필터를 쓰지 않는다 */}
+            {/* 손글씨형이 쓰는 필터 — 선 모양을 따라 흔든다. 앱의 다른 화면은 이 필터를 쓰지 않는다 */}
             <svg aria-hidden="true" width="0" height="0" className="absolute">
-                <filter id={FILTER_IDS.a} x="-3%" y="-18%" width="106%" height="136%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="5" result="n" />
-                    <feDisplacementMap
-                        in="SourceGraphic"
-                        in2="n"
-                        scale="3.2"
-                        xChannelSelector="R"
-                        yChannelSelector="G"
-                    />
-                </filter>
-                <filter id={FILTER_IDS.b} x="-3%" y="-18%" width="106%" height="136%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.026" numOctaves="2" seed="11" result="n" />
-                    <feDisplacementMap
-                        in="SourceGraphic"
-                        in2="n"
-                        scale="3.2"
-                        xChannelSelector="R"
-                        yChannelSelector="G"
-                    />
-                </filter>
-                <filter id={FILTER_IDS.lite} x="-3%" y="-18%" width="106%" height="136%">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="1" seed="3" result="n" />
-                    <feDisplacementMap
-                        in="SourceGraphic"
-                        in2="n"
-                        scale="2.6"
-                        xChannelSelector="R"
-                        yChannelSelector="G"
-                    />
-                </filter>
+                <WobbleFilterDef id={FILTER_IDS.a} filter={wobble.a} seed={5} octaves={2} />
+                <WobbleFilterDef id={FILTER_IDS.b} filter={wobble.b} seed={11} octaves={2} />
+                <WobbleFilterDef id={FILTER_IDS.lite} filter={wobble.lite} seed={3} octaves={1} />
             </svg>
 
             <PageHeader
@@ -159,6 +148,21 @@ export default function RoundLab() {
                 title="샘플 화면"
                 description="앱의 부품을 그대로 쓰고 모서리만 바꿨어요. 선과 모서리를 특히 봐 주세요."
             >
+                <div className="space-y-1.5">
+                    <Text size="xs" weight="bold">
+                        삐뚤기
+                    </Text>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="삐뚤기">
+                        {WOBBLE_STEPS.map((step) => (
+                            <Chip key={step.id} selected={step.id === wobbleId} onClick={() => setWobbleId(step.id)}>
+                                {step.label}
+                            </Chip>
+                        ))}
+                    </div>
+                    <Text size="xs" tone="muted">
+                        {wobble.note} 손글씨형을 고른 곳에만 보여요.
+                    </Text>
+                </div>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="보는 방법">
                     {VIEWS.map((item) => (
                         <Chip key={item.id} selected={item.id === view} onClick={() => setView(item.id)}>
@@ -208,5 +212,43 @@ export default function RoundLab() {
                 <PerfBench />
             </Section>
         </PageShell>
+    );
+}
+
+/** 선을 흔드는 필터 하나. 가로 여백을 넉넉히 잡아, 좁은 알약에서도 흔들린 선이 잘리지 않게 한다 */
+function WobbleFilterDef({
+    id,
+    filter,
+    seed,
+    octaves,
+}: {
+    id: string;
+    filter: WobbleFilter;
+    seed: number;
+    octaves: number;
+}) {
+    return (
+        <filter
+            id={id}
+            x={`-${FILTER_MARGIN_X_PERCENT}%`}
+            y="-18%"
+            width={`${100 + FILTER_MARGIN_X_PERCENT * 2}%`}
+            height="136%"
+        >
+            <feTurbulence
+                type="fractalNoise"
+                baseFrequency={filter.frequency}
+                numOctaves={octaves}
+                seed={seed}
+                result="n"
+            />
+            <feDisplacementMap
+                in="SourceGraphic"
+                in2="n"
+                scale={filter.scale}
+                xChannelSelector="R"
+                yChannelSelector="G"
+            />
+        </filter>
     );
 }

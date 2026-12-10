@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { FILTER_IDS, MODES, RADIUS_STEPS, ROUND_CSS, findMode } from "./modes";
+import {
+    DEFAULT_WOBBLE,
+    FILTER_IDS,
+    FILTER_MARGIN_X_PERCENT,
+    MODES,
+    RADIUS_STEPS,
+    ROUND_CSS,
+    WOBBLE_STEPS,
+    findMode,
+    findWobble,
+} from "./modes";
 
 describe("모서리 후보 (#391)", () => {
     it("후보 이름이 겹치지 않고 지금이 첫째다", () => {
@@ -34,5 +44,36 @@ describe("모서리 후보 (#391)", () => {
         expect(ROUND_CSS).toContain(".sticker::before");
         expect(ROUND_CSS).toContain(`filter: url(#${FILTER_IDS.a})`);
         expect(ROUND_CSS).toContain(`filter: url(#${FILTER_IDS.lite})`);
+    });
+});
+
+describe("삐뚤기 (#391)", () => {
+    it("이름이 겹치지 않고 처음 정도가 첫째이며 기본은 ‘조금 더’다", () => {
+        const ids = WOBBLE_STEPS.map((step) => step.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(ids[0]).toBe("now");
+        expect(DEFAULT_WOBBLE).toBe("more");
+        expect(findWobble(DEFAULT_WOBBLE).label).toBe("조금 더");
+    });
+
+    it("단계가 오를수록 세 필터 모두 흔들림이 커진다", () => {
+        for (const key of ["a", "b", "lite"] as const) {
+            const scales = WOBBLE_STEPS.map((step) => step[key].scale);
+            expect([...scales]).toEqual([...scales].sort((x, y) => x - y));
+            expect(new Set(scales).size).toBe(scales.length);
+        }
+    });
+
+    it("처음 정도는 처음 올렸던 값 그대로다(비교 기준)", () => {
+        const first = findWobble("now");
+        expect(first.a).toEqual({ frequency: 0.03, scale: 3.2 });
+        expect(first.b).toEqual({ frequency: 0.026, scale: 3.2 });
+        expect(first.lite).toEqual({ frequency: 0.035, scale: 2.6 });
+    });
+
+    it("가장 큰 흔들림도 가로 여백 안에 들어, 폭 50px쯤의 알약에서 선이 잘리지 않는다", () => {
+        const largest = Math.max(...WOBBLE_STEPS.flatMap((step) => [step.a.scale, step.b.scale, step.lite.scale]));
+        const marginPx = (50 * FILTER_MARGIN_X_PERCENT) / 100;
+        expect(marginPx).toBeGreaterThanOrEqual(largest / 2);
     });
 });
