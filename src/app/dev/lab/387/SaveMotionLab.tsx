@@ -5,14 +5,18 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button, Checkbox, Chip, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { Nemo, NemoSymbol } from "@/components/nemo/Nemo";
 
+import { GACHA_CSS } from "./gachaStyles";
+import GachaLayer from "./GachaScenes";
 import {
     FRAME_MS,
     LEAVES,
-    MOTIONS,
+    MOTION_GROUPS,
     NOD_FRAMES,
     SLOW_FACTOR,
+    isGachaMotion,
     leaveInfo,
     motionInfo,
+    motionsIn,
     planFor,
     scaled,
     type LeaveId,
@@ -143,7 +147,7 @@ export default function SaveMotionLab() {
 
     return (
         <PageShell className="space-y-6">
-            <style>{LAB_CSS}</style>
+            <style>{LAB_CSS + GACHA_CSS}</style>
             <PageHeader
                 title="시험: 저장하는 순간의 움직임"
                 description="저장을 눌렀을 때 짧은 움직임이 어떤 느낌인지 봐요. 가짜 화면이라 아무것도 저장하지 않아요."
@@ -156,6 +160,7 @@ export default function SaveMotionLab() {
                 </Text>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
                     <li>어느 움직임이 ‘저장됐다’는 느낌을 가장 잘 주는지</li>
+                    <li>가챠 뽑기에서 따온 움직임이 앱의 중심(가챠)과 어울리는지</li>
                     <li>거슬리지 않는지, 목록으로 넘어갈 때 기다리게 하지 않는지</li>
                     <li>휴대폰에서 끊기지 않는지, 연속으로 눌러도 막히지 않는지</li>
                 </ul>
@@ -163,16 +168,28 @@ export default function SaveMotionLab() {
 
             <Section title="움직임 고르기">
                 <div className="space-y-3">
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="저장하는 순간의 움직임">
-                        {MOTIONS.map((item) => (
-                            <Chip
-                                key={item.id}
-                                selected={motion === item.id}
-                                disabled={busy}
-                                onClick={() => change(() => setMotion(item.id))}
-                            >
-                                {item.title}
-                            </Chip>
+                    <div className="space-y-3" role="group" aria-label="저장하는 순간의 움직임">
+                        {MOTION_GROUPS.map((group) => (
+                            <div key={group.id} className="space-y-1.5">
+                                <Text size="xs" weight="bold">
+                                    {group.title}
+                                </Text>
+                                <div className="flex flex-wrap gap-2">
+                                    {motionsIn(group.id).map((item) => (
+                                        <Chip
+                                            key={item.id}
+                                            selected={motion === item.id}
+                                            disabled={busy}
+                                            onClick={() => change(() => setMotion(item.id))}
+                                        >
+                                            {item.title}
+                                        </Chip>
+                                    ))}
+                                </div>
+                                <Text size="xs" tone="muted">
+                                    {group.note}
+                                </Text>
+                            </div>
                         ))}
                     </div>
                     <Text size="sm" tone="muted">
@@ -384,6 +401,9 @@ export default function SaveMotionLab() {
                                 </div>
                             </div>
                         )}
+
+                        {/* 가챠 뽑기에서 따온 움직임 — 기계·캡슐 장면(GachaScenes.tsx) */}
+                        {isGachaMotion(motion) && <GachaLayer motion={motion} />}
 
                         {/* 움직임 줄이기 — 움직임 없이 짧은 표시 */}
                         <div
