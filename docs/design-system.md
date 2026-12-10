@@ -14,7 +14,7 @@
 | 종류 | 이름 | 비고 |
 |---|---|---|
 | 색 10개 | `paper`, `cream`, `sand`, `line`, `stone`, `ink`, `ink-mid`, `ink-soft`, `cheek`, `danger` | `sand`(중간 면)는 사진 없는 자리·비활성 칸, `stone`(강한 선)은 도드라진 선과 사진 없는 자리의 아이콘, `ink-mid`(중간 글자)는 부제목·날짜에. `cheek`는 정서적 강조에만, `danger`는 삭제·오류에만. `cheek`은 아래 "앱 색"이 바꿀 수 있다 |
-| 글꼴 2개 | `font-display`(Gaegu, 제목 1~3단계), `font-sans`(Noto Sans KR) | 숫자는 늘 `font-sans` |
+| 글꼴 1개 | 개구(Gaegu). `font-sans`가 기본, `font-display`는 제목 1~3단계(굵게·자간) | 고딕(Noto Sans KR)은 쓰지 않는다. 굵기는 700 하나만 받는다. 세로로 쌓이는 숫자는 `Digits`(U10) |
 | 모서리 2개 | `rounded-nemo`, `rounded-full` | 쓰인 곳 28 : 32, 그 밖의 값은 1곳 |
 | 포커스 링 | `outline-3` (3px) | |
 | 손그림 장치 | `.sticker`, `.field`, `.scribble`, `.wavy-edge`, `.paste-grid` | `src/app/globals.css` |
@@ -77,6 +77,12 @@
 - 이유: P5. 제목이 같은 기준으로 보이고, 밑줄이 설명 글자에 붙어 답답해 보이지 않게 한다(#441).
 - 강도: 권장 / 확인: 리뷰
 - 예시: `src/components/common/Section.tsx`, `src/components/common/PageShell.tsx`. 밑줄 모양을 바꾸는 곳은 `globals.css`의 `.scribble` 한 곳이다.
+
+**U10. 글꼴은 개구체 하나로, 줄이 맞아야 하는 숫자는 자릿수 칸에**
+- 규칙: 화면의 글자는 한글·숫자·영문 모두 개구(Gaegu) 하나로 그린다. 고딕 글꼴을 새로 들이지 않는다. 굵기는 700 하나만 받으므로 `font-normal`·`font-medium`을 걸어도 모양이 같다 — 위계는 굵기가 아니라 크기·색·채움으로 만든다. 금액·수치처럼 세로로 쌓여 줄이 맞아야 하는 숫자는 `Price`·`StatTile`·`InfoRow`나 `Digits`로 그려 자릿수 칸을 맞춘다. `tabular-nums`는 개구체에 폭 맞춤 숫자가 없어 아무 효과가 없으니 새로 걸지 않는다(이미 걸린 곳은 해롭지 않아 두었다). 문장 속 숫자("12개 더 있어요")와 입력 칸 안의 숫자는 칸을 맞추지 않는다 — 칸이 넓어 글자 사이가 벌어진다.
+- 이유: P5. 금액·숫자만 고딕으로 고정해 손글씨와 고딕이 섞여 보이던 것을 하나로 통일한다(#389, 2026-12-10 사용자 결정). 개구체의 0~9는 폭이 0.41~0.57em로 제각각이라 그냥 쓰면 세로로 쌓은 금액의 자릿수가 어긋난다.
+- 강도: 권장 / 확인: 리뷰
+- 예시: `src/components/common/Digits.tsx`가 칸을 만들고(`.digit`, `globals.css`), `Price`가 쓴다. 글꼴을 받는 곳은 `src/app/layout.tsx` 한 곳이다.
 
 ## 앱 색 (#153)
 

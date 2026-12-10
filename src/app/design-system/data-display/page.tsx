@@ -9,12 +9,12 @@ export default function DataDisplayPage() {
         <div className="space-y-16">
             <PageHeader
                 title="Data Display"
-                description="금액·수치·굿즈를 보여주는 컴포넌트. 숫자는 언제나 sans + tabular-nums 입니다."
+                description="금액·수치·굿즈를 보여주는 컴포넌트. 숫자는 자릿수 칸(Digits)에 맞춰 그립니다."
             />
 
             <DocSection
                 title="Price"
-                description="금액 표시의 단일 창구. formatWon 을 내장하고 손글씨 페이스로 빠지지 않도록 강제한다."
+                description="금액 표시의 단일 창구. formatWon 을 내장하고 숫자를 자릿수 칸에 맞춰 그린다."
             >
                 <ExamplePreview className="flex-col items-start gap-4">
                     {PRICE_SIZES.map((size) => (
@@ -29,8 +29,8 @@ export default function DataDisplayPage() {
                     <Price value={102040000} size="xl" inverse />
                 </div>
                 <Text size="sm" tone="muted">
-                    먹 채움(<ClassName>bg-ink</ClassName>) 위에서는 <ClassName>inverse</ClassName> 를 씁니다. Gaegu 는
-                    숫자 글리프가 불규칙해 금액에 쓰지 않습니다.
+                    먹 채움(<ClassName>bg-ink</ClassName>) 위에서는 <ClassName>inverse</ClassName> 를 씁니다. 개구체의 숫자는
+                    폭이 제각각이라 <ClassName>Digits</ClassName> 가 한 자리씩 같은 폭의 칸에 넣습니다.
                 </Text>
             </DocSection>
 

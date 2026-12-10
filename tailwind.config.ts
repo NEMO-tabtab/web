@@ -40,9 +40,10 @@ const config: Config = {
                 danger: "#b9443d",
             },
             fontFamily: {
-                /** 손글씨(개구체) — 제목 전용 */
+                /** 개구체 — 제목. 굵기와 자간은 globals.css 의 `.font-display` 가 맞춘다 */
                 display: ["var(--font-hand)", '"Apple SD Gothic Neo"', '"Malgun Gothic"', "sans-serif"],
-                sans: ["var(--font-noto)", '"Apple SD Gothic Neo"', '"Malgun Gothic"', "sans-serif"],
+                /** 개구체 — 그 밖의 모든 글자. 글꼴은 `display` 와 같다(고딕은 쓰지 않는다, #389) */
+                sans: ["var(--font-hand)", '"Apple SD Gothic Neo"', '"Malgun Gothic"', "sans-serif"],
             },
             borderRadius: {
                 /** 손으로 그린 사각형. 비대칭 모서리는 globals.css 의 `.sticker.rounded-nemo` 가 덮어쓴다. */

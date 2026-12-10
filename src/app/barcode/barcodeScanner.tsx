@@ -169,7 +169,7 @@ export default function BarcodeScanner() {
                               ? "인식된 코드"
                               : "바코드 번호"}
                     </Text>
-                    {/* 바코드는 숫자열이라 손글씨(Gaegu)를 피하고 tabular-nums 로 자릿수를 맞춘다 */}
+                    {/* 바코드 번호 칸 — 글자 사이를 넓혀(tracking-wider) 열세 자리가 읽히게 한다 */}
                     <input
                         inputMode="numeric"
                         autoComplete="off"

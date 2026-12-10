@@ -3,6 +3,8 @@ import React from "react";
 import { cn } from "@/lib/cn";
 import { formatWon } from "@/lib/format";
 
+import { Digits } from "./Digits";
+
 export const priceSizes = {
     sm: { amount: "text-sm", unit: "text-xs" },
     md: { amount: "text-lg", unit: "text-xs" },
@@ -38,8 +40,8 @@ export interface PriceProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * 금액 표시. 숫자는 언제나 `font-sans tabular-nums` 로 빠져나온다 —
- * 손글씨 페이스(Gaegu)는 숫자 글리프가 불규칙해 금액에 쓸 수 없다.
+ * 금액 표시. 숫자는 한 자리씩 같은 폭의 칸에 넣어 그린다(`Digits`) —
+ * 개구체의 숫자는 폭이 제각각이고 폭 맞춤 기능(`tabular-nums`)도 없어서, 그냥 쓰면 세로로 쌓은 금액의 자릿수가 어긋난다(#389).
  *
  * 아주 큰 금액도 상자 밖으로 넘치지 않는다(#397): 글자가 길면 글자 크기를 줄이고, 그래도 모자라면 단위가 다음 줄로 내려가고
  * 숫자도 줄바꿈된다. 숫자를 줄임표(…)로 자르지 않는다 — 금액이 잘리면 틀린 금액처럼 읽힌다.
@@ -52,22 +54,14 @@ export function Price({ value, size = "md", inverse = false, unit = "원", class
         <span className={cn("inline-flex max-w-full flex-wrap items-baseline gap-x-1", className)} {...props}>
             <span
                 className={cn(
-                    "min-w-0 break-all font-sans font-bold tabular-nums",
+                    "min-w-0 break-all font-bold",
                     priceAmountClass(size, text),
                     inverse ? "text-paper" : "text-ink",
                 )}
             >
-                {text}
+                <Digits>{text}</Digits>
             </span>
-            <span
-                className={cn(
-                    "shrink-0 font-sans font-medium",
-                    scale.unit,
-                    inverse ? "text-paper/70" : "text-ink-soft",
-                )}
-            >
-                {unit}
-            </span>
+            <span className={cn("shrink-0", scale.unit, inverse ? "text-paper/70" : "text-ink-soft")}>{unit}</span>
         </span>
     );
 }

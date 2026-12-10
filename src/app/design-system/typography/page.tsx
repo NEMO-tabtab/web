@@ -1,5 +1,6 @@
-import { Card, Heading, Text, textSizes, textWeights, toneClasses } from "@/components/common";
+import { Card, Digits, Heading, Text, textSizes, textWeights, toneClasses } from "@/components/common";
 import { cn } from "@/lib/cn";
+import { formatWon } from "@/lib/format";
 
 import { ClassName, DocSection, ExamplePreview, PageHeader } from "../_components/DocSection";
 
@@ -8,25 +9,31 @@ const LEVELS = [1, 2, 3, 4, 5, 6] as const;
 const FACES = [
     {
         name: "font-display",
-        family: "Gaegu (개구체)",
-        rule: "제목 전용. 굵기 700 이 기본이고, 손글씨라 크게 키울수록 지저분해져서 h1 도 text-2xl 에서 멈춘다.",
+        role: "제목",
+        rule: "굵기 700에 자간을 조금 줍니다. 손글씨라 크게 키울수록 지저분해져서 h1 도 text-2xl 에서 멈춥니다.",
     },
     {
         name: "font-sans",
-        family: "Noto Sans KR",
-        rule: "본문 · 라벨 · 버튼 · 숫자 전부. 읽는 글자는 모두 이쪽이다.",
+        role: "그 밖의 모든 글자",
+        rule: "본문 · 라벨 · 버튼 · 숫자 전부. 글꼴은 제목과 같은 개구체이고, 앱의 기본값이라 따로 걸지 않아도 됩니다.",
     },
 ];
+
+/** 세로로 쌓았을 때 줄이 맞는지 보는 금액 */
+const STACKED = [1000, 12000, 128000, 9800, 1234567];
 
 export default function TypographyPage() {
     return (
         <div className="space-y-16">
             <PageHeader
                 title="Typography"
-                description="제목은 Gaegu(개구체), 본문은 Noto Sans KR. 그리고 숫자는 언제나 sans 입니다."
+                description="글꼴은 개구(Gaegu) 하나입니다. 한글·숫자·영문 모두 같은 글꼴이고, 세로로 쌓이는 숫자만 자릿수 칸에 맞춥니다."
             />
 
-            <DocSection title="두 서체" description="서체는 둘뿐입니다. 역할이 겹치지 않게 경계를 분명히 둡니다.">
+            <DocSection
+                title="글꼴 하나"
+                description="고딕을 섞지 않습니다. 굵기도 700 하나만 받아서, 위계는 굵기가 아니라 크기와 색으로 만듭니다."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     {FACES.map((face) => (
                         <Card key={face.name} padding="md" className="space-y-2">
@@ -34,13 +41,13 @@ export default function TypographyPage() {
                             <p
                                 className={cn(
                                     "text-2xl leading-snug",
-                                    face.name === "font-display" ? "font-display" : "font-sans font-bold",
+                                    face.name === "font-display" ? "font-display" : "font-sans",
                                 )}
                             >
-                                네모에 물건을 기록해요
+                                네모에 굿즈를 기록해요
                             </p>
                             <Text size="xs" tone="muted">
-                                {face.family}
+                                {face.role} · Gaegu (개구체)
                             </Text>
                             <Text size="sm" tone="muted">
                                 {face.rule}
@@ -52,16 +59,16 @@ export default function TypographyPage() {
 
             <DocSection
                 title="Heading"
-                description="level 1~3 만 손글씨를 씁니다. 4~6 은 데이터 블록 라벨이라 sans 를 유지합니다."
+                description="level 1~3 은 font-display(굵게·자간)입니다. 4~6 은 데이터 블록 라벨이라 자간 없이 크기만 줄입니다."
             >
                 <Card padding="lg" className="space-y-6">
                     {LEVELS.map((level) => (
                         <div key={level} className="space-y-1">
                             <p className="text-ink-soft text-[11px]">
-                                level={level} · {level <= 3 ? "font-display (Gaegu)" : "font-sans (Noto Sans KR)"}
+                                level={level} · {level <= 3 ? "font-display" : "font-sans"}
                             </p>
                             <Heading level={level} as="p">
-                                내 물건 <span className="font-sans tabular-nums">59</span>개
+                                내 굿즈 59개
                             </Heading>
                         </div>
                     ))}
@@ -69,25 +76,34 @@ export default function TypographyPage() {
             </DocSection>
 
             <DocSection
-                title="숫자는 항상 sans"
-                description="Gaegu 는 숫자 글리프가 불규칙하고 폭이 들쭉날쭉합니다. 금액·수량은 제목 안에서도 sans 로 빠져나옵니다."
+                title="숫자는 자릿수 칸에"
+                description="개구체의 0~9는 폭이 제각각이고(1은 0의 70%쯤) 폭을 맞추는 기능(tabular-nums)도 없어서, 세로로 쌓은 금액의 줄이 어긋납니다. Digits 가 숫자를 한 자리씩 같은 폭의 칸에 넣어 줄을 맞춥니다."
             >
-                <ExamplePreview className="flex-col items-start gap-6" caption="font-sans tabular-nums">
+                <ExamplePreview className="items-start gap-8" caption="오른쪽 끝을 맞춰 쌓았습니다 — Digits (Price·StatTile·InfoRow 가 안에서 씁니다)">
                     <div className="space-y-1">
-                        <p className="text-ink-soft text-[11px]">Do — 숫자만 sans</p>
-                        <p className="font-display text-3xl">
-                            총 자산 <span className="font-sans tabular-nums">1,240,000</span>원
-                        </p>
+                        <p className="text-ink-soft text-[11px]">Do — 자릿수 칸</p>
+                        <ul className="space-y-0.5 text-right text-xl">
+                            {STACKED.map((amount) => (
+                                <li key={amount}>
+                                    <Digits>{formatWon(amount)}</Digits>원
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                     <div className="space-y-1">
-                        <p className="text-ink-soft text-[11px]">Don&apos;t — 숫자까지 손글씨</p>
-                        <p className="font-display text-ink-soft text-3xl">총 자산 1,240,000원</p>
+                        <p className="text-ink-soft text-[11px]">Don&apos;t — 글꼴 그대로</p>
+                        <ul className="text-ink-soft space-y-0.5 text-right text-xl">
+                            {STACKED.map((amount) => (
+                                <li key={amount}>{formatWon(amount)}원</li>
+                            ))}
+                        </ul>
                     </div>
                 </ExamplePreview>
                 <Card variant="sunken" padding="sm">
                     <Text size="sm" tone="muted">
-                        표·목록처럼 숫자가 세로로 쌓이는 자리에는 <ClassName>tabular-nums</ClassName> 까지 함께 걸어
-                        자릿수를 맞춥니다.
+                        금액·수치처럼 줄이 맞아야 하는 곳에만 씁니다. 칸이 넓어서 숫자 사이가 조금 벌어지므로 문장 속 숫자(
+                        &ldquo;12개 더 있어요&rdquo;)와 입력 칸 안의 숫자에는 쓰지 않습니다.{" "}
+                        <ClassName>tabular-nums</ClassName> 는 개구체에 폭 맞춤 숫자가 없어 아무 효과가 없습니다.
                     </Text>
                 </Card>
             </DocSection>
@@ -123,7 +139,7 @@ export default function TypographyPage() {
 
             <DocSection
                 title="Text — weight"
-                description="본문은 normal, 라벨·강조는 bold. 그 사이는 거의 쓰지 않습니다."
+                description="개구체는 굵기 700 하나만 받아서 normal · medium · semibold · bold 가 모두 같은 모양으로 그려집니다. 강조는 굵기가 아니라 크기 · 색 · 채움으로 만듭니다."
             >
                 <Card padding="lg" className="space-y-3">
                     {(Object.keys(textWeights) as Array<keyof typeof textWeights>).map((weight) => (

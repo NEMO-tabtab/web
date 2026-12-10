@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Gaegu, Noto_Sans_KR } from "next/font/google";
+import { Gaegu } from "next/font/google";
 
 import AppChrome from "./components/AppChrome";
 import LaunchSplash from "./components/LaunchSplash";
@@ -16,18 +16,22 @@ import { LAUNCH_BOOT_SCRIPT } from "@/lib/launchSplash";
 import { TINT_BOOT_SCRIPT } from "@/lib/tint/storage";
 import "./globals.css";
 
+/**
+ * 앱의 글꼴은 개구(Gaegu) 하나다(#389) — 한글·숫자·영문 모두. 고딕(Noto Sans KR)은 쓰지 않는다.
+ *
+ * - 굵기는 700 하나만 받는다. 개구의 보통(400)은 획이 가늘어 작은 글자와 옅은 회색 글자가 읽기 어렵고, 한글 조각이
+ *   굵기마다 따로 있어 굵기를 하나 더 받으면 그만큼 더 받는다. 어떤 굵기를 요청해도 이 굵기로 그려지므로
+ *   굵기로 가르던 위계는 크기와 색으로 한다.
+ * - 한글 조각은 글자 범위(unicode-range)로 89개로 잘려 있어서 화면에 쓰인 글자의 조각만 받는다. 미리 받기(preload)를
+ *   켜면 Next 가 조각 89개 모두를 모든 페이지에서 미리 받으므로 끈다 — 지금까지 제목에 쓴 개구가 그렇게 받아져
+ *   화면마다 글꼴을 약 1MB 받았다. 받은 조각은 서비스 워커(src/app/sw.ts)가 담아 오프라인에서도 쓴다.
+ * - 기기 기본 고딕은 개구를 받는 동안과 개구에 없는 글자(이모지 등)에만 보이는 마지막 대체다(tailwind.config.ts).
+ */
 const hand = Gaegu({
-    weight: ["400", "700"],
-    subsets: ["latin"],
+    weight: ["700"],
     variable: "--font-hand",
     display: "swap",
-});
-
-const noto = Noto_Sans_KR({
-    weight: ["400", "500", "700"],
-    subsets: ["latin"],
-    variable: "--font-noto",
-    display: "swap",
+    preload: false,
 });
 
 export const metadata: Metadata = {
@@ -57,7 +61,7 @@ export default function RootLayout({
     return (
         // <head> 스크립트가 React 보다 먼저 <html> 의 style·data-tint(앱 색)와 data-splash-seen(로딩 화면)을 바꾼다
         // — 그 차이는 경고하지 않게 한다
-        <html lang="ko" className={`${hand.variable} ${noto.variable} antialiased`} suppressHydrationWarning>
+        <html lang="ko" className={`${hand.variable} antialiased`} suppressHydrationWarning>
             <head>
                 {/* 지난번에 칠한 앱 색을 첫 화면부터 — 흑백이 잠깐 보였다가 색이 드는 깜빡임을 막는다 */}
                 <script dangerouslySetInnerHTML={{ __html: TINT_BOOT_SCRIPT }} />

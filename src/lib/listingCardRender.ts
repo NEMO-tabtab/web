@@ -11,7 +11,8 @@ import { stickerFileName } from "@/lib/share";
 const WIDTH = 1080;
 const MARGIN = 88;
 const { ink: INK, inkSoft: INK_SOFT, paper: PAPER, cream: CREAM } = COLOR_TOKENS; // 캔버스에는 클래스를 쓸 수 없어 토큰 값을 가져온다
-const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+/** 앱의 글꼴(개구)과 같다(#389) — 캔버스는 글꼴을 스스로 받지 않으므로 그리기 전에 loadCardFont 로 받는다 */
+const FONT = '"Gaegu", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const PICTURE_HEIGHT = 640;
 
 function roundRect(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -166,6 +167,21 @@ export function drawListingCard(
     return canvas;
 }
 
+/**
+ * 카드에 적을 글자의 개구 조각을 먼저 받아 둔다. 캔버스는 글꼴을 스스로 받지 않아서, 받아 두지 않으면 기기 글꼴로 그려지고
+ * 글자 폭을 잰 값도 어긋난다. 받지 못하면(인터넷이 없고 처음 보는 글자) 기기 글꼴로 그린다.
+ */
+async function loadCardFont(text: ListingCardText): Promise<void> {
+    const sample = [text.badge, text.title, text.quantity, text.series, text.price, text.note, "네모"]
+        .filter(Boolean)
+        .join(" ");
+    try {
+        await document.fonts.load(`700 40px ${FONT}`, sample);
+    } catch {
+        // 받지 못해도 카드는 그린다
+    }
+}
+
 export interface ListingCardSource extends ListingCardInput {
     /** 대표 사진. 없으면 그림 칸 없이 글만 */
     photo: Blob | null;
@@ -182,7 +198,9 @@ export async function buildListingCard(source: ListingCardSource, at: Date = new
             ? { canvas: sticker, sticker: true }
             : { canvas: await loadToCanvas(source.photo), sticker: false };
     }
-    const canvas = drawListingCard(listingCardText(source), picture);
+    const text = listingCardText(source);
+    await loadCardFont(text);
+    const canvas = drawListingCard(text, picture);
     const blob = await toPngBlob(canvas);
     return new File([blob], stickerFileName(`${source.name.trim() || "물건"}-카드`, at), { type: "image/png" });
 }

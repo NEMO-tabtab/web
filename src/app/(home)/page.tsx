@@ -101,7 +101,7 @@ export default function Home() {
                             <p className="pr-12 font-display text-[17px] leading-snug">
                                 {totalCount === 0 ? "아직 기록한 물건이 없어요" : "지금까지 기록한 내 자산"}
                             </p>
-                            {/* 금액은 손글씨 대신 sans + 고정폭 숫자 (Price 가 보장한다) */}
+                            {/* 금액은 숫자를 자릿수 칸에 맞춰 그린다 (Price 가 보장한다) */}
                             {totalCount === 0 ? (
                                 <p className="mt-0.5 text-[12px] text-ink-soft">
                                     첫 물건을 등록하면 가치를 합산해 보여줘요.

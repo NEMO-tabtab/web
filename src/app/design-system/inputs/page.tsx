@@ -32,13 +32,12 @@ export default function InputsPage() {
                         required
                         inputMode="numeric"
                         hint="원 단위로 입력하세요."
-                        className="font-sans tabular-nums"
                     />
                     <Input id="ds-search" placeholder="굿즈 검색" icon={<SearchIcon />} />
                 </Card>
                 <Text size="sm" tone="muted">
-                    금액·수량 필드에는 <ClassName>font-sans tabular-nums</ClassName> 를 넘기세요. 손글씨 서체(Gaegu)는
-                    숫자 글리프 폭이 불규칙해서 입력 중에 글자가 흔들립니다.
+                    금액을 받는 칸은 <ClassName>PriceInput</ClassName> 을 쓰세요(3자리마다 쉼표가 저절로 들어갑니다).
+                    입력 칸 안의 숫자는 개구체 그대로이고 자릿수 칸은 맞추지 않습니다.
                 </Text>
             </DocSection>
 

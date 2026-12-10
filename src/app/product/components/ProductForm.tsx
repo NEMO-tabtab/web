@@ -684,7 +684,6 @@ export default function ProductForm(props: ProductFormProps) {
 
                     {/* 가격은 9자리까지 적으므로 수량(네 자리)보다 칸을 두 배로 준다 — 가장 좁은 화면에서도 다 보인다(#397) */}
                     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
-                        {/* 금액·수량은 손글씨를 쓰지 않는다 — Gaegu 는 숫자 글리프가 불규칙하다 */}
                         <PriceInput
                             label="구매 가격"
                             placeholder="0"
@@ -843,7 +842,7 @@ export default function ProductForm(props: ProductFormProps) {
                                 value={formData.purchasePlace}
                                 onChange={(e) => updateFormData("purchasePlace", e.target.value)}
                             />
-                            {/* 바코드는 숫자열이라 손글씨를 피한다. 오른쪽 버튼으로 이 화면에서 바로 찍는다(#399) */}
+                            {/* 오른쪽 버튼으로 이 화면에서 바로 찍는다(#399) */}
                             <Input
                                 label="바코드"
                                 placeholder="숫자를 넣거나 오른쪽 버튼으로 찍어요"
