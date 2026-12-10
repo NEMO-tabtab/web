@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Mask } from "@/lib/cutout/mask";
 import type { SamPoint } from "@/lib/cutout/mobileSam";
 import { overlayCanvas } from "@/lib/cutout/render";
+import { COLOR_TOKENS } from "@/lib/designTokens/colors";
 
-/** tailwind 의 ink·paper — 캔버스에는 토큰 이름을 쓸 수 없어 값을 적는다 */
-const INK = "#1c1b19";
-const PAPER = "#ffffff";
+/** 캔버스에는 토큰 이름을 쓸 수 없어 값을 가져온다 */
+const { ink: INK, paper: PAPER } = COLOR_TOKENS;
 
 /** 누른 곳에서 이만큼(화면 px)보다 많이 움직였으면 누른 것이 아니라 스크롤하려던 것이다 */
 const TAP_SLOP = 10;

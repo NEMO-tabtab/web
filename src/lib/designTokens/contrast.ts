@@ -1,6 +1,7 @@
 /*
  * 글자 대비 계산(#390). WCAG 2.x 의 상대 휘도와 대비 비율을 그대로 따른다.
  * 본문 글자는 4.5:1, 큰 글자와 화면 부품의 경계선은 3:1 이상이어야 한다.
+ * 색 시험 화면(/dev/lab/390)에서 시작했고, 앱에 붙이면서 이곳으로 옮겼다. 쓰는 곳은 pairs.ts 와 tokens.test.ts 다.
  */
 
 export type Rgb = readonly [number, number, number];

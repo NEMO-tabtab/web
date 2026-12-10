@@ -146,7 +146,7 @@ const isYellowish = (h: number) => h >= 75 && h < 125;
 const cheekTone = ({ c, h }: Oklch): Oklch =>
     isYellowish(h) ? { l: 0.9, c: Math.min(c, 0.13), h } : { l: 0.86, c: Math.min(c, 0.11), h };
 /** 포인트 선(제목 밑줄) — 캐릭터 색에 가깝게. 흰 바탕에서 보일 만큼만 밝기를 누른다.
- * 채도를 넉넉히 두는 이유: 빨강을 탁하게 누르면 삭제·오류 색(danger #d0554e)과 거의 같아진다. */
+ * 채도를 넉넉히 두는 이유: 빨강을 탁하게 누르면 삭제·오류 색(danger)과 거의 같아진다. */
 const accentTone = ({ l, c, h }: Oklch): Oklch => ({ l: clamp(l, 0.55, 0.8), c: clamp(c, 0.08, 0.21), h });
 
 export interface TintVars {

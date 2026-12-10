@@ -3,18 +3,22 @@
 @tailwind utilities;
 
 /* ---- 네모(NEMO) 브랜드 토큰 — 손그림 흑백 라인아트 ----
- * 화이트 바탕 + 러프한 먹선 + 볼터치 한 점. 색은 절제, 선이 주인공.
+ * 종이색 바탕 + 러프한 먹선 + 볼터치 한 점. 색은 절제, 선이 주인공.
  *
  * 유틸리티 이름(bg-paper · text-ink-soft · rounded-nemo)은 tailwind.config.ts 가 만든다.
  * 여기 :root 는 아래 raw CSS 규칙(.sticker · .field · body)이 쓸 변수만 담는다.
- * 두 곳의 값이 어긋나면 유틸리티와 손그림 장치의 색이 조용히 갈리므로 항상 같이 고칠 것. */
+ * 두 곳의 값이 어긋나면 유틸리티와 손그림 장치의 색이 조용히 갈리므로 항상 같이 고칠 것
+ * (src/lib/designTokens/tokens.test.ts 가 어긋남을 잡는다). */
 :root {
-    --color-paper: #ffffff; /* 바탕·카드 — 순백 */
-    --color-cream: #f7f6f3; /* 패널 — 이미지 영역·옅은 면 */
-    --color-ink: #1c1b19; /* 먹선·채움 버튼 */
-    --color-ink-soft: #8b8680; /* 보조 텍스트 */
-    --color-line: #e9e7e2; /* 옅은 구분선 */
-    --color-danger: #d0554e; /* 삭제·오류 */
+    --color-paper: #fbf9f5; /* 바탕·카드 — 살짝 따뜻한 종이색 */
+    --color-cream: #f2eee6; /* 패널 — 이미지 영역·옅은 면 */
+    --color-sand: #e5dfd3; /* 중간 면 — 꺼진 칩·사진 없는 자리·비활성 칸 */
+    --color-ink: #2a2723; /* 먹선·채움 버튼 */
+    --color-ink-mid: #4a453e; /* 중간 글자 — 부제목·날짜 같은 보조 정보 */
+    --color-ink-soft: #67625b; /* 보조 텍스트 */
+    --color-line: #dcd6ca; /* 옅은 구분선 */
+    --color-stone: #8f887b; /* 강한 선 — 도드라진 구분선·사진 없는 자리의 아이콘 */
+    --color-danger: #b9443d; /* 삭제·오류 */
 
     /* ---- 앱 색(물들이기) — 등록한 물건 사진의 색으로 실행 중에 바뀌는 변수 ----
      * src/lib/tint 가 <html> 에 같은 이름으로 덮어쓴다. 여기 값은 꺼져 있을 때의 모습이라
@@ -489,7 +493,7 @@ nav[aria-label="주요 메뉴"] svg {
     width: 56%;
     height: 9%;
     transform: translateX(-50%);
-    background: radial-gradient(ellipse, rgba(28, 27, 25, 0.1), transparent 70%);
+    background: radial-gradient(ellipse, rgba(42, 39, 35, 0.1), transparent 70%);
     pointer-events: none;
 }
 

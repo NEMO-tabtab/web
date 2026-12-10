@@ -18,8 +18,8 @@ export const iconTileTones = {
     default: "sticker bg-paper text-ink",
     /** 먹 채움 — 최강 강조 */
     ink: "sticker bg-ink text-paper",
-    /** 옅은 면 — 비활성·보조 */
-    muted: "border border-line bg-cream text-ink-soft",
+    /** 중간 면 — 비활성·보조 */
+    muted: "border border-line bg-sand text-ink-soft",
     /** 삭제·오류 전용 */
     danger: "border-2 border-danger bg-paper text-danger",
     /** 볼터치 — 정서적 강조에만 아주 드물게 */

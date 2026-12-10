@@ -5,9 +5,10 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Point } from "@/lib/cutout/lasso";
 import type { Mask } from "@/lib/cutout/mask";
 import { overlayCanvas } from "@/lib/cutout/render";
+import { COLOR_TOKENS } from "@/lib/designTokens/colors";
 
-/** tailwind 의 ink — 캔버스에는 토큰 이름을 쓸 수 없어 값을 적는다 */
-const INK = "#1c1b19";
+/** 캔버스에는 토큰 이름을 쓸 수 없어 값을 가져온다 */
+const INK = COLOR_TOKENS.ink;
 
 interface LassoSurfaceProps {
     /** 사진(긴 변 WORK_EDGE 로 줄인 것) */

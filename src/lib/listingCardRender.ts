@@ -1,4 +1,5 @@
 import { loadToCanvas, stickerFromStored, toPngBlob } from "@/lib/cutout/render";
+import { COLOR_TOKENS } from "@/lib/designTokens/colors";
 import { listingCardText, wrapLines, type ListingCardInput, type ListingCardText } from "@/lib/listingCard";
 import { stickerFileName } from "@/lib/share";
 
@@ -9,10 +10,7 @@ import { stickerFileName } from "@/lib/share";
 
 const WIDTH = 1080;
 const MARGIN = 88;
-const INK = "#1c1b19"; // tailwind 의 ink
-const INK_SOFT = "#8b8680"; // ink-soft
-const PAPER = "#ffffff";
-const CREAM = "#f7f6f3";
+const { ink: INK, inkSoft: INK_SOFT, paper: PAPER, cream: CREAM } = COLOR_TOKENS; // 캔버스에는 클래스를 쓸 수 없어 토큰 값을 가져온다
 const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const PICTURE_HEIGHT = 640;
 

@@ -210,10 +210,13 @@ describe("모은 색과 칠하는 방식", () => {
         }
     });
 
-    it("빨강 캐릭터의 밑줄은 삭제·오류 색(danger)과 구별된다", () => {
+    it("빨강 캐릭터의 밑줄은 삭제·오류 색(danger)과 구별된다", async () => {
         const accent = tintVars(buildPalette([{ color: RED, count: 1 }]))!.vars["--color-accent"];
         const [r, g, b] = accent.split(" ").map(Number);
-        const danger = rgbToOklch(208, 85, 78);
+        // 지금의 danger 토큰 값(src/lib/designTokens/colors.ts)과 견준다
+        const { COLOR_TOKENS } = await import("@/lib/designTokens/colors");
+        const { parseHex } = await import("@/lib/designTokens/contrast");
+        const danger = rgbToOklch(...parseHex(COLOR_TOKENS.danger)!);
         const mine = rgbToOklch(r, g, b);
         expect(mine.c - danger.c).toBeGreaterThan(0.03);
     });

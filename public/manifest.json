@@ -4,8 +4,8 @@
     "description": "NEMO - 당신의 가치를 찾아보세요",
     "start_url": "/",
     "display": "fullscreen",
-    "background_color": "#ffffff",
-    "theme_color": "#ffffff",
+    "background_color": "#fbf9f5",
+    "theme_color": "#fbf9f5",
     "orientation": "portrait",
     "icons": [
         {
