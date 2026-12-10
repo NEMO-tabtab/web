@@ -32,12 +32,12 @@ export const MODES: readonly ModeInfo[] = [
     {
         id: "hand",
         label: "손글씨형",
-        note: "정리한 곡선 위에 손으로 그린 듯 살짝 흔들리는 선을 입혔어요. 글자와 안쪽은 흔들리지 않아요.",
+        note: "정리한 곡선 위에 손으로 그린 듯 흔들리는 선을 입혔어요. 글자와 안쪽은 흔들리지 않아요. 얼마나 삐뚤지는 ‘삐뚤기’에서 바꿔 볼 수 있어요.",
     },
     {
         id: "hand-lite",
         label: "손글씨형(가벼운)",
-        note: "손글씨형과 같지만 필터를 한 겹만 써서 계산이 가벼워요. 흔들림이 조금 단순해요.",
+        note: "손글씨형과 같지만 필터를 한 겹만 써서 계산이 가벼워요. 흔들림이 조금 단순해요. 삐뚤기는 손글씨형과 같이 바뀌어요.",
     },
 ];
 
@@ -56,6 +56,66 @@ export const RADIUS_STEPS = [
 
 /** 필터 이름 — 샘플 상자 안의 선이 이 이름으로 필터를 건다 */
 export const FILTER_IDS = { a: "lab-wobble-a", b: "lab-wobble-b", lite: "lab-wobble-lite" } as const;
+
+export type WobbleId = "now" | "more" | "most";
+
+/** 필터 하나의 흔들림. frequency 가 낮을수록 천천히 크게 굽고, scale 이 클수록 많이 벗어난다(px) */
+export interface WobbleFilter {
+    frequency: number;
+    scale: number;
+}
+
+export interface WobbleStep {
+    id: WobbleId;
+    label: string;
+    note: string;
+    a: WobbleFilter;
+    b: WobbleFilter;
+    lite: WobbleFilter;
+}
+
+/**
+ * 손글씨형 선이 얼마나 삐뚤어지는지(#391). 처음 올렸을 때의 값이 '지금 정도'이고,
+ * 사용자가 "조금 더 삐뚤해도 좋겠다"고 해서 '조금 더'를 기본으로 두었다. '많이'는 어디까지 가면 지저분해지는지 보는 끝값이다.
+ * 선이 필터 영역 밖으로 밀려 잘리지 않으려면 흔들림(scale÷2)보다 영역의 여백이 커야 한다 — RoundLab 의 필터 영역을 보세요.
+ */
+export const WOBBLE_STEPS: readonly WobbleStep[] = [
+    {
+        id: "now",
+        label: "지금 정도",
+        note: "처음 올렸던 흔들림이에요. 가장자리가 살짝 떨려요.",
+        a: { frequency: 0.03, scale: 3.2 },
+        b: { frequency: 0.026, scale: 3.2 },
+        lite: { frequency: 0.035, scale: 2.6 },
+    },
+    {
+        id: "more",
+        label: "조금 더",
+        note: "선이 천천히 굽고 모서리가 조금 더 비뚤어져요.",
+        a: { frequency: 0.027, scale: 5.2 },
+        b: { frequency: 0.022, scale: 5.2 },
+        lite: { frequency: 0.032, scale: 4.2 },
+    },
+    {
+        id: "most",
+        label: "많이",
+        note: "손으로 급하게 그린 것처럼 눈에 띄게 삐뚤어져요. 끝값을 보려고 둔 칸이에요.",
+        a: { frequency: 0.024, scale: 7.6 },
+        b: { frequency: 0.019, scale: 7.6 },
+        lite: { frequency: 0.028, scale: 6 },
+    },
+];
+
+export const DEFAULT_WOBBLE: WobbleId = "more";
+
+export const findWobble = (id: WobbleId): WobbleStep => {
+    const found = WOBBLE_STEPS.find((step) => step.id === id);
+    if (!found) throw new Error(`알 수 없는 삐뚤기: ${id}`);
+    return found;
+};
+
+/** 필터 영역의 가로 여백(%) — 좁은 알약(약 50px 폭)에서도 흔들림(scale÷2 px)보다 크도록 잡는다 */
+export const FILTER_MARGIN_X_PERCENT = 8;
 
 const TIDY = `
 [data-round="tidy"], [data-round="hand"], [data-round="hand-lite"] {
