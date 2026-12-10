@@ -26,7 +26,7 @@ export function StoredProductCard({ product, showMemo = false, meta, ...props }:
     // 뽑은 곳은 카드 안의 글로만 보여 준다. 카드 전체가 링크라 지도로 가는 링크를 겹쳐 넣지 않는다
     const origin = product.origin ? (
         // 두 칸 그리드에서는 한 줄이면 기기 번호가 잘린다 — 두 줄까지 보여 준다
-        <span className="flex min-w-0 items-start gap-1 text-[11px] text-ink-soft">
+        <span className="flex min-w-0 items-start gap-1 text-[11px] text-ink-mid">
             <Icon name="map-pin" className="mt-0.5 shrink-0" />
             <span className="line-clamp-2 break-keep">{originShort(product.origin)}</span>
         </span>
