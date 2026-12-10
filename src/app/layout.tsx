@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Gaegu } from "next/font/google";
 
 import AppChrome from "./components/AppChrome";
+import FontPrefetcher from "./components/FontPrefetcher";
 import LaunchSplash from "./components/LaunchSplash";
 import ModelPrefetcher from "./components/ModelPrefetcher";
 import ProductUpload from "./components/ProductUpload";
@@ -25,6 +26,7 @@ import "./globals.css";
  * - 한글 조각은 글자 범위(unicode-range)로 89개로 잘려 있어서 화면에 쓰인 글자의 조각만 받는다. 미리 받기(preload)를
  *   켜면 Next 가 조각 89개 모두를 모든 페이지에서 미리 받으므로 끈다 — 지금까지 제목에 쓴 개구가 그렇게 받아져
  *   화면마다 글꼴을 약 1MB 받았다. 받은 조각은 서비스 워커(src/app/sw.ts)가 담아 오프라인에서도 쓴다.
+ *   쓰지 않은 조각은 Wi-Fi 에서 한가할 때 FontPrefetcher(#457)가 모두 받아 두어, 오프라인에서 처음 보는 글자도 개구로 보인다.
  * - 기기 기본 고딕은 개구를 받는 동안과 개구에 없는 글자(이모지 등)에만 보이는 마지막 대체다(tailwind.config.ts).
  */
 const hand = Gaegu({
@@ -69,7 +71,6 @@ export default function RootLayout({
                 <script dangerouslySetInnerHTML={{ __html: LAUNCH_BOOT_SCRIPT }} />
             </head>
             <body className="font-sans">
-
                 {/* 손그림 러프 라인 — SVG 변위 필터 정의 (캐릭터·아이콘이 참조) */}
                 <svg aria-hidden="true" width="0" height="0" className="absolute">
                     <filter id="rough-line" x="-8%" y="-8%" width="116%" height="116%">
@@ -113,6 +114,8 @@ export default function RootLayout({
                 <StoragePersist />
                 {/* 오리기 모델 등을 Wi-Fi 에서 한가할 때 받아 둔다 — 처음 쓸 때 기다리지 않게(#340) */}
                 <ModelPrefetcher />
+                {/* 개구 한글 글꼴 조각을 한가할 때 모두 받아 둔다 — 오프라인에서 처음 보는 글자도 개구로 보이게(#457) */}
+                <FontPrefetcher />
                 {/* 사용 통계를 보낼지 처음 한 번 묻는다. 통계 설정이 꺼져 있으면 아무것도 그리지 않는다(#370) */}
                 <StatsConsentPrompt />
                 {/* 동의한 사용자의 앱 열기·물건 수 구간을 하루에 한 번 남긴다(#371) */}

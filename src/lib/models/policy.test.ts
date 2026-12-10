@@ -48,6 +48,22 @@ describe("미리 받기 정책(#340)", () => {
         expect(decidePrefetch({ ...good, storage: medium }, NEED).run).toBe(true);
     });
 
+    it("작은 것을 받을 때는 남아 있어야 하는 바닥을 낮게 줄 수 있다(#457)", () => {
+        // 남은 100MB — 기본 바닥(150MB)에는 못 미치지만 글꼴 조각처럼 작은 것에는 충분하다
+        const tight = { quota: 600_000_000, usage: 500_000_000 };
+        const SMALL = 1024 * 1024;
+        expect(decidePrefetch({ ...good, storage: tight }, SMALL).reason).toBe("low-storage");
+        expect(decidePrefetch({ ...good, storage: tight }, SMALL, { minFreeBytes: 30 * 1024 * 1024 })).toEqual({
+            run: true,
+            reason: "ok",
+        });
+        // 바닥을 낮춰도 남은 공간이 그보다 적으면 받지 않는다
+        const nearlyFull = { quota: 600_000_000, usage: 590_000_000 };
+        expect(decidePrefetch({ ...good, storage: nearlyFull }, SMALL, { minFreeBytes: 30 * 1024 * 1024 }).reason).toBe(
+            "low-storage",
+        );
+    });
+
     it("저장 공간을 모르면 막지 않는다", () => {
         expect(decidePrefetch({ ...good, storage: undefined }, NEED).run).toBe(true);
         expect(decidePrefetch({ ...good, storage: { quota: undefined, usage: 1 } }, NEED).run).toBe(true);

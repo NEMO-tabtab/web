@@ -1,4 +1,4 @@
-import { readEnv } from "./env";
+import { readEnv, waitForWorker } from "./env";
 import { decidePrefetch, shouldRetry } from "./policy";
 import { isAssetCached, prefetchAsset } from "./prefetch";
 import { MODEL_ASSETS, assetBytes, type ModelAsset } from "./registry";
@@ -26,26 +26,6 @@ function setAttempt(id: string, at: number | null) {
     } catch {
         // 저장소를 못 쓰면 다음에 또 시도할 뿐이다
     }
-}
-
-/** 서비스 워커가 이 화면을 맡을 때까지 잠시 기다린다. 맡지 못하면 false — 받아도 저장되지 않는다 */
-async function waitForWorker(signal: AbortSignal, timeoutMs = 15000): Promise<boolean> {
-    if (!navigator.serviceWorker) return false;
-    await navigator.serviceWorker.ready;
-    if (navigator.serviceWorker.controller) return true;
-    return new Promise((resolve) => {
-        const finish = (value: boolean) => {
-            clearTimeout(timer);
-            navigator.serviceWorker.removeEventListener("controllerchange", onChange);
-            signal.removeEventListener("abort", onAbort);
-            resolve(value);
-        };
-        const onChange = () => finish(true);
-        const onAbort = () => finish(false);
-        const timer = setTimeout(() => finish(false), timeoutMs);
-        navigator.serviceWorker.addEventListener("controllerchange", onChange);
-        signal.addEventListener("abort", onAbort);
-    });
 }
 
 async function run(signal: AbortSignal, assets: readonly ModelAsset[]): Promise<void> {

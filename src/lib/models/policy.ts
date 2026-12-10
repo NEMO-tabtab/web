@@ -36,7 +36,15 @@ const FREE_MIN_BYTES = 150 * 1024 * 1024;
 /** 알려진 값 가운데 무료로 쓸 수 있다고 보는 연결 */
 const UNMETERED = new Set(["wifi", "ethernet"]);
 
-export function decidePrefetch(env: PrefetchEnv, needBytes: number): PrefetchDecision {
+/**
+ * 받아도 되는지 가린다. `minFreeBytes` 는 남아 있어야 하는 저장 공간의 바닥(기본 150MB)이다 —
+ * 모델처럼 큰 파일이 아니라 글꼴 조각처럼 작은 것을 받을 때는 더 낮게 줄 수 있다(#457).
+ */
+export function decidePrefetch(
+    env: PrefetchEnv,
+    needBytes: number,
+    options: { minFreeBytes?: number } = {},
+): PrefetchDecision {
     if (!env.online) return { run: false, reason: "offline" };
     if (!env.hasWorker) return { run: false, reason: "no-worker" };
     if (env.saveData) return { run: false, reason: "save-data" };
@@ -45,7 +53,9 @@ export function decidePrefetch(env: PrefetchEnv, needBytes: number): PrefetchDec
     const { quota, usage } = env.storage ?? {};
     if (quota !== undefined && usage !== undefined) {
         const free = quota - usage;
-        if (free < Math.max(needBytes * FREE_FACTOR, FREE_MIN_BYTES)) return { run: false, reason: "low-storage" };
+        if (free < Math.max(needBytes * FREE_FACTOR, options.minFreeBytes ?? FREE_MIN_BYTES)) {
+            return { run: false, reason: "low-storage" };
+        }
     }
     return { run: true, reason: "ok" };
 }
