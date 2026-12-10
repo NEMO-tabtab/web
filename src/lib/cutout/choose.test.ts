@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { CUTOUT_MODES, hasShape, initialMode, methodOf, replacesHandMade, type CutoutMode } from "./choose";
+import { CUTOUT_MODES, FIRST_MODE, hasShape, methodOf, replacesHandMade, type CutoutMode } from "./choose";
 import { createMask } from "./mask";
 
 describe("누끼를 고르는 방법 (#386)", () => {
-    it("자동·눌러서·그려서 세 가지가 있고 이름과 안내가 있다", () => {
-        expect(CUTOUT_MODES.map((mode) => mode.value)).toEqual(["auto", "tap", "draw"]);
+    it("꾹 눌러·알아서·그려서 세 가지가 있고 이름과 안내가 있다", () => {
+        expect(CUTOUT_MODES.map((mode) => mode.value)).toEqual(["hold", "auto", "draw"]);
         for (const mode of CUTOUT_MODES) {
             expect(mode.label).not.toBe("");
             expect(mode.hint).not.toBe("");
@@ -15,17 +15,17 @@ describe("누끼를 고르는 방법 (#386)", () => {
 });
 
 describe("methodOf", () => {
-    it("자동만 auto 로 남기고, 눌러서·그려서는 사용자가 직접 한 것이라 hand 로 남긴다", () => {
+    it("알아서 오린 것만 auto 로 남기고, 꾹 눌러서·그려서는 사용자가 직접 한 것이라 hand 로 남긴다", () => {
         expect(methodOf("auto")).toBe("auto");
-        expect(methodOf("tap")).toBe("hand");
+        expect(methodOf("hold")).toBe("hand");
         expect(methodOf("draw")).toBe("hand");
     });
 });
 
-describe("initialMode", () => {
-    it("이미 오린 모양이 있으면 전처럼 그려서, 처음 오리면 자동으로 연다", () => {
-        expect(initialMode(true)).toBe("draw");
-        expect(initialMode(false)).toBe("auto");
+describe("FIRST_MODE", () => {
+    it("창은 꾹 눌러 오리기로 열린다", () => {
+        expect(FIRST_MODE).toBe("hold");
+        expect(CUTOUT_MODES[0].value).toBe(FIRST_MODE);
     });
 });
 
@@ -36,7 +36,7 @@ describe("replacesHandMade", () => {
 
     it("자동으로 오린 모양을 자동 결과로 바꾸거나, 손으로 고친 것을 손으로 다시 고치는 것은 묻지 않는다", () => {
         expect(replacesHandMade({ method: "auto" }, "auto")).toBe(false);
-        for (const mode of ["tap", "draw"] as CutoutMode[]) {
+        for (const mode of ["hold", "draw"] as CutoutMode[]) {
             expect(replacesHandMade({ method: "hand" }, mode)).toBe(false);
             expect(replacesHandMade({ method: "auto" }, mode)).toBe(false);
         }

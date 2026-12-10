@@ -77,6 +77,35 @@ describe("모델 미리 받기(#340)", () => {
         expect(fetched).toEqual([]);
     });
 
+    it("서비스 워커가 담지 않는 모델은 그쪽 코드로 받고, 담겼는지 확인한다(#465)", async () => {
+        const sam: ModelAsset = { ...asset, fetcher: "sam" };
+        const { deps, stored, fetched } = fakeBrowser();
+        const seen: number[] = [];
+        const result = await prefetchAsset(sam, {
+            deps: {
+                ...deps,
+                sam: async (onProgress) => {
+                    onProgress(10);
+                    for (const file of sam.files) stored.add(file.url);
+                },
+            },
+            onProgress: (progress) => seen.push(progress.loaded),
+        });
+        expect(result).toBe("done");
+        expect(fetched).toEqual([]);
+        expect(seen).toEqual([10]);
+    });
+
+    it("그쪽에서 받았는데 담기지 않았거나 멈추면 failed", async () => {
+        const sam: ModelAsset = { ...asset, fetcher: "sam" };
+        const { deps } = fakeBrowser();
+        expect(await prefetchAsset(sam, { deps: { ...deps, sam: async () => {} } })).toBe("failed");
+        const broken = async () => {
+            throw new Error("끊김");
+        };
+        expect(await prefetchAsset(sam, { deps: { ...deps, sam: broken } })).toBe("failed");
+    });
+
     it("받다가 오류가 나면 failed 이고 던지지 않는다", async () => {
         const deps: PrefetchDeps = {
             match: async () => undefined,

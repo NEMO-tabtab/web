@@ -10,12 +10,14 @@ import {
     SAM_FILES,
     SamError,
     downloadFile,
+    downloadSamFiles,
     pickWholeCandidate,
     samCutoutMask,
     samErrorKind,
     samFailureText,
     samLayout,
     samMaskFromLogits,
+    samStatus,
     toSamInput,
     toSamPrompt,
     type DownloadDeps,
@@ -372,5 +374,35 @@ describe("서비스 워커", () => {
             expect(sw).toContain(`"${new URL(file.url).hostname}"`);
         }
         expect(sw).toMatch(/hostname === "huggingface\.co",\s*\n\s*handler: new NetworkOnly\(\)/);
+    });
+});
+
+describe("뒤에서 받기와 화면에서 받기가 겹칠 때(#465)", () => {
+    it("동시에 불러도 한 번만 받고, 실패하면 잊어서 다음에 다시 받는다", async () => {
+        let calls = 0;
+        let answer: (response: Response) => void = () => {};
+        const deps: DownloadDeps = {
+            openCache: async () => null,
+            fetch: () => {
+                calls += 1;
+                return new Promise<Response>((resolve) => {
+                    answer = resolve;
+                });
+            },
+        };
+
+        const behind = downloadSamFiles(undefined, deps);
+        const onScreen = downloadSamFiles(undefined, deps);
+        expect(samStatus()).toBe("loading");
+        await vi.waitFor(() => expect(calls).toBe(1));
+        answer(new Response("no", { status: 500 }));
+        await expect(behind).rejects.toThrow();
+        await expect(onScreen).rejects.toThrow();
+        expect(samStatus()).toBe("idle");
+
+        const again = downloadSamFiles(undefined, deps);
+        await vi.waitFor(() => expect(calls).toBe(2));
+        answer(new Response("no", { status: 500 }));
+        await expect(again).rejects.toThrow();
     });
 });

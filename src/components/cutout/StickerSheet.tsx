@@ -189,7 +189,7 @@ export function StickerSheet({
                         )}
                         <Text size="sm" className="break-keep">
                             {image
-                                ? "아직 오리지 않았어요. 자동으로 오리거나, 물건을 눌러서, 또는 둘레를 그려서 오릴 수 있어요."
+                                ? "아직 오리지 않았어요. 물건을 꾹 눌러 오릴 수 있어요."
                                 : "사진을 찾지 못했어요."}
                         </Text>
                     </>

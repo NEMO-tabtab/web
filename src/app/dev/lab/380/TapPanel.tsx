@@ -28,7 +28,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}초`;
 const DOT = { 1: "#1f9d55", 0: "#d64545" } as const;
 
 /**
- * 사진을 눌러서 오리는 패널(#380) — MobileSAM. 앱에는 누끼 고치기 창의 '눌러서'로 붙었다(#386, src/components/cutout/TapMode.tsx).
+ * 사진을 눌러서 오리는 패널(#380) — MobileSAM. 앱에는 누끼 창의 '꾹 눌러 오리기'로 붙었다(#386·#462, src/components/cutout/HoldMode.tsx).
  * 여기서는 정답 모양을 만드는 데 쓴다.
  * 사진마다 인코더를 한 번만 돌리고(느림), 누를 때마다 디코더만 돈다(빠름). 후보는 부분 → 전체 순서로 네 개까지 나온다.
  */

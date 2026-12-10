@@ -11,6 +11,17 @@
                 { "url": "/vendor/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.mjs", "bytes": 24738 },
                 { "url": "/vendor/onnxruntime-web/1.31.1/ort-wasm-simd-threaded.wasm", "bytes": 14848852 }
             ]
+        },
+        {
+            "id": "hold-cutout",
+            "label": "꾹 눌러 오리기",
+            "delivery": "background",
+            "fetcher": "sam",
+            "cache": "nemo-lab-sam",
+            "files": [
+                { "url": "https://huggingface.co/Heliosoph/sam-onnx/resolve/465be8e75889fea5afd37924f678ad6559ed5439/mobile_sam_image_encoder.onnx", "bytes": 28157093 },
+                { "url": "https://huggingface.co/Heliosoph/sam-onnx/resolve/465be8e75889fea5afd37924f678ad6559ed5439/sam_mask_decoder_multi.onnx", "bytes": 16496559 }
+            ]
         }
     ]
 }

@@ -384,6 +384,96 @@ nav[aria-label="주요 메뉴"] svg {
     }
 }
 
+/* 꾹 눌러 오리기(#462, src/components/cutout/LiftSurface.tsx) — 누르는 동안 손가락 둘레에 고리가 차오르고,
+   다 차면 그 물건이 살짝 튀어 오르며 그림자를 얻고 빛이 한 번 스친다. 고리가 차는 시간은 부품이 준다(HOLD_MS) */
+.lift-ring {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    border-radius: 9999px;
+    border: 3px solid var(--color-paper);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-ink) 45%, transparent);
+    pointer-events: none;
+    animation: lift-ring 450ms linear both;
+}
+@keyframes lift-ring {
+    from {
+        transform: scale(0.35);
+        opacity: 0.3;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+/* 모양을 기다리는 동안 숨 쉬듯 */
+.lift-wait {
+    animation: lift-wait 650ms ease-in-out infinite alternate;
+}
+@keyframes lift-wait {
+    from {
+        transform: scale(0.55);
+        opacity: 0.55;
+    }
+    to {
+        transform: scale(0.85);
+        opacity: 1;
+    }
+}
+.lift-pop {
+    filter: drop-shadow(0 12px 16px rgb(0 0 0 / 0.45));
+    animation: lift-pop 460ms cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+@keyframes lift-pop {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(1.07);
+    }
+}
+/* 빛은 물건 모양 밖으로 나가지 않게 부품이 mask 를 준다 */
+.lift-shine {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+}
+.lift-shine::before {
+    content: "";
+    position: absolute;
+    top: -15%;
+    bottom: -15%;
+    left: -80%;
+    width: 55%;
+    transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.95), transparent);
+    animation: lift-shine 950ms 160ms ease-in-out both;
+}
+@keyframes lift-shine {
+    from {
+        left: -80%;
+    }
+    to {
+        left: 135%;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lift-ring,
+    .lift-wait {
+        animation: none;
+    }
+    .lift-pop {
+        animation: none;
+        transform: scale(1.04);
+    }
+    .lift-shine::before {
+        content: none;
+    }
+}
+
 /* 가챠 기계가 돌아가는 움직임(#244, src/components/machine/GachaPull.tsx)
    - 손잡이가 네 번 딸깍 돌고(1초), 그때마다 기계가 살짝 기울고, 캡슐이 나오는 곳에서 캡슐이 떨어져 한 번 튀고 굴러간다
    - 화면에 올라올 때 한 번만 돈다

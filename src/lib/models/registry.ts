@@ -8,6 +8,9 @@ import registry from "./registry.json";
  *  - install    앱 파일과 함께 설치 때 받는다. 크기가 작거나 모두가 쓰는 모델.
  *  - background 앱을 쓰다 한가할 때, Wi-Fi 에서 조용히 받아 둔다. 크거나 일부만 쓰는 모델.
  *  - demand     쓰려고 할 때 받는다(사용자가 누를 때). 아주 크거나 드물게 쓰는 모델.
+ *
+ * 보통은 앱 주소의 파일이고 서비스 워커가 받은 것을 담는다. 다른 사이트의 파일처럼 서비스 워커가 담지 않는 것은
+ * `fetcher` 에 받아 담는 쪽을 적는다 — sam: MobileSAM(src/lib/cutout/mobileSam.ts 가 해시를 확인하고 직접 담는다, #465).
  */
 
 export type Delivery = "install" | "background" | "demand";
@@ -15,7 +18,7 @@ export type Delivery = "install" | "background" | "demand";
 export const DELIVERIES: readonly Delivery[] = ["install", "background", "demand"];
 
 export interface ModelFile {
-    /** 앱 주소 기준 경로. 파일 이름에 해시나 버전이 있어 내용이 바뀌면 주소도 바뀐다 */
+    /** 앱 주소 기준 경로(fetcher 가 있으면 전체 주소). 파일 이름에 해시나 버전이 있어 내용이 바뀌면 주소도 바뀐다 */
     url: string;
     bytes: number;
 }
@@ -24,7 +27,9 @@ export interface ModelAsset {
     id: string;
     label: string;
     delivery: Delivery;
-    /** 서비스 워커가 받은 것을 담는 캐시 이름(sw.ts) */
+    /** 서비스 워커 대신 받아 담는 쪽. 없으면 화면이 fetch 만 하고 서비스 워커가 담는다 */
+    fetcher?: "sam";
+    /** 받은 것을 담는 캐시 이름(sw.ts, fetcher 가 있으면 그쪽의 이름) */
     cache: string;
     files: readonly ModelFile[];
 }
