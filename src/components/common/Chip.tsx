@@ -4,7 +4,11 @@ import Link from "next/link";
 import { cn } from "@/lib/cn";
 
 export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    /** 선택 상태는 색이 아니라 먹 채움으로 표현한다 — 이 시스템의 핵심 원칙 */
+    /**
+     * 선택 상태는 색이 아니라 먹 채움으로 표현한다 — 이 시스템의 핵심 원칙.
+     * 값을 주면 켜고 끄는 칩이라 꺼져 있을 때(`false`) 중간 면(sand)이 깔린다.
+     * 주지 않은 칩(값을 넣어 주는 추천, 태그, 링크)은 꺼짐이 없어서 종이색이다.
+     */
     selected?: boolean;
     /** 값을 주면 오른쪽에 제거 버튼이 붙는다 */
     onRemove?: () => void;
@@ -21,8 +25,8 @@ const base = "inline-flex items-center gap-1.5 sticker rounded-full px-3.5 py-1.
 /** .field 와 같은 결의 포커스 링 — 3px 먹선 아웃라인 */
 const focusRing = "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2";
 
-export function Chip({ selected = false, onRemove, as = "button", href, className, children, ...props }: ChipProps) {
-    const stateClasses = selected ? "bg-ink text-paper" : "bg-paper text-ink";
+export function Chip({ selected, onRemove, as = "button", href, className, children, ...props }: ChipProps) {
+    const stateClasses = selected ? "bg-ink text-paper" : selected === false ? "bg-sand text-ink" : "bg-paper text-ink";
 
     if (href) {
         return (
@@ -60,7 +64,7 @@ export function Chip({ selected = false, onRemove, as = "button", href, classNam
     return (
         <button
             type="button"
-            aria-pressed={selected}
+            aria-pressed={selected ?? false}
             className={cn(
                 base,
                 "sticker-press",

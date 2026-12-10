@@ -28,7 +28,7 @@ export function MachineDialog({ info, onClose }: MachineDialogProps) {
             {info && (
                 <>
                     <p className="text-[13px] text-ink-soft">{info.slot.tiers}단 · 위에서부터 보여 드려요</p>
-                    <ol className="mt-3 divide-y divide-line">
+                    <ol className="mt-3 divide-y divide-stone">
                         {info.tiers.map((each) => (
                             <li key={each.tier} className="flex items-start gap-3 py-3">
                                 <span className="w-9 shrink-0 pt-0.5 text-[13px] font-bold tabular-nums text-ink-soft">
@@ -43,7 +43,7 @@ export function MachineDialog({ info, onClose }: MachineDialogProps) {
                                             )}
                                         </div>
                                         {each.lastVerifiedAt && (
-                                            <p className="mt-1 text-[11px] text-ink-soft">
+                                            <p className="mt-1 text-[11px] text-ink-mid">
                                                 {isStale(each.lastVerifiedAt, now)
                                                     ? `확인한 지 오래됐어요 · ${verifiedText(each.lastVerifiedAt, now)}. 지금은 다를 수 있어요.`
                                                     : `확인 ${verifiedText(each.lastVerifiedAt, now)}`}

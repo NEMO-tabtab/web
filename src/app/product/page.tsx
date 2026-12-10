@@ -260,7 +260,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                     {(unnamedCount > 0 || query.unnamed) && (
                         <Chip selected={query.unnamed} onClick={() => update({ unnamed: !query.unnamed })}>
                             이름을 안 적은 물건
-                            <span className="font-sans tabular-nums opacity-70">{unnamedCount}</span>
+                            <span className="font-sans tabular-nums opacity-80">{unnamedCount}</span>
                         </Chip>
                     )}
                     {(listedCount > 0 || query.listed) && (
@@ -272,7 +272,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                                 update({ listed: !query.listed });
                             }}
                         >
-                            내놓은 것<span className="font-sans tabular-nums opacity-70">{listedCount}</span>
+                            내놓은 것<span className="font-sans tabular-nums opacity-80">{listedCount}</span>
                         </Chip>
                     )}
                 </div>
@@ -488,7 +488,7 @@ function FacetRow({ label, field, options, value, onSelect }: FacetRowProps) {
                     onClick={() => onSelect(value === option.value ? null : option.value)}
                 >
                     {option.label}
-                    <span className="font-sans tabular-nums opacity-70">{option.count}</span>
+                    <span className="font-sans tabular-nums opacity-80">{option.count}</span>
                 </Chip>
             ))}
         </ScrollRow>

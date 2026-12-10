@@ -39,7 +39,7 @@ export default function ChipsPage() {
             />
 
             <DocSection title="Selection" description="눌러보세요. 선택 상태는 aria-pressed 로도 노출됩니다.">
-                <ExamplePreview caption="selected → bg-ink text-paper  ·  기본 → bg-paper text-ink">
+                <ExamplePreview caption="selected → bg-ink text-paper  ·  selected={false} → bg-sand text-ink">
                     {CATEGORIES.map((category) => (
                         <Chip key={category} selected={selected === category} onClick={() => setSelected(category)}>
                             {category}
@@ -48,7 +48,8 @@ export default function ChipsPage() {
                 </ExamplePreview>
                 <Text size="sm" tone="muted">
                     선택 여부와 무관하게 테두리는 항상 <ClassName>.sticker</ClassName> 2px 먹선입니다. 바뀌는 것은 안쪽
-                    채움뿐이라 필터 줄의 높이와 폭이 흔들리지 않습니다.
+                    채움뿐이라 필터 줄의 높이와 폭이 흔들리지 않습니다. 꺼진 칩은 중간 면(<ClassName>bg-sand</ClassName>)이고,
+                    <ClassName>selected</ClassName> 를 주지 않는 칩(값을 넣어 주는 추천, 태그, 링크)은 종이색 그대로입니다.
                 </Text>
             </DocSection>
 
@@ -154,7 +155,7 @@ function ScrollRowExample() {
                             onClick={() => setSelected(selected === category ? null : category)}
                         >
                             {category}
-                            <span className="font-sans tabular-nums opacity-70">3</span>
+                            <span className="font-sans tabular-nums opacity-80">3</span>
                         </Chip>
                     ))}
                 </ScrollRow>

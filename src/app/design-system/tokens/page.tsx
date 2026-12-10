@@ -14,7 +14,7 @@ const hex = (value: string) => value.toUpperCase();
 const SURFACE: readonly SwatchItem[] = [
     { name: "paper", hex: hex(COLOR_TOKENS.paper), className: "bg-paper", note: "바탕 · 카드 · 입력창" },
     { name: "cream", hex: hex(COLOR_TOKENS.cream), className: "bg-cream", note: "이미지 영역 · 옅은 면" },
-    { name: "sand", hex: hex(COLOR_TOKENS.sand), className: "bg-sand", note: "사진 없는 자리 · 비활성 칸" },
+    { name: "sand", hex: hex(COLOR_TOKENS.sand), className: "bg-sand", note: "꺼진 칩·탭 · 사진 없는 자리 · 비활성 칸" },
 ];
 
 const LINES: readonly SwatchItem[] = [

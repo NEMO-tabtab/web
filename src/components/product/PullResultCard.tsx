@@ -122,7 +122,7 @@ export function PullResultCard({
             )}
 
             {summary.series.length > 0 && (
-                <ul className="space-y-1 border-t border-line pt-3">
+                <ul className="space-y-1 border-t border-stone pt-3">
                     {summary.series.map((series) => (
                         <li key={series.key}>
                             <Link

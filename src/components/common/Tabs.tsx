@@ -97,7 +97,8 @@ export function Tabs<T extends string = string>({
                         className={cn(
                             "sticker sticker-press rounded-full px-3.5 py-1.5 text-[13px] font-bold",
                             focusRing,
-                            active ? "bg-ink text-paper" : "bg-paper",
+                            // 꺼진 탭은 꺼진 칩과 같은 중간 면
+                            active ? "bg-ink text-paper" : "bg-sand",
                         )}
                     >
                         {item.label}
