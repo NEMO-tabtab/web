@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GOODS_IMAGE_MAX_CHARS } from "@/lib/ai/goodsRecognition";
 
+import { resetModelCooldowns } from "../_lib/gemini";
+
 import { handleGoodsRecognition } from "./handler";
-import { USER_TEXT } from "./prompt";
+import { HIGH_MODEL, LITE_MODEL, USER_TEXT } from "./prompt";
 
 const KEY = "test-key";
 /** JPEG 의 첫 바이트(FF D8 FF E0 …)로 시작하는 작은 base64 */
@@ -26,9 +28,17 @@ const gemini = (answer: unknown, status = 200) =>
 
 const FOUND = { title: "치이카와", character: "하치와레", kind: "인형" };
 
+beforeEach(() => {
+    // 한도가 찬 모델을 쉬게 한 기억이 다음 시험으로 넘어가지 않게
+    resetModelCooldowns();
+});
+
 afterEach(() => {
     vi.restoreAllMocks();
 });
+
+/** 요청 주소에 든 모델 이름 */
+const modelOf = (call: Parameters<typeof fetch>) => /models\/([^:]+):/.exec(String(call[0]))?.[1];
 
 describe("문지기", () => {
     it("Origin 이 없거나 다른 사이트면 Gemini 를 부르지 않고 403", async () => {
@@ -160,6 +170,59 @@ describe("알아보기", () => {
         const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
 
         expect((await res.json()).data).toEqual({ character: "하치와레" });
+    });
+});
+
+describe("모델 두 개 섞어 쓰기(#327)", () => {
+    const silence = () => vi.spyOn(console, "error").mockImplementation(() => {});
+    const ok = (answer: unknown) =>
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }));
+
+    it("높은 모델이 답하고, 어느 모델이 답했는지 헤더로 알린다", async () => {
+        const fetchImpl = gemini(FOUND);
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect(res.headers.get("x-ai-model")).toBe(HIGH_MODEL);
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
+        expect(modelOf(fetchImpl.mock.calls[0])).toBe(HIGH_MODEL);
+        // 본문의 모양은 그대로다
+        expect(await res.json()).toEqual({ success: true, message: "OK", code: 200, data: FOUND });
+    });
+
+    it("높은 모델의 한도가 차면 가벼운 모델이 답하고, 사용자에게는 오류가 보이지 않는다", async () => {
+        silence();
+        const fetchImpl = vi.fn<typeof fetch>(async (...call) =>
+            modelOf(call) === HIGH_MODEL ? new Response("{}", { status: 429 }) : ok(FOUND),
+        );
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get("x-ai-model")).toBe(LITE_MODEL);
+        expect((await res.json()).data).toEqual(FOUND);
+    });
+
+    it("한도가 찬 높은 모델은 다음 요청에서 건너뛴다", async () => {
+        const fetchImpl = vi.fn<typeof fetch>(async (...call) =>
+            modelOf(call) === HIGH_MODEL ? new Response("{}", { status: 429 }) : ok(FOUND),
+        );
+        const deps = { apiKey: KEY, fetchImpl };
+
+        await handleGoodsRecognition(post({ image: JPEG }), deps);
+        fetchImpl.mockClear();
+        await handleGoodsRecognition(post({ image: JPEG }), deps);
+
+        expect(fetchImpl.mock.calls.map(modelOf)).toEqual([LITE_MODEL]);
+    });
+
+    it("두 모델 모두 한도가 차면 한도 오류다", async () => {
+        silence();
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini({}, 429) });
+
+        expect(res.status).toBe(429);
+        expect((await res.json()).error).toBe("AI_QUOTA");
     });
 });
 
