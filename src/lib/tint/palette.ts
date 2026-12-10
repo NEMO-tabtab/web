@@ -1,4 +1,4 @@
-import { clamp, oklabToOklch, oklchToOklab, oklchToRgb, rgbChannels, rgbHex, type Oklch, type Rgb } from "./color";
+import { clamp, oklabToOklch, oklchToOklab, oklchToRgb, rgbChannels, type Oklch, type Rgb } from "./color";
 
 /**
  * 색 갈래. 물건마다 뽑은 색을 이 갈래로 묶어 "무슨 색을 얼마나 모았는지" 센다.
@@ -89,7 +89,7 @@ export function buildPalette(items: readonly ColoredItem[]): Swatch[] {
 /**
  * 좋아하는 캐릭터가 여럿일 때 앱에 칠하는 방식.
  * - top: 가장 많이 모은 색 하나
- * - blend: 모은 색을 비율대로 함께 (양 볼을 서로 다른 색, 제목 밑줄을 색 띠로, 바탕 귀퉁이에 번지듯)
+ * - blend: 모은 색을 비율대로 함께 (양 볼을 서로 다른 색, 제목 밑줄을 색 띠로)
  * - daily: 모은 색 중 하나로 날마다 돌아가며
  * - pick: 사용자가 고른 색 하나로 고정
  * - off: 지금의 흑백
@@ -148,43 +148,30 @@ const cheekTone = ({ c, h }: Oklch): Oklch =>
 /** 포인트 선(제목 밑줄) — 캐릭터 색에 가깝게. 흰 바탕에서 보일 만큼만 밝기를 누른다.
  * 채도를 넉넉히 두는 이유: 빨강을 탁하게 누르면 삭제·오류 색(danger #d0554e)과 거의 같아진다. */
 const accentTone = ({ l, c, h }: Oklch): Oklch => ({ l: clamp(l, 0.55, 0.8), c: clamp(c, 0.08, 0.21), h });
-/** 바탕 — 종이에 물이 아주 살짝 든 정도 */
-const washTone = ({ c, h }: Oklch): Oklch => ({ l: 0.975, c: Math.min(c * 0.2, 0.018), h });
-/** 바탕 귀퉁이에 번지는 물감 (물감 번짐에서만) */
-const bloomTone = ({ c, h }: Oklch): Oklch =>
-    isYellowish(h) ? { l: 0.93, c: Math.min(c, 0.13), h } : { l: 0.88, c: Math.min(c, 0.1), h };
-
-/** 물감 번짐의 번지는 자리 — 첫 색이 왼쪽 위, 둘째가 오른쪽, 셋째가 아래 … */
-const BLOOM_SPOTS = ["0% 0%", "100% 30%", "10% 100%", "95% 95%"];
 
 export interface TintVars {
     /** documentElement 에 붙일 CSS 변수 */
     vars: Record<string, string>;
-    /** 상태 표시줄 색(meta theme-color) */
-    themeColor: string;
 }
 
 /** 이 이름들만 붙였다 뗀다 — 다른 코드가 쓰는 변수를 건드리지 않도록 */
-export const TINT_VAR_NAMES = [
-    "--color-cheek",
-    "--color-cheek-2",
-    "--color-accent",
-    "--color-wash",
-    "--tint-stripe",
-    "--tint-bloom",
-] as const;
+export const TINT_VAR_NAMES = ["--color-cheek", "--color-cheek-2", "--color-accent", "--tint-stripe"] as const;
+
+/**
+ * 예전에는 화면 바탕과 바탕 귀퉁이 번짐도 칠했다(#451 에서 뺐다). 지난번 켤 때 칠해 기기에 남긴 값에 이 이름이
+ * 들어 있을 수 있어서, 읽어 칠하지 않고 지운다.
+ */
+export const LEGACY_TINT_VAR_NAMES = ["--color-wash", "--tint-bloom"] as const;
 
 /** 칠할 색들 → CSS 변수. 빈 배열이면 null(지금의 흑백 그대로) */
 export function tintVars(swatches: readonly Swatch[]): TintVars | null {
     if (swatches.length === 0) return null;
     const [first, second] = swatches;
-    const wash = oklchToRgb(washTone(first.color));
 
     const vars: Record<string, string> = {
         "--color-cheek": rgbChannels(oklchToRgb(cheekTone(first.color))),
         "--color-cheek-2": rgbChannels(oklchToRgb(cheekTone((second ?? first).color))),
         "--color-accent": rgbChannels(oklchToRgb(accentTone(first.color))),
-        "--color-wash": rgbChannels(wash),
     };
 
     if (swatches.length > 1) {
@@ -198,13 +185,7 @@ export function tintVars(swatches: readonly Swatch[]): TintVars | null {
             return stop;
         });
         vars["--tint-stripe"] = `linear-gradient(90deg, ${stops.join(", ")})`;
-        vars["--tint-bloom"] = swatches
-            .map(
-                (swatch, index) =>
-                    `radial-gradient(circle at ${BLOOM_SPOTS[index]}, rgb(${rgbChannels(oklchToRgb(bloomTone(swatch.color)))} / 0.55), transparent 55%)`,
-            )
-            .join(", ");
     }
 
-    return { vars, themeColor: rgbHex(wash) };
+    return { vars };
 }

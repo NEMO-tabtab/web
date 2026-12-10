@@ -22,7 +22,6 @@
     --color-cheek: 240 193 178; /* 볼터치 — 유일한 포인트 컬러 (#f0c1b2). tailwind 의 cheek 이 이 값을 읽는다 */
     --color-cheek-2: var(--color-cheek); /* 캐릭터의 오른쪽 볼 — 여러 색을 함께 칠할 때만 달라진다 */
     --color-accent: 28 27 25; /* 포인트 선(제목 낙서 밑줄) — 기본은 먹(ink) */
-    --color-wash: 255 255 255; /* 화면 바탕 — 기본은 paper. 카드(bg-paper)는 그대로 흰색이라 바탕만 살짝 물든다 */
 }
 
 /* 손글씨 디스플레이(개구체)는 획이 가늘어 굵게 기본 */
@@ -32,25 +31,14 @@
 }
 
 body {
-    background: rgb(var(--color-wash));
+    /* 화면 바탕은 앱 색이 바꾸지 않는다 — 늘 종이색이다(#451) */
+    background: var(--color-paper);
     color: var(--color-ink);
     /* 앱처럼 — 버튼·제목 같은 UI 글자는 드래그나 길게 눌러도 선택되지 않게 한다.
        iOS 의 길게 누르기 메뉴(링크·이미지 미리보기)도 함께 끈다. */
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
-}
-
-/* 물감 번짐 — 여러 색을 함께 칠할 때 바탕 귀퉁이에 색이 번진다(--tint-bloom 이 없으면 아무것도 없다).
- * 화면에 고정해 스크롤해도 번진 자리가 그대로다. z-index -1 이라 본문과 카드 아래, 바탕 위에 깔린다
- * (body 의 바탕은 캔버스로 올라가 그려지므로 그보다 위다). */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: var(--tint-bloom, none);
 }
 
 /* 사용자가 직접 입력하는 칸은 선택·복사·붙여넣기가 그대로 되어야 한다.

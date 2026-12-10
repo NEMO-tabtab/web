@@ -1,8 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { oklchToRgb, rgbToOklch } from "./color";
 import { dominantColor } from "./extract";
-import { buildPalette, chooseSwatches, familyOf, tintVars, type FamilyId } from "./palette";
+import {
+    LEGACY_TINT_VAR_NAMES,
+    TINT_VAR_NAMES,
+    buildPalette,
+    chooseSwatches,
+    familyOf,
+    tintVars,
+    type FamilyId,
+} from "./palette";
+import { TINT_BOOT_SCRIPT, applyTint } from "./storage";
 
 /* 사진 대신 쓰는 작은 그림. 실제 캐릭터 그림이 아니라 "어떤 색이 얼마나 넓게, 어디에" 있는지만 흉내 낸다. */
 
@@ -177,7 +186,7 @@ describe("모은 색과 칠하는 방식", () => {
         expect(tintVars(chooseSwatches("top", [], null, 0))).toBeNull();
     });
 
-    it("한 색이면 띠·번짐 없이, 여러 색이면 오른쪽 볼과 띠·번짐이 생긴다", () => {
+    it("한 색이면 띠 없이, 여러 색이면 오른쪽 볼과 띠가 생긴다", () => {
         const single = tintVars(chooseSwatches("top", palette, null, 0))!;
         expect(single.vars["--tint-stripe"]).toBeUndefined();
         expect(single.vars["--color-cheek-2"]).toBe(single.vars["--color-cheek"]);
@@ -185,7 +194,6 @@ describe("모은 색과 칠하는 방식", () => {
         const blend = tintVars(chooseSwatches("blend", palette, null, 0))!;
         expect(blend.vars["--color-cheek-2"]).not.toBe(blend.vars["--color-cheek"]);
         expect(blend.vars["--tint-stripe"]).toMatch(/^linear-gradient\(90deg, rgb\(/);
-        expect(blend.vars["--tint-bloom"].match(/radial-gradient/g)).toHaveLength(4);
     });
 
     it("볼터치 위의 먹 글씨는 어느 캐릭터 색이든 충분한 대비(7:1 이상)로 읽힌다", () => {
@@ -208,5 +216,122 @@ describe("모은 색과 칠하는 방식", () => {
         const danger = rgbToOklch(208, 85, 78);
         const mine = rgbToOklch(r, g, b);
         expect(mine.c - danger.c).toBeGreaterThan(0.03);
+    });
+});
+
+/* 화면 바탕은 물들이지 않는다(#451). 예전에 바탕을 칠하던 때 기기에 남은 값도 칠하지 않는다. */
+
+/** 브라우저의 <html> 과 localStorage 를 흉내 낸다 — 시험은 node 에서 돌아서 진짜가 없다 */
+function fakeBrowser(storage: Record<string, string> = {}, inlineStyle: Record<string, string> = {}) {
+    const style = new Map(Object.entries(inlineStyle));
+    const attributes = new Set<string>();
+    const document = {
+        documentElement: {
+            style: {
+                setProperty: (name: string, value: string) => void style.set(name, value),
+                removeProperty: (name: string) => void style.delete(name),
+            },
+            setAttribute: (name: string) => void attributes.add(name),
+            toggleAttribute: (name: string, on: boolean) => void (on ? attributes.add(name) : attributes.delete(name)),
+        },
+        querySelector: () => null,
+    };
+    const localStorage = {
+        getItem: (key: string) => storage[key] ?? null,
+        setItem: (key: string, value: string) => void (storage[key] = value),
+        removeItem: (key: string) => void delete storage[key],
+    };
+    return { document, localStorage, style, attributes, storage };
+}
+
+/** 예전 앱이 남겨 둔 값 — 바탕(--color-wash)과 바탕 귀퉁이 번짐(--tint-bloom)이 들어 있다 */
+const LEGACY_APPLIED = JSON.stringify({
+    vars: {
+        "--color-cheek": "163 214 245",
+        "--color-cheek-2": "250 225 120",
+        "--color-accent": "40 140 210",
+        "--color-wash": "246 249 252",
+        "--tint-stripe": "linear-gradient(90deg, rgb(40 140 210) 0.0% 100.0%)",
+        "--tint-bloom": "radial-gradient(circle at 0% 0%, rgb(190 225 250 / 0.55), transparent 55%)",
+    },
+    themeColor: "#f6f9fc",
+});
+
+describe("앱 색은 화면 바탕을 물들이지 않는다", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const palette = buildPalette([
+        { color: BLUE, count: 3 },
+        { color: YELLOW, count: 2 },
+        { color: RED, count: 1 },
+    ]);
+
+    it.each(["top", "blend", "daily", "pick"] as const)("%s 방식도 정해 둔 변수만 만든다", (mode) => {
+        const tint = tintVars(chooseSwatches(mode, palette, "yellow", 1))!;
+        for (const name of Object.keys(tint.vars)) {
+            expect(TINT_VAR_NAMES as readonly string[]).toContain(name);
+        }
+        for (const name of LEGACY_TINT_VAR_NAMES) expect(tint.vars[name]).toBeUndefined();
+        expect(tint).not.toHaveProperty("themeColor");
+    });
+
+    it("앱을 켤 때 먼저 칠하는 스크립트는 예전에 남은 바탕·번짐 값을 칠하지 않는다", () => {
+        const browser = fakeBrowser({ "nemo:tint-applied": LEGACY_APPLIED });
+        new Function("localStorage", "document", TINT_BOOT_SCRIPT)(browser.localStorage, browser.document);
+
+        expect([...browser.style.keys()].sort()).toEqual(
+            ["--color-accent", "--color-cheek", "--color-cheek-2", "--tint-stripe"].sort(),
+        );
+        expect(browser.style.has("--color-wash")).toBe(false);
+        expect(browser.style.has("--tint-bloom")).toBe(false);
+        expect(browser.attributes.has("data-tint")).toBe(true);
+    });
+
+    it("남은 값이 없거나 깨져 있으면 아무것도 칠하지 않고 멈추지도 않는다", () => {
+        for (const stored of [undefined, "not json", JSON.stringify({}), JSON.stringify({ vars: null })]) {
+            const browser = fakeBrowser(stored === undefined ? {} : { "nemo:tint-applied": stored });
+            expect(() =>
+                new Function("localStorage", "document", TINT_BOOT_SCRIPT)(browser.localStorage, browser.document),
+            ).not.toThrow();
+            expect(browser.style.size).toBe(0);
+            expect(browser.attributes.size).toBe(0);
+        }
+    });
+
+    it("색을 칠할 때 <html> 에 남아 있던 예전 바탕·번짐 값을 걷어 낸다", () => {
+        const browser = fakeBrowser(
+            {},
+            { "--color-wash": "246 249 252", "--tint-bloom": "radial-gradient(red, blue)" },
+        );
+        vi.stubGlobal("document", browser.document);
+        vi.stubGlobal("localStorage", browser.localStorage);
+
+        applyTint(tintVars(chooseSwatches("blend", palette, null, 0)));
+
+        expect(browser.style.has("--color-wash")).toBe(false);
+        expect(browser.style.has("--tint-bloom")).toBe(false);
+        expect(browser.style.has("--color-cheek")).toBe(true);
+        expect(browser.style.has("--tint-stripe")).toBe(true);
+        // 다음에 켤 때 읽는 값에도 바탕·번짐은 없다
+        const saved = JSON.parse(browser.storage["nemo:tint-applied"]);
+        expect(Object.keys(saved.vars).sort()).toEqual(
+            ["--color-accent", "--color-cheek", "--color-cheek-2", "--tint-stripe"].sort(),
+        );
+        expect(saved).not.toHaveProperty("themeColor");
+    });
+
+    it("끄면 칠한 변수와 예전 바탕·번짐 값을 모두 지운다", () => {
+        const browser = fakeBrowser(
+            { "nemo:tint-applied": LEGACY_APPLIED },
+            { "--color-cheek": "1 2 3", "--color-wash": "246 249 252", "--tint-bloom": "x" },
+        );
+        vi.stubGlobal("document", browser.document);
+        vi.stubGlobal("localStorage", browser.localStorage);
+
+        applyTint(null);
+
+        expect(browser.style.size).toBe(0);
+        expect(browser.attributes.has("data-tint")).toBe(false);
+        expect(browser.storage["nemo:tint-applied"]).toBeUndefined();
     });
 });
