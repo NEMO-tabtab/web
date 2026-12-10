@@ -60,6 +60,20 @@ export const FLOW: readonly { title: string; detail: string }[] = [
 
 export const EXPERIMENTS: readonly Experiment[] = [
     {
+        issue: 464,
+        title: "읽기 쉬운 글꼴 — 지금(개구)과 후보를 나란히 보기",
+        status: "testing",
+        now: "시험 화면을 올렸어요. 휴대폰에서 후보를 눌러 가며 보고 하나를 골라야 해요.",
+        checks: [
+            "작은 회색 글자, 하단 메뉴 글자, 설명 문장이 지금보다 읽기 쉬운지",
+            "섞기·나눔스퀘어라운드·고운돋움·Pretendard 가운데 어느 것이 앱의 손그림 분위기와 가장 어울리는지",
+            "세로로 쌓은 금액의 자릿수 줄이 맞는지",
+            "처음 열 때 글자 모양이 한 번 바뀌어 보이는 것이 거슬리지 않는지",
+        ],
+        writes: false,
+        hasPage: true,
+    },
+    {
         issue: 462,
         title: "사진을 꾹 누르면 그 물건이 떠올라 스티커가 되기 (아이폰의 스티커 만들기처럼)",
         status: "applied",
