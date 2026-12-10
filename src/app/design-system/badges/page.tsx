@@ -67,9 +67,9 @@ export default function BadgesPage() {
 
             <DocSection
                 title="숫자 배지"
-                description="Badge 는 내부에서 font-sans tabular-nums 를 강제합니다 — 개수가 바뀌어도 폭이 흔들리지 않습니다."
+                description="Badge 의 숫자는 개구체 그대로입니다. 개수가 바뀌면 폭이 조금 달라지지만, 배지는 줄을 맞춰 쌓지 않아 자릿수 칸은 쓰지 않습니다."
             >
-                <ExamplePreview caption="수량·개수는 손글씨가 아니라 본문 서체로">
+                <ExamplePreview caption="수량·개수">
                     <Badge variant="neutral">12</Badge>
                     <Badge variant="neutral">128</Badge>
                     <Badge variant="ink">3</Badge>

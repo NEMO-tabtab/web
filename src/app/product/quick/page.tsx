@@ -391,7 +391,6 @@ export default function QuickAddPage() {
                 <SeriesField seriesName={seriesName} onSeriesChange={setSeriesName} suggestions={seriesSuggestions} />
                 {/* 가격은 9자리까지 적으므로 칸을 더 준다 — 가장 좁은 화면에서도 다 보인다(#397) */}
                 <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-                    {/* 금액은 손글씨를 쓰지 않는다 — Gaegu 는 숫자 글리프가 불규칙하다 */}
                     <PriceInput
                         label="1개 값"
                         placeholder="0"

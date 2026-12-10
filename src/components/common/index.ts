@@ -21,6 +21,9 @@ export type { CheckboxProps } from "./Checkbox";
 export { Chip } from "./Chip";
 export type { ChipProps } from "./Chip";
 
+export { Digits } from "./Digits";
+export type { DigitsProps } from "./Digits";
+
 export { Divider, dividerTones } from "./Divider";
 export type { DividerProps } from "./Divider";
 

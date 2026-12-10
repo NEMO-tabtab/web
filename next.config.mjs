@@ -47,8 +47,8 @@ const withSerwist = withSerwistInit({
     disable: process.env.NODE_ENV === "development",
     // 오프라인 → 온라인 전환 때 화면을 새로고침하지 않는다. 데이터는 기기에 있으니 그대로 쓰면 된다
     reloadOnOnline: false,
-    // 앞 두 개는 Serwist 기본값. 웹폰트는 한국어 유니코드 조각이 300개(약 38MB)라 설치 때 전부 받지 않고,
-    // 화면에서 실제로 쓴 조각만 sw.ts 의 런타임 캐시가 담는다
+    // 앞 두 개는 Serwist 기본값. 웹폰트는 개구의 한글 조각이 89개(약 0.7MB)라 설치 때 전부 받지 않고,
+    // 화면에서 실제로 쓴 조각만 sw.ts 의 런타임 캐시가 담는다(#389)
     exclude: [/\.map$/, /^manifest.*\.js$/, /\.woff2?$/],
     additionalPrecacheEntries: [
         ...OFFLINE_PAGES.map((url) => ({ url, revision: buildRevision })),

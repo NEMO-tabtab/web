@@ -28,10 +28,21 @@
     --color-accent: 28 27 25; /* 포인트 선(제목 낙서 밑줄) — 기본은 먹(ink) */
 }
 
-/* 손글씨 디스플레이(개구체)는 획이 가늘어 굵게 기본 */
+/* 제목(`font-display`) — 글꼴은 본문과 같은 개구체 하나다(#389). 제목은 자간을 조금 더 준다.
+ * 개구체는 굵기 700 하나만 받아서(src/app/layout.tsx) 굵기를 따로 정하지 않아도 같은 모양이지만, 굵기를 적어 두어
+ * 나중에 보통 굵기를 받게 되어도 제목은 굵게 남는다. */
 .font-display {
     font-weight: 700;
     letter-spacing: 0.01em;
+}
+
+/* 자릿수 칸 — 숫자 한 자리가 차지하는 폭. 개구체의 0~9는 폭이 0.41~0.57em 로 제각각이고 폭 맞춤 숫자(tabular-nums)도 없어서
+ * (#389) 숫자마다 이 폭의 칸에 넣어 세로로 쌓은 금액의 줄을 맞춘다. Digits 부품(src/components/common/Digits.tsx)이 쓴다.
+ * 가장 넓은 0(0.57em)보다 좁게 잡았다 — 글자의 먹은 칸 안에 들어가고, 칸이 넓으면 숫자 사이가 벌어져 보인다. */
+.digit {
+    display: inline-block;
+    width: 0.52em;
+    text-align: center;
 }
 
 body {

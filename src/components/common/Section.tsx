@@ -40,7 +40,7 @@ export function Section({
             {(title || action) && (
                 <div className="flex items-end justify-between gap-4">
                     <div className="min-w-0">
-                        {/* 제목만 손글씨 — 본문·숫자는 sans 를 유지한다 */}
+                        {/* 제목은 `font-display`(굵게·자간), 낙서 밑줄은 제목에만(U9) */}
                         {title && (
                             <TitleTag className={cn("font-display text-lg", underlined && "scribble", titleClassName)}>
                                 {title}

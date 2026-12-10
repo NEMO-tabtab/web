@@ -96,7 +96,7 @@ function ProductList() {
     return (
         <>
             <PageShell width="wide" className="space-y-4">
-                {/* 제목은 손글씨 + 낙서 밑줄, 개수는 본문 서체 + 고정폭 숫자 */}
+                {/* 제목에는 낙서 밑줄을 깔고, 개수는 작은 글자로 옆에 둔다 */}
                 <PageHeader
                     title="내 굿즈"
                     action={

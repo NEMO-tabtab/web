@@ -20,11 +20,11 @@ export const toneClasses: Record<Tone, string> = {
 };
 
 /**
- * 디스플레이 페이스(Gaegu)는 level 1~3 에만 적용한다.
- * level 4~6 은 데이터 블록 라벨이라 sans 를 유지 — Gaegu 는 숫자 글리프가 불규칙하다.
+ * 글꼴은 앱 전체가 개구(Gaegu) 하나다(#389). level 1~3 은 `font-display`(굵게·자간)로 제목다움을 주고,
+ * level 4~6 은 데이터 블록 라벨이라 자간 없이 크기만 줄인다.
  *
  * 스케일은 모바일 기준. 손글씨는 크게 키우면 금방 지저분해져서 h1 도 text-2xl 에서 멈춘다.
- * 금액·수량이 섞이는 제목이면 숫자만 `font-sans tabular-nums` 로 빼줄 것.
+ * 금액·수량이 세로로 쌓이면 숫자를 `Digits` 로 감싸 자릿수 칸을 맞출 것.
  */
 export const headingLevels = {
     1: "font-display text-2xl font-bold leading-snug text-ink md:text-3xl",

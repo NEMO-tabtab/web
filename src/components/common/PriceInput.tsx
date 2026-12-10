@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
-import { cn } from "@/lib/cn";
 import { PRICE_TOO_LONG, editPrice, priceDigits, priceDisplay } from "@/lib/priceInput";
 
 import { Input, type InputProps } from "./Input";
@@ -22,7 +21,7 @@ const NOTICE_MS = 3_000;
  * 가격 입력 칸 — 쓰는 동안 3자리마다 쉼표가 저절로 들어간다(#397). 금액 입력은 모두 이 칸을 쓴다.
  *
  * 칸에 보이는 글자("12,000")와 저장하는 값("12000")이 다르다. 쉼표를 지워도, 붙여 넣어도, 가운데를 고쳐도 커서가 튀지 않고,
- * 9자리(10억 미만)를 넘기는 입력은 받지 않고 짧게 알린다. 숫자 글꼴은 금액 표시(`Price`)와 같게 `font-sans tabular-nums` 다.
+ * 9자리(10억 미만)를 넘기는 입력은 받지 않고 짧게 알린다.
  */
 export const PriceInput = React.forwardRef<HTMLInputElement, PriceInputProps>(function PriceInput(
     { value, onValueChange, className, hint, ...props },
@@ -64,8 +63,7 @@ export const PriceInput = React.forwardRef<HTMLInputElement, PriceInputProps>(fu
                 type="text"
                 inputMode="numeric"
                 autoComplete="off"
-                // 숫자는 손글씨를 피한다 — 금액 표시(Price)와 같은 규칙
-                className={cn("font-sans tabular-nums", className)}
+                className={className}
                 value={priceDisplay(value)}
                 onChange={handleChange}
                 hint={notice ?? hint}

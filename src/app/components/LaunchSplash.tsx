@@ -47,7 +47,7 @@ export default function LaunchSplash() {
         const wait = (ms: number) => new Promise<void>((resolve) => timers.push(window.setTimeout(resolve, ms)));
 
         void (async () => {
-            // 제목의 손글씨 글꼴이 늦게 오면 글자가 한 번 바뀐다 — 그것도 덮개 밑에서 지나가게 한다
+            // 개구체(앱의 모든 글자)가 늦게 오면 글자가 한 번 바뀐다 — 그것도 덮개 밑에서 지나가게 한다
             await Promise.race([document.fonts?.ready ?? Promise.resolve(), wait(SPLASH_MAX_WAIT_MS)]);
             await wait(splashRemainingMs(performance.now()));
             if (cancelled) return;

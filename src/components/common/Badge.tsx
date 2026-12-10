@@ -36,8 +36,7 @@ export function Badge({ variant = "neutral", size = "md", className, children, .
     return (
         <span
             className={cn(
-                // 개수·수량이 자주 들어오므로 본문 서체 + 고정폭 숫자를 강제한다
-                "inline-flex items-center gap-1 rounded-full font-sans font-bold tabular-nums",
+                "inline-flex items-center gap-1 rounded-full font-bold",
                 badgeSizes[size],
                 badgeVariants[resolveVariant(variant)],
                 className,
