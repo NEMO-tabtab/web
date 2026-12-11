@@ -27,6 +27,7 @@ import { ListingCardSheet } from "@/components/product/ListingCardSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
+import { SaveNod } from "@/components/product/SaveNod";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
 import { fillEmptyFields, lookupBarcode, shouldOfferContribution, type BarcodeContribution } from "@/lib/api/barcode";
@@ -62,6 +63,8 @@ import { GACHA_LABEL, isGacha } from "@/lib/gacha";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
 import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
+import { showToast } from "@/lib/toast";
+
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
 import { EMPTY_LISTING, ListingField, type ListingDraft } from "./ListingField";
 import { OriginField } from "./OriginField";
@@ -252,6 +255,8 @@ export default function ProductForm(props: ProductFormProps) {
     const [missedBarcode, setMissedBarcode] = useState<string | null>(null);
     /** 저장을 마치고 올릴지 묻는 중인 바코드 정보 */
     const [contribution, setContribution] = useState<BarcodeContribution | null>(null);
+    // 저장한 뒤 네모가 끄덕이고 나서 할 일(#387). null 이면 덮개가 없다
+    const [afterSave, setAfterSave] = useState<(() => void) | null>(null);
     /** 사진으로 칸 채우기(#279) — 물어보는 중인지와 결과 한 줄 */
     const [photoFill, setPhotoFill] = useState<{ busy: boolean; message: string | null }>({
         busy: false,
@@ -485,7 +490,10 @@ export default function ProductForm(props: ProductFormProps) {
                 // 저장은 끝났다. 서버에 없던 바코드면 목록으로 가기 전에 정보를 올릴지 묻는다
                 const saved = { barcode: formData.barcode, name: formData.name, brandName: formData.brandName };
                 if (navigator.onLine !== false && shouldOfferContribution(missedBarcode, saved)) {
-                    setContribution(saved);
+                    setAfterSave(() => () => {
+                        setAfterSave(null);
+                        setContribution(saved);
+                    });
                     return;
                 }
             } else {
@@ -499,8 +507,10 @@ export default function ProductForm(props: ProductFormProps) {
                 if (photos.length > 0) cutOutLater([props.product.id]);
             }
 
-            // 수정은 보던 목록(검색어·정렬·필터)으로 돌아간다. 새로 등록한 물건은 조건에 걸려 안 보일 수 있어 전체 목록으로 간다
-            router.push(props.mode === "edit" ? productListHref() : "/product");
+            // 수정은 보던 목록(검색어·정렬·필터)으로 돌아간다. 새로 등록한 물건은 조건에 걸려 안 보일 수 있어 전체 목록으로 간다.
+            // 넘어가기 전에 네모가 한 번 끄덕여 저장됐다는 것을 보여 준다(#387)
+            const next = props.mode === "edit" ? productListHref() : "/product";
+            setAfterSave(() => () => router.push(next));
         } catch (error) {
             // 다른 탭에서 먼저 찼을 때 — 안내가 저절로 뜨므로 실패 알림은 띄우지 않는다
             if (isProductLimitError(error)) {
@@ -528,6 +538,8 @@ export default function ProductForm(props: ProductFormProps) {
         router.replace(productListHref());
         try {
             await deleteProduct(props.product.id);
+            // 목록으로 넘어온 뒤라 화면만 봐서는 지워졌는지 알기 어렵다 — 짧게 알린다
+            showToast("지웠어요");
         } catch (error) {
             console.error("삭제 실패:", error);
             alert("굿즈 삭제에 실패했습니다.");
@@ -921,6 +933,8 @@ export default function ProductForm(props: ProductFormProps) {
             >
                 <p className="text-sm text-ink-soft">사진도 함께 지워지고 되돌릴 수 없어요.</p>
             </Modal>
+
+            {afterSave && <SaveNod onDone={afterSave} />}
 
             {contribution && (
                 <BarcodeShareDialog contribution={contribution} onFinish={() => router.push("/product")} />

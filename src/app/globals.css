@@ -658,3 +658,60 @@ input[type="search"].field::-webkit-search-cancel-button {
         padding-top: env(safe-area-inset-top);
     }
 }
+
+/* 저장하는 순간의 네모 끄덕(#387) — 장면은 SaveNod 가 초당 8장으로 바꾼다. 여기서는 덮개와 소리말만 */
+.save-nod {
+    animation: save-nod-in 120ms ease-out both;
+}
+.save-nod-sound {
+    animation: save-nod-sound 625ms both;
+}
+@keyframes save-nod-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+@keyframes save-nod-sound {
+    0%,
+    52% {
+        opacity: 0;
+        transform: translateY(4px) scale(0.8);
+    }
+    62% {
+        opacity: 1;
+        transform: translateY(0) scale(1.15);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .save-nod,
+    .save-nod-sound {
+        animation: none;
+    }
+}
+
+/* 짧은 알림(Toaster) — 아래에서 톡 올라온다 */
+.toast-pop {
+    animation: toast-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+@keyframes toast-pop {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .toast-pop {
+        animation: none;
+    }
+}
