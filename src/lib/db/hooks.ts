@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
-import type { Product, ProductImage } from "./index";
+import type { Product, ProductImage, Wish } from "./index";
 import { countInboxItems, listInboxItems, readInboxCommon, type InboxCommon, type InboxItem } from "./inbox";
 import { getCoverImage, getProduct, listImages, listPendingUploads, listProducts } from "./products";
+import { getWish, listWishes } from "./wishes";
 
 /*
  * 화면은 이 훅들로만 데이터를 읽는다. useLiveQuery 라서 어느 화면에서 등록·수정·삭제하든
@@ -24,6 +25,15 @@ export function useProduct(id: string | null | undefined): Product | null | unde
 
 export function useProductImages(productId: string | null | undefined): ProductImage[] | undefined {
     return useLiveQuery(async () => (productId ? listImages(productId) : []), [productId]);
+}
+
+export function useWishes(): Wish[] | undefined {
+    return useLiveQuery(listWishes, []);
+}
+
+/** undefined = 읽는 중, null = 없음(지웠거나 잘못된 id) */
+export function useWish(id: string | null | undefined): Wish | null | undefined {
+    return useLiveQuery(async () => (id ? ((await getWish(id)) ?? null) : null), [id]);
 }
 
 /** 아직 계정에 올리지 않은 기록의 수. undefined = 읽는 중 */

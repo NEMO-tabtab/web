@@ -82,7 +82,7 @@ export function normalizeListing(listing: ProductListing | null): ProductListing
 }
 
 /** 이름의 앞뒤 공백을 떼고, 시리즈 이름이 비면 "고르지 않음"(null)으로, 종류 이름이 비면 "모름"(null)으로 */
-function normalizeCatalog(catalog: ProductCatalog | null): ProductCatalog | null {
+export function normalizeCatalog(catalog: ProductCatalog | null): ProductCatalog | null {
     if (!catalog) return null;
     const seriesName = catalog.seriesName.trim();
     if (!seriesName) return null;

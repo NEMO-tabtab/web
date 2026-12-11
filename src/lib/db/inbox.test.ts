@@ -84,6 +84,7 @@ describe("등록 대기함", () => {
         await addInboxItem(item("a", 1));
 
         expect(await db.products.count()).toBe(0);
-        expect(db.verno).toBe(1);
+        // 2 는 찜 표를 더한 판이다(#217). 대기함 때문에 올라가지는 않는다
+        expect(db.verno).toBe(2);
     });
 });

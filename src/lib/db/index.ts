@@ -133,15 +133,52 @@ export interface ProductImage {
     cutout?: ImageCutout | null;
 }
 
+/**
+ * 갖고 싶은 것 한 건(찜, #216). 아직 가진 것이 아니라서 물건 기록(products)과 섞지 않는다 —
+ * 섞으면 자산 합계·분석·계정 올리기가 모두 찜을 걸러 내야 하고, 하나라도 빠뜨리면 합계가 틀린다.
+ * 이름 말고는 모두 비어 있어도 된다. 내 사진이 없는 것이 보통이다.
+ */
+export interface Wish {
+    id: string;
+    name: string;
+    /** 작품 이름("치이카와"). 모르면 빈 문자열 */
+    work: string;
+    /** 시리즈·종류. 물건 기록과 같은 모양(#167). 안 적었으면 null */
+    catalog: ProductCatalog | null;
+    /** 예상 가격(원). 모르면 null */
+    expectedPrice: number | null;
+    /** 참고 링크. http(s) 주소만 담는다. 없으면 빈 문자열 */
+    link: string;
+    /** 파는 곳. 없으면 빈 문자열 */
+    place: string;
+    memo: string;
+    /**
+     * 사용자가 바깥에서 가져와 넣은 그림(캡처·붙여넣기). 없으면 null.
+     * 남의 그림일 수 있어 이 기기와 백업 파일에만 둔다 — 공유 그림과 계정 올리기에 넣지 않는다.
+     */
+    image: Blob | null;
+    /** 손에 넣었을 때 이어진 물건 기록. 아직이면 null. 그 기록을 지워도 "손에 넣음"은 남는다 */
+    gotProductId: string | null;
+    gotAt: number | null;
+    createdAt: number;
+    updatedAt: number;
+    deletedAt: number | null;
+}
+
 class NemoDB extends Dexie {
     products!: EntityTable<Product, "id">;
     images!: EntityTable<ProductImage, "id">;
+    wishes!: EntityTable<Wish, "id">;
 
     constructor() {
         super("nemo");
         this.version(1).stores({
             products: "id, createdAt, barcode",
             images: "id, productId, [productId+order]",
+        });
+        // 2: 찜(#217). 새 표만 더한다 — 앞의 두 표와 그 안의 기록은 건드리지 않는다
+        this.version(2).stores({
+            wishes: "id, createdAt",
         });
     }
 }
