@@ -49,10 +49,12 @@ function describeLastBackup(at: number | null): string {
 }
 
 function describePlan(plan: ImportPlan): string {
+    const wishes = plan.wishes ? plan.wishes.added + plan.wishes.updated + plan.wishes.removed : 0;
     const parts = [
         plan.added > 0 && `${plan.added}개 추가`,
         plan.updated > 0 && `${plan.updated}개 최신 내용으로 바꿈`,
         plan.removed > 0 && `${plan.removed}개 삭제`,
+        wishes > 0 && `찜 ${wishes}개 반영`,
     ].filter(Boolean);
     return parts.length > 0 ? `${parts.join(", ")}했어요.` : "이미 모두 이 기기에 있어서 달라진 것이 없어요.";
 }
@@ -83,7 +85,7 @@ export function BackupSection() {
         setStep({ kind: "working", title: "백업 내보내기", message: "기록과 사진을 파일로 묶고 있어요…" });
         try {
             const built = await buildBackup();
-            if (built.productCount === 0) {
+            if (built.productCount === 0 && built.wishCount === 0) {
                 setStep({ kind: "done", title: "백업 내보내기", message: "아직 기록한 물건이 없어요." });
                 return;
             }
@@ -237,6 +239,7 @@ export function BackupSection() {
                         <div className="space-y-1.5">
                             <InfoRow label="물건" value={`${step.built.productCount}개`} />
                             <InfoRow label="사진" value={`${step.built.imageCount}장`} />
+                            {step.built.wishCount > 0 && <InfoRow label="찜" value={`${step.built.wishCount}개`} />}
                             <InfoRow label="파일 크기" value={formatBytes(step.built.blob.size)} />
                         </div>
                         <Text size="xs" tone="muted">
@@ -268,6 +271,12 @@ export function BackupSection() {
                             <InfoRow label="최신 내용으로 바꿈" value={`${step.plan.updated}개`} />
                             <InfoRow label="삭제" value={`${step.plan.removed}개`} />
                             <InfoRow label="그대로 둠" value={`${step.plan.kept}개`} />
+                            {step.plan.wishes && (
+                                <InfoRow
+                                    label="찜"
+                                    value={`새로 추가 ${step.plan.wishes.added}개 · 바꿈 ${step.plan.wishes.updated}개 · 삭제 ${step.plan.wishes.removed}개`}
+                                />
+                            )}
                         </div>
                         <Text size="xs" tone="muted">
                             지금 기록에 합쳐요. 같은 물건은 더 나중에 고친 쪽이 남고, 이 기기에만 있는 물건은

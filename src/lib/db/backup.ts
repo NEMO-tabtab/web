@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { z } from "zod";
 
-import { db, type Product, type ProductImage } from "./index";
+import { db, type Product, type ProductImage, type Wish } from "./index";
 import { LISTING_NOTE_MAX, MAX_IMAGES } from "./products";
 
 /*
@@ -10,6 +10,7 @@ import { LISTING_NOTE_MAX, MAX_IMAGES } from "./products";
  *   backup.json            기록 전체와 사진 목록
  *   images/<사진 id>.jpg    사진 Blob 그대로
  *   cutouts/<사진 id>.png   사진에서 오린 모양(누끼 마스크). 오린 사진에만 있다
+ *   wishes/<찜 id>.jpg      찜에 넣어 둔 그림. 넣은 찜에만 있다
  *
  * 로그인 전에는 기기가 유일한 원본이라(P1) 이 파일이 유일한 안전망이다.
  * 가져오기는 덮어쓰지 않고 합친다 — 같은 id 는 updatedAt 이 새로운 쪽이 남는다.
@@ -24,8 +25,9 @@ export const BACKUP_FORMAT = "nemo-backup";
  *   3: 물건에 시리즈·종류(catalog) 추가(#167). 1·2 는 catalog 가 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  *   4: 사진에 오린 모양(cutout) 추가(#260, 결정 기록 0010). 1~3 은 cutout 이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  *   5: 물건에 내놓기(listing) 추가(#361, 결정 기록 0015). 1~4 는 listing 이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
+ *   6: 찜(wishes) 추가(#217). 1~5 에는 찜이 없을 뿐이라 그대로 읽는다. 올린 까닭은 2 와 같다.
  */
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 const MANIFEST_NAME = "backup.json";
 
 /**
@@ -123,12 +125,38 @@ const imageEntrySchema = z.object({
         .optional(),
 });
 
+const wishEntrySchema = z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    work: z.string(),
+    catalog: catalogSchema.nullable(),
+    expectedPrice: z.number().int().positive().nullable(),
+    // 화면에서 그대로 눌러 여는 주소라 http(s) 만 받는다
+    link: z.string().regex(/^(https?:\/\/\S+)?$/i),
+    place: z.string(),
+    memo: z.string(),
+    gotProductId: z.string().min(1).nullable(),
+    gotAt: timestamp.nullable(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    deletedAt: timestamp.nullable(),
+    image: z
+        .object({
+            /** ZIP 안의 경로 */
+            file: z.string().regex(/^wishes\/[^/\\]+$/),
+            type: z.string().regex(/^image\//),
+        })
+        .nullable(),
+});
+
 const manifestSchema = z.object({
     format: z.literal(BACKUP_FORMAT),
     formatVersion: z.number().int().min(1).max(BACKUP_FORMAT_VERSION),
     exportedAt: timestamp,
     products: z.array(productSchema),
     images: z.array(imageEntrySchema),
+    // 형식 1~5 의 파일에는 없다
+    wishes: z.array(wishEntrySchema).optional(),
 });
 
 type Manifest = z.infer<typeof manifestSchema>;
@@ -139,6 +167,8 @@ export interface BuiltBackup {
     /** 삭제 표시된 기록은 세지 않는다 */
     productCount: number;
     imageCount: number;
+    /** 지운 찜은 세지 않는다 */
+    wishCount: number;
 }
 
 /** 파일에서 읽어 검사를 마친 백업. 아직 기기에는 아무것도 쓰지 않았다 */
@@ -146,9 +176,10 @@ export interface ParsedBackup {
     exportedAt: number;
     products: Product[];
     images: ProductImage[];
+    wishes: Wish[];
 }
 
-export interface ImportPlan {
+export interface ImportCounts {
     /** 이 기기에 없어서 새로 들어오는 물건 */
     added: number;
     /** 백업 쪽이 더 새로워 바뀌는 물건 */
@@ -157,6 +188,11 @@ export interface ImportPlan {
     removed: number;
     /** 이 기기 쪽이 같거나 더 새로워 그대로 두는 물건 */
     kept: number;
+}
+
+export interface ImportPlan extends ImportCounts {
+    /** 찜을 같은 방식으로 센 것. 백업에 찜이 없으면 없다 */
+    wishes?: ImportCounts;
 }
 
 const EXTENSIONS: Record<string, string> = {
@@ -173,10 +209,10 @@ export function backupFileName(at: number): string {
     return `nemo-backup-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.zip`;
 }
 
-/** 기기의 기록 전체(삭제 표시 포함)와 사진을 ZIP 하나로 만든다 */
+/** 기기의 기록 전체(삭제 표시 포함)와 사진, 찜을 ZIP 하나로 만든다 */
 export async function buildBackup(now: number = Date.now()): Promise<BuiltBackup> {
-    const [products, images] = await db.transaction("r", db.products, db.images, () =>
-        Promise.all([db.products.toArray(), db.images.toArray()]),
+    const [products, images, wishes] = await db.transaction("r", db.products, db.images, db.wishes, () =>
+        Promise.all([db.products.toArray(), db.images.toArray(), db.wishes.toArray()]),
     );
 
     const files: Record<string, Uint8Array> = {};
@@ -203,12 +239,24 @@ export async function buildBackup(now: number = Date.now()): Promise<BuiltBackup
         });
     }
 
+    const wishEntries: NonNullable<Manifest["wishes"]> = [];
+    for (const { image, ...wish } of wishes) {
+        let picture: { file: string; type: string } | null = null;
+        if (image) {
+            const type = image.type || "image/jpeg";
+            picture = { file: `wishes/${wish.id}.${EXTENSIONS[type] ?? "bin"}`, type };
+            files[picture.file] = new Uint8Array(await image.arrayBuffer());
+        }
+        wishEntries.push({ ...wish, image: picture });
+    }
+
     const manifest: Manifest = {
         format: BACKUP_FORMAT,
         formatVersion: BACKUP_FORMAT_VERSION,
         exportedAt: now,
         products,
         images: entries,
+        wishes: wishEntries,
     };
     files[MANIFEST_NAME] = strToU8(JSON.stringify(manifest));
 
@@ -220,6 +268,7 @@ export async function buildBackup(now: number = Date.now()): Promise<BuiltBackup
         fileName: backupFileName(now),
         productCount: products.filter((product) => product.deletedAt === null).length,
         imageCount: images.length,
+        wishCount: wishes.filter((wish) => wish.deletedAt === null).length,
     };
 }
 
@@ -300,20 +349,39 @@ export async function readBackup(file: Blob): Promise<ParsedBackup> {
         });
     }
 
-    return { exportedAt: manifest.exportedAt, products: manifest.products, images };
+    const wishIds = new Set<string>();
+    const wishes: Wish[] = [];
+    for (const { image, ...wish } of manifest.wishes ?? []) {
+        if (wishIds.has(wish.id)) throw invalid();
+        wishIds.add(wish.id);
+
+        let blob: Blob | null = null;
+        if (image) {
+            const bytes = entries[image.file];
+            // 그림은 살아 있는 찜에만 있다. 지운 찜의 그림은 지울 때 함께 없어진다
+            if (!bytes || wish.deletedAt !== null) throw invalid();
+            blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: image.type });
+        }
+        wishes.push({ ...wish, image: blob });
+    }
+
+    return { exportedAt: manifest.exportedAt, products: manifest.products, images, wishes };
 }
 
 type Decision = "add" | "update" | "remove" | "keep" | "tombstone";
 
+/** 물건과 찜이 함께 쓰는 합치기 기준 */
+type Versioned = Pick<Product, "updatedAt" | "deletedAt">;
+
 /** 같은 id 는 updatedAt 이 새로운 쪽이 남는다. 같으면 이 기기 것을 둔다 */
-function decide(incoming: Product, local: Product | undefined): Decision {
+function decide(incoming: Versioned, local: Versioned | undefined): Decision {
     if (!local) return incoming.deletedAt === null ? "add" : "tombstone";
     if (incoming.updatedAt <= local.updatedAt) return "keep";
     if (incoming.deletedAt === null) return local.deletedAt === null ? "update" : "add";
     return local.deletedAt === null ? "remove" : "tombstone";
 }
 
-function tally(decisions: Decision[]): ImportPlan {
+function tally(decisions: Decision[]): ImportCounts {
     const count = (kind: Decision) => decisions.filter((decision) => decision === kind).length;
     return { added: count("add"), updated: count("update"), removed: count("remove"), kept: count("keep") };
 }
@@ -321,7 +389,13 @@ function tally(decisions: Decision[]): ImportPlan {
 /** 가져오면 무엇이 달라지는지 미리 센다. 기기에는 쓰지 않는다 */
 export async function planImport(backup: ParsedBackup): Promise<ImportPlan> {
     const locals = await db.products.bulkGet(backup.products.map((product) => product.id));
-    return tally(backup.products.map((product, index) => decide(product, locals[index])));
+    const plan: ImportPlan = tally(backup.products.map((product, index) => decide(product, locals[index])));
+
+    if (backup.wishes.length > 0) {
+        const localWishes = await db.wishes.bulkGet(backup.wishes.map((wish) => wish.id));
+        plan.wishes = tally(backup.wishes.map((wish, index) => decide(wish, localWishes[index])));
+    }
+    return plan;
 }
 
 /**
@@ -334,7 +408,7 @@ export async function applyImport(backup: ParsedBackup): Promise<ImportPlan> {
         imagesByProduct.set(image.productId, [...(imagesByProduct.get(image.productId) ?? []), image]);
     }
 
-    return db.transaction("rw", db.products, db.images, async () => {
+    return db.transaction("rw", db.products, db.images, db.wishes, async () => {
         const locals = await db.products.bulkGet(backup.products.map((product) => product.id));
         const decisions = backup.products.map((product, index) => decide(product, locals[index]));
 
@@ -346,6 +420,15 @@ export async function applyImport(backup: ParsedBackup): Promise<ImportPlan> {
         await db.products.bulkPut(taken);
         await db.images.bulkPut(takenIds.flatMap((id) => imagesByProduct.get(id) ?? []));
 
-        return tally(decisions);
+        const plan: ImportPlan = tally(decisions);
+
+        if (backup.wishes.length > 0) {
+            const localWishes = await db.wishes.bulkGet(backup.wishes.map((wish) => wish.id));
+            const wishDecisions = backup.wishes.map((wish, index) => decide(wish, localWishes[index]));
+            await db.wishes.bulkPut(backup.wishes.filter((_, index) => wishDecisions[index] !== "keep"));
+            plan.wishes = tally(wishDecisions);
+        }
+
+        return plan;
     });
 }
