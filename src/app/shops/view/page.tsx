@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, EmptyState, ErrorState, PageHeader, PageShell, Skeleton } from "@/components/common";
 import { Tabs } from "@/components/common/Tabs";
 import { FloorMap } from "@/components/shop/FloorMap";
+import { ShopSearch } from "@/components/shop/ShopSearch";
 import { describeFloor } from "@/lib/shops/contents";
 import { ShopDataError, loadShopInterior, type ShopInterior } from "@/lib/shops/load";
 
@@ -107,6 +108,12 @@ function ShopView() {
     const floor = layout.floors.find((each) => each.id === floorId) ?? markedFloor ?? layout.floors[0];
     const slots = describeFloor(floor, machines, series);
     const marked = floor === markedFloor ? slots.find((info) => info.slot.id === slotId) : undefined;
+    // 검색은 보고 있는 층만이 아니라 가게 전체에서 찾는다(#469)
+    const allFloors = layout.floors.map((each) => ({
+        floorId: each.id,
+        floorLabel: each.label,
+        slots: describeFloor(each, machines, series),
+    }));
 
     return (
         <PageShell>
@@ -116,39 +123,41 @@ function ShopView() {
                 onBack={() => router.back()}
             />
 
-            {layout.floors.length > 1 && (
-                <Tabs
-                    className="mt-6"
-                    aria-label="층"
-                    items={layout.floors.map((each) => ({ value: each.id, label: each.label }))}
-                    value={floor.id}
-                    onChange={setFloorId}
-                />
-            )}
+            <ShopSearch floors={allFloors} series={series.series}>
+                {layout.floors.length > 1 && (
+                    <Tabs
+                        className="mt-6"
+                        aria-label="층"
+                        items={layout.floors.map((each) => ({ value: each.id, label: each.label }))}
+                        value={floor.id}
+                        onChange={setFloorId}
+                    />
+                )}
 
-            {marked && (
-                <p className="mt-4 text-[13px] text-ink">
-                    볼터치 색으로 표시한 <strong>{marked.number}번 기기</strong>에서 뽑았어요.
-                </p>
-            )}
-            {/* 기록해 둔 기기가 지금 구조에 없을 때 — 매장을 고쳐 새 구조 버전을 내면 예전 기록의 자리가 사라질 수 있다 */}
-            {slotId && !markedFloor && (
-                <p className="mt-4 text-[13px] text-ink-soft">
-                    물건을 뽑은 기기를 지금 지도에서 찾지 못했어요. 그 뒤로 매장 구조가 바뀌었을 수 있어요.
-                </p>
-            )}
+                {marked && (
+                    <p className="mt-4 text-[13px] text-ink">
+                        볼터치 색으로 표시한 <strong>{marked.number}번 기기</strong>에서 뽑았어요.
+                    </p>
+                )}
+                {/* 기록해 둔 기기가 지금 구조에 없을 때 — 매장을 고쳐 새 구조 버전을 내면 예전 기록의 자리가 사라질 수 있다 */}
+                {slotId && !markedFloor && (
+                    <p className="mt-4 text-[13px] text-ink-soft">
+                        물건을 뽑은 기기를 지금 지도에서 찾지 못했어요. 그 뒤로 매장 구조가 바뀌었을 수 있어요.
+                    </p>
+                )}
 
-            <div className="mt-4">
-                {/* key — 층을 바꾸면 돌린 방향과 확대를 처음으로 되돌린다 */}
-                <FloorMap
-                    key={floor.id}
-                    floor={floor}
-                    cellCm={layout.cellCm}
-                    shopName={shop.name}
-                    slots={slots}
-                    initialSelectedId={marked?.slot.id ?? null}
-                />
-            </div>
+                <div className="mt-4">
+                    {/* key — 층을 바꾸면 돌린 방향과 확대를 처음으로 되돌린다 */}
+                    <FloorMap
+                        key={floor.id}
+                        floor={floor}
+                        cellCm={layout.cellCm}
+                        shopName={shop.name}
+                        slots={slots}
+                        initialSelectedId={marked?.slot.id ?? null}
+                    />
+                </div>
+            </ShopSearch>
         </PageShell>
     );
 }
