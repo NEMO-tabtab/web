@@ -1,5 +1,4 @@
-import type { ExpressionId } from "@/lib/nemo/expressions";
-import type { PoseId } from "@/lib/nemo/poses";
+import { FRAME_MS, HOLD_MS, NOD_FPS, NOD_FRAMES, REDUCED_MARK_MS, type NodFrame } from "@/lib/saveMotion/nod";
 
 /*
  * 저장하는 순간의 움직임 시험(#387)이 쓰는 값과 계산. 화면 없이 확인할 수 있는 것만 여기에 둔다.
@@ -29,28 +28,8 @@ export interface MotionInfo {
     durationMs: number;
 }
 
-/** 초당 장수 — 부드럽게 잇지 않고 끊어 보여 준다(앱 안 카메라 시험 #333과 같은 결) */
-export const NOD_FPS = 8;
-export const FRAME_MS = 1000 / NOD_FPS;
-
-export interface NodFrame {
-    /** 캐릭터 원본(src/lib/nemo)에 있는 자세·표정만 쓴다(U8) */
-    pose: PoseId;
-    expression: ExpressionId;
-    /** 아래로(+) 위로(-) 옮긴 칸(px) */
-    dy: number;
-    /** 기울기(deg) */
-    rotate: number;
-}
-
-/** 아래에서 올라와, 웃고, 꾸벅하고, 눈을 찡긋하고, 으쓱한다 */
-export const NOD_FRAMES: readonly NodFrame[] = [
-    { pose: "stand", expression: "base", dy: 16, rotate: 0 },
-    { pose: "stand", expression: "happy", dy: 0, rotate: 0 },
-    { pose: "stand", expression: "happy", dy: 6, rotate: -7 },
-    { pose: "stand", expression: "wink", dy: 0, rotate: 0 },
-    { pose: "stand", expression: "happy", dy: -4, rotate: 3 },
-];
+/** 네모 끄덕의 값은 앱과 같은 것을 쓴다(src/lib/saveMotion/nod.ts) — 앱에 붙인 것이 이 움직임이다 */
+export { FRAME_MS, NOD_FPS, NOD_FRAMES, type NodFrame };
 
 export const MOTIONS: readonly MotionInfo[] = [
     {
@@ -89,7 +68,7 @@ export const MOTIONS: readonly MotionInfo[] = [
         id: "nod",
         group: "base",
         title: "네모 끄덕",
-        summary: "네모가 초당 8장으로 끊어서 올라오고 웃고 꾸벅해요.",
+        summary: "네모가 초당 8장으로 끊어서 올라오고 웃고 꾸벅해요. 지금 앱에 붙어 있는 움직임이에요.",
         sound: "달그락!",
         durationMs: Math.round(NOD_FRAMES.length * FRAME_MS),
     },
@@ -164,10 +143,8 @@ export const LEAVES: readonly LeaveInfo[] = [
     { id: "cut", title: "바로 바꾸기", summary: "움직임 뒤에 바로 목록으로 바뀌어요.", durationMs: 0 },
 ];
 
-/** 움직임이 끝난 뒤 잠깐 머무는 시간 — 바로 넘어가면 방금 본 것을 놓친다 */
-export const HOLD_MS = 160;
-/** 움직임 줄이기: 움직임 없이 '저장했어요' 표시만 이만큼 보이고 넘어간다 */
-export const REDUCED_MARK_MS = 600;
+/** 머무는 시간과 움직임 줄이기 표시 시간도 앱과 같다 */
+export { HOLD_MS, REDUCED_MARK_MS };
 /** 연속으로 빠르게 등록할 때(빠른 등록) 한 번의 움직임 길이 */
 export const QUICK_MS = 250;
 /** '느리게 보기'에서 시간에 곱하는 수 */

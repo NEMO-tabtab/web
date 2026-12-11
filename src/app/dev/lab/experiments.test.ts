@@ -67,10 +67,18 @@ describe("실험 목록", () => {
 
     it("앱에 붙이거나 접은 실험은 시험 화면을 남기지 않는다(E5)", () => {
         for (const experiment of EXPERIMENTS) {
+            if (experiment.keepPage) continue;
             if (experiment.status === "applied" || experiment.status === "dropped") {
                 expect(experiment.hasPage, `#${experiment.issue}`).toBe(false);
                 expect(labPath(experiment)).toBeNull();
             }
+        }
+    });
+
+    it("남겨 두기로 한 시험 화면은 앱에 붙인 실험이고 실제로 있다(E5의 예외)", () => {
+        for (const experiment of EXPERIMENTS.filter((each) => each.keepPage)) {
+            expect(experiment.status, `#${experiment.issue}`).toBe("applied");
+            expect(experiment.hasPage, `#${experiment.issue}`).toBe(true);
         }
     });
 });

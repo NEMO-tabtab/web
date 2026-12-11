@@ -60,7 +60,7 @@ function CapsuleDrawing() {
 }
 
 export default function SaveMotionLab() {
-    const [motion, setMotion] = useState<MotionId>("stamp");
+    const [motion, setMotion] = useState<MotionId>("nod");
     const [leave, setLeave] = useState<LeaveId>("slide");
     const [forceReduced, setForceReduced] = useState(false);
     const [slow, setSlow] = useState(false);
