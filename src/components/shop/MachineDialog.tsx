@@ -4,7 +4,10 @@ import React from "react";
 
 import { Price } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
+import { useProducts } from "@/lib/db/hooks";
 import { daysSince, isStale, type SlotInfo } from "@/lib/shops/contents";
+
+import { SeriesStickers } from "./SeriesStickers";
 
 export interface MachineDialogProps {
     info: SlotInfo | null;
@@ -19,9 +22,13 @@ function verifiedText(day: string, now: Date): string {
     return `${day} (${days}일 전)`;
 }
 
-/** 고른 가챠 기기의 단별 내용. 맨 위 단부터 기기에 쌓인 순서 그대로 보여 준다 */
+/**
+ * 고른 가챠 기기의 단별 내용. 맨 위 단부터 기기에 쌓인 순서 그대로 보여 준다.
+ * 시리즈마다 모든 종류를 스티커 칸으로 보여 준다 — 가진 것은 내 스티커로(#285).
+ */
 export function MachineDialog({ info, onClose }: MachineDialogProps) {
     const now = new Date();
+    const products = useProducts();
 
     return (
         <Modal open={info !== null} onClose={onClose} title={info ? `${info.number}번 가챠 기기` : ""}>
@@ -42,6 +49,7 @@ export function MachineDialog({ info, onClose }: MachineDialogProps) {
                                                 <Price value={each.series.price} size="sm" className="shrink-0" />
                                             )}
                                         </div>
+                                        <SeriesStickers series={each.series} products={products} />
                                         {each.lastVerifiedAt && (
                                             <p className="mt-1 text-[11px] text-ink-mid">
                                                 {isStale(each.lastVerifiedAt, now)
