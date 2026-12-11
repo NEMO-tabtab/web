@@ -1,32 +1,21 @@
 "use client";
 
-import Image from "next/image";
-
 import { Icon } from "@/components/common";
+import { VariantSticker } from "@/components/sticker/VariantSticker";
 import { cn } from "@/lib/cn";
-import { useCoverPicture } from "@/lib/cutout/useCoverPicture";
 import type { SeriesShelf } from "@/lib/series";
 
-/** 한 시리즈에서 보여 줄 종류 수 — 넘치면 "외 n종" */
-const SHOWN_VARIANTS = 8;
+/** 한 시리즈에서 보여 줄 칸 수 — 넘치면 마지막 칸이 "외 n종". 휴대폰에서 두 줄이다 */
+const SLOTS = 8;
 
-/** 시리즈의 대표 그림. 누끼가 있으면 스티커를 자르지 않고 담는다(#269) */
-function Cover({ productId }: { productId: string }) {
-    const picture = useCoverPicture(productId);
+/** 화면 폭에 맞춰 칸 수가 정해진다 — 휴대폰은 한 줄에 4칸 안팎, 넓은 화면은 더 많이 */
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-x-2 gap-y-3";
+
+function Caption({ children }: { children: React.ReactNode }) {
     return (
-        <div className="sticker checker rounded-nemo bg-cream text-ink-soft relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden">
-            {picture ? (
-                <Image
-                    src={picture.url}
-                    alt=""
-                    fill
-                    sizes="64px"
-                    className={picture.sticker ? "object-contain p-1" : "object-cover"}
-                />
-            ) : (
-                <Icon name="box" className="text-2xl" />
-            )}
-        </div>
+        <span className="line-clamp-2 w-full break-keep text-center text-[11px] font-bold leading-tight">
+            {children}
+        </span>
     );
 }
 
@@ -37,63 +26,71 @@ export interface SeriesShelvesProps {
 }
 
 /**
- * 시리즈별 모아 보기(#201, 도감의 첫 단계) — 시리즈마다 모은 종류와 개수를 한 장에 보여 준다.
- * 색은 쓰지 않는다. 여러 개 가진 종류는 "×2" 로만 적는다.
+ * 시리즈별 모아 보기(#201, 도감의 첫 단계) — 시리즈마다 모은 종류를 스티커 한 칸씩으로 보여 준다(#285).
+ * 칸은 자동으로 놓인다. 도감이라 같은 종류를 여러 개 가졌는지는 보여 주지 않는다.
  */
 export function SeriesShelves({ shelves, onOpen }: SeriesShelvesProps) {
     return (
         <ul className="space-y-3">
             {shelves.map((shelf) => {
                 const kinds = shelf.variants.length;
-                const more = kinds - SHOWN_VARIANTS;
+                const folds = kinds > SLOTS;
+                const visible = folds ? shelf.variants.slice(0, SLOTS - 1) : shelf.variants;
+                const hidden = kinds - visible.length;
                 return (
                     <li key={shelf.key}>
                         <button
                             type="button"
                             onClick={() => onOpen(shelf.key)}
                             className={cn(
-                                "sticker sticker-press rounded-nemo bg-paper text-ink w-full p-4 text-left",
-                                "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2",
+                                "sticker sticker-press w-full rounded-nemo bg-paper p-4 text-left text-ink",
+                                "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
                             )}
                         >
                             <div className="flex items-center gap-3">
-                                <Cover productId={shelf.coverProductId} />
                                 <div className="min-w-0 flex-1">
-                                    <p className="font-display line-clamp-2 text-lg leading-snug break-keep">
+                                    <p className="line-clamp-2 break-keep font-display text-lg leading-snug">
                                         {shelf.name}
                                     </p>
-                                    <p className="text-ink-soft mt-1 font-sans text-[13px] font-bold tabular-nums">
-                                        {kinds > 0 ? `모은 종류 ${kinds} · ` : ""}모두 {shelf.total}개
+                                    <p className="mt-1 font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                                        {kinds > 0 ? `모은 종류 ${kinds}` : `물건 ${shelf.total}개`}
                                     </p>
                                 </div>
-                                <Icon name="chevron-right" className="text-ink-soft shrink-0 text-xl" />
+                                <Icon name="chevron-right" className="shrink-0 text-xl text-ink-soft" />
                             </div>
 
-                            {(kinds > 0 || shelf.unknown > 0) && (
-                                <div className="mt-3 flex flex-wrap gap-1.5">
-                                    {shelf.variants.slice(0, SHOWN_VARIANTS).map((variant) => (
-                                        <span
-                                            key={variant.name}
-                                            className="border-line bg-cream rounded-full border px-2.5 py-0.5 text-[12px] font-bold"
-                                        >
-                                            {variant.name}
-                                            {variant.count > 1 && (
-                                                <span className="font-sans tabular-nums"> ×{variant.count}</span>
-                                            )}
-                                        </span>
-                                    ))}
-                                    {more > 0 && (
-                                        <span className="text-ink-soft px-1 py-0.5 text-[12px] font-bold">
-                                            외 {more}종
-                                        </span>
-                                    )}
-                                    {shelf.unknown > 0 && (
-                                        <span className="border-line text-ink-soft rounded-full border border-dashed px-2.5 py-0.5 text-[12px] font-bold">
-                                            종류 안 적음
-                                            <span className="font-sans tabular-nums"> {shelf.unknown}</span>
-                                        </span>
-                                    )}
-                                </div>
+                            <div className={cn("mt-3", GRID)}>
+                                {visible.map((variant) => (
+                                    <div key={variant.key} className="flex min-w-0 flex-col items-center gap-1">
+                                        <VariantSticker
+                                            productIds={variant.productIds}
+                                            seed={`${shelf.key}:${variant.key}`}
+                                        />
+                                        <Caption>{variant.name}</Caption>
+                                    </div>
+                                ))}
+                                {folds && (
+                                    <div className="flex min-w-0 flex-col items-center gap-1">
+                                        <div className="flex aspect-square w-full items-center justify-center rounded-nemo border-2 border-dashed border-line bg-paper font-sans text-lg font-bold tabular-nums text-ink-soft">
+                                            +{hidden}
+                                        </div>
+                                        <Caption>외 {hidden}종</Caption>
+                                    </div>
+                                )}
+                                {/* 종류를 하나도 안 적은 시리즈도 무엇인지 보이게, 가장 최근 물건을 한 칸 놓는다 */}
+                                {kinds === 0 && (
+                                    <div className="flex min-w-0 flex-col items-center gap-1">
+                                        <VariantSticker productIds={[shelf.coverProductId]} seed={shelf.key} />
+                                        <Caption>종류 안 적음</Caption>
+                                    </div>
+                                )}
+                            </div>
+
+                            {kinds > 0 && shelf.unknown > 0 && (
+                                <p className="mt-3 text-xs font-bold text-ink-soft">
+                                    종류를 안 적은 물건 <span className="font-sans tabular-nums">{shelf.unknown}</span>
+                                    개
+                                </p>
                             )}
                         </button>
                     </li>

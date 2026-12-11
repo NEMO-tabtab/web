@@ -95,13 +95,23 @@ export function toCatalog(
     };
 }
 
+export interface ShelfVariant {
+    /** 종류를 가르는 열쇠(variantKey) */
+    key: string;
+    name: string;
+    /** 가진 개수(수량을 더한 값) */
+    count: number;
+    /** 이 종류로 등록한 기록, 최근 것부터 — 스티커 칸의 그림을 여기서 찾는다(#285) */
+    productIds: string[];
+}
+
 export interface SeriesShelf {
     key: string;
     name: string;
     /** 이 시리즈의 물건 수(수량을 더한 값) */
     total: number;
     /** 모은 종류. 많이 가진 것부터, 같으면 이름순 */
-    variants: { name: string; count: number }[];
+    variants: ShelfVariant[];
     /** 종류를 적지 않은 물건 수 */
     unknown: number;
     lastAt: number;
@@ -116,7 +126,7 @@ const collator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" })
  * 전체 종류 수("6종 중 4종")는 카탈로그가 있어야 알 수 있어 여기서는 세지 않는다.
  */
 export function collectSeries(products: Product[]): SeriesShelf[] {
-    const shelves = new Map<string, SeriesShelf & { counts: Map<string, { name: string; count: number }> }>();
+    const shelves = new Map<string, SeriesShelf & { counts: Map<string, ShelfVariant> }>();
 
     for (const product of [...products].sort((a, b) => b.createdAt - a.createdAt)) {
         const catalog = product.catalog;
@@ -142,8 +152,14 @@ export function collectSeries(products: Product[]): SeriesShelf[] {
             shelf.unknown += product.count;
             continue;
         }
-        const entry = shelf.counts.get(variant) ?? { name: catalog.variantName, count: 0 };
+        const entry = shelf.counts.get(variant) ?? {
+            key: variant,
+            name: catalog.variantName,
+            count: 0,
+            productIds: [],
+        };
         entry.count += product.count;
+        entry.productIds.push(product.id);
         shelf.counts.set(variant, entry);
     }
 
@@ -151,6 +167,46 @@ export function collectSeries(products: Product[]): SeriesShelf[] {
         ...shelf,
         variants: [...counts.values()].sort((a, b) => b.count - a.count || collator.compare(a.name, b.name)),
     }));
+}
+
+export interface SeriesOwnership {
+    /** 카탈로그의 종류 id 마다, 내가 그 종류로 등록한 기록(최근 것부터) */
+    byVariant: Map<string, string[]>;
+    /** 이 시리즈로 등록한 모든 기록(최근 것부터). 종류를 안 적은 것도 든다 */
+    productIds: string[];
+}
+
+/**
+ * 가게 목록의 시리즈(카탈로그)에서 내가 가진 종류를 찾는다(#285).
+ * 카탈로그에서 골라 등록한 기록은 id 로, 이름을 직접 적은 기록은 이름(띄어쓰기·대소문자 무시)으로 맞춘다.
+ * 다른 시리즈의 id 가 적힌 기록은 이름이 같아도 이 시리즈로 치지 않는다.
+ */
+export function ownedInSeries(
+    products: readonly Product[],
+    series: { id: string; name: string; lineup?: readonly { id: string; name: string }[] },
+): SeriesOwnership {
+    const byVariant = new Map<string, string[]>();
+    const productIds: string[] = [];
+    const lineup = series.lineup ?? [];
+
+    for (const product of [...products].sort((a, b) => b.createdAt - a.createdAt)) {
+        const catalog = product.catalog;
+        if (!catalog) continue;
+        const same = catalog.seriesId ? catalog.seriesId === series.id : fold(catalog.seriesName) === fold(series.name);
+        if (!same) continue;
+        productIds.push(product.id);
+
+        const variant = lineup.find((each) =>
+            catalog.variantId
+                ? each.id === catalog.variantId
+                : catalog.variantName !== null && fold(each.name) === fold(catalog.variantName),
+        );
+        if (!variant) continue;
+        const list = byVariant.get(variant.id);
+        if (list) list.push(product.id);
+        else byVariant.set(variant.id, [product.id]);
+    }
+    return { byVariant, productIds };
 }
 
 /** 이 시리즈의 기록인가 — 목록을 시리즈로 좁힐 때 쓴다 */
