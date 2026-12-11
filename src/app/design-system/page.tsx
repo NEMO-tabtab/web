@@ -52,7 +52,7 @@ const NEVER = [
     "그라디언트 · 글래스모피즘 · 배경 블러",
     "액센트/브랜드 컬러 램프 — 무채색은 ink 와 ink-soft 두 단계면 충분하다",
     "호버 리프트 — 들어올리지 않고 누른다(translateY(1px))",
-    "개구체 밖의 글꼴 — 고딕을 섞지 않는다. 한글·숫자·영문 모두 개구체 하나다",
+    "세 번째 글꼴 — 제목은 개구체, 그 밖의 글자는 나눔스퀘어라운드. 이 둘만 씁니다",
 ];
 
 export default function DesignSystemIntroPage() {

@@ -11,8 +11,10 @@ import { stickerFileName } from "@/lib/share";
 const WIDTH = 1080;
 const MARGIN = 88;
 const { ink: INK, inkSoft: INK_SOFT, paper: PAPER, cream: CREAM } = COLOR_TOKENS; // 캔버스에는 클래스를 쓸 수 없어 토큰 값을 가져온다
-/** 앱의 글꼴(개구)과 같다(#389) — 캔버스는 글꼴을 스스로 받지 않으므로 그리기 전에 loadCardFont 로 받는다 */
-const FONT = '"Gaegu", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+/* 앱의 글꼴과 같다(#464) — 표지·물건 이름·앱 이름은 제목 글꼴(개구), 시리즈·값·설명은 본문 글꼴(나눔스퀘어라운드).
+ * 캔버스는 글꼴을 스스로 받지 않으므로 그리기 전에 loadCardFont 로 받는다 */
+const TITLE_FONT = '"Gaegu", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+const BODY_FONT = '"NanumSquareRound", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 const PICTURE_HEIGHT = 640;
 
 function roundRect(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -57,10 +59,10 @@ export function drawListingCard(
         return measureContext.measureText(value).width;
     };
 
-    const titleFont = `700 64px ${FONT}`;
-    const seriesFont = `500 40px ${FONT}`;
-    const priceFont = `800 96px ${FONT}`;
-    const noteFont = `400 40px ${FONT}`;
+    const titleFont = `700 64px ${TITLE_FONT}`;
+    const seriesFont = `400 40px ${BODY_FONT}`;
+    const priceFont = `700 88px ${BODY_FONT}`;
+    const noteFont = `400 40px ${BODY_FONT}`;
 
     const titleLines = wrapLines(
         measureWith(titleFont),
@@ -97,7 +99,7 @@ export function drawListingCard(
     let y = MARGIN;
 
     // 표지: 먹 채움 알약
-    context.font = `700 40px ${FONT}`;
+    context.font = `700 40px ${TITLE_FONT}`;
     const badgeWidth = context.measureText(text.badge).width + 64;
     context.fillStyle = INK;
     roundRect(context, MARGIN, y, badgeWidth, 72, 36);
@@ -159,7 +161,7 @@ export function drawListingCard(
 
     // 맨 아래 오른쪽: 작은 앱 이름
     context.fillStyle = INK_SOFT;
-    context.font = `700 32px ${FONT}`;
+    context.font = `700 32px ${TITLE_FONT}`;
     context.textAlign = "right";
     context.fillText("네모", WIDTH - MARGIN, height - MARGIN / 2 - 56);
     context.textAlign = "left";
@@ -168,18 +170,19 @@ export function drawListingCard(
 }
 
 /**
- * 카드에 적을 글자의 개구 조각을 먼저 받아 둔다. 캔버스는 글꼴을 스스로 받지 않아서, 받아 두지 않으면 기기 글꼴로 그려지고
+ * 카드에 적을 글자의 글꼴을 먼저 받아 둔다. 캔버스는 글꼴을 스스로 받지 않아서, 받아 두지 않으면 기기 글꼴로 그려지고
  * 글자 폭을 잰 값도 어긋난다. 받지 못하면(인터넷이 없고 처음 보는 글자) 기기 글꼴로 그린다.
  */
 async function loadCardFont(text: ListingCardText): Promise<void> {
     const sample = [text.badge, text.title, text.quantity, text.series, text.price, text.note, "네모"]
         .filter(Boolean)
         .join(" ");
-    try {
-        await document.fonts.load(`700 40px ${FONT}`, sample);
-    } catch {
-        // 받지 못해도 카드는 그린다
-    }
+    // 하나를 받지 못해도 나머지는 기다리고, 카드는 그린다
+    await Promise.allSettled(
+        [`700 40px ${TITLE_FONT}`, `400 40px ${BODY_FONT}`, `700 40px ${BODY_FONT}`].map(async (font) =>
+            document.fonts.load(font, sample),
+        ),
+    );
 }
 
 export interface ListingCardSource extends ListingCardInput {

@@ -37,7 +37,7 @@ export default function InputsPage() {
                 </Card>
                 <Text size="sm" tone="muted">
                     금액을 받는 칸은 <ClassName>PriceInput</ClassName> 을 쓰세요(3자리마다 쉼표가 저절로 들어갑니다).
-                    입력 칸 안의 숫자는 개구체 그대로이고 자릿수 칸은 맞추지 않습니다.
+                    입력 칸 안의 숫자에는 Digits 를 쓰지 않습니다.
                 </Text>
             </DocSection>
 
