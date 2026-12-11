@@ -37,7 +37,7 @@
 | 가챠샵 지도 | 작동 중 (내부 지도 넓히기는 보류) | 2026-11-21 | 바깥 지도, 가상 굿즈샵의 내부 지도, 실제 가챠샵 5곳, 뽑은 곳 기록, 기계 그림 | [shop-map.md](shop-map.md) |
 | 도감 | 실험 중 | 2026-12-03 | 종류별 스티커 칸과 중복 키링 더미를 시험 화면에서 확인 | [collection-dex.md](collection-dex.md) |
 | 포인트·업적 | 일부만 | 2026-11-26 | 규칙표와 계산만 있고 화면과 저장이 없음 | [points-and-achievements.md](points-and-achievements.md) |
-| 꾸미기·찜 | 예정 | 2026-11-24 | 이슈만 있음. 나만의 가챠샵은 보류 | [decorating-and-wishlist.md](decorating-and-wishlist.md) |
+| 꾸미기·찜 | 작동 중 (찜만, 꾸미기는 예정) | 2026-11-24 | 갖고 싶은 것을 담고 '손에 넣었어요'로 등록에 잇기. 꾸미기는 이슈만, 나만의 가챠샵은 보류 | [decorating-and-wishlist.md](decorating-and-wishlist.md) |
 | 캐릭터·디자인 | 작동 중 | 2026-07-28 | 네모·동글, 손그림 아이콘, 디자인 시스템 화면 | [character-and-design.md](character-and-design.md) |
 | 앱 설치·배포 | 작동 중 | 2026-03-20 | PWA, Android 앱, 로딩 화면, 버전 | [app-and-release.md](app-and-release.md) |
 | 개발 도구·방식 | 작동 중 | 2025-07-23 | 규칙 문서, 연결 확인 화면, 실험 목록, 서버에 연결하지 않은 기능 정리 | [dev-tools-and-process.md](dev-tools-and-process.md) |
