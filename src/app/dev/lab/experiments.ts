@@ -218,6 +218,6 @@ export const EXPERIMENTS: readonly Experiment[] = [
         checks: [],
         writes: false,
         hasPage: false,
-        pr: 322,
+        pr: 470,
     },
 ];
