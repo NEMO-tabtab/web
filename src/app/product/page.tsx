@@ -9,6 +9,7 @@ import { Badge, Button, Chip, EmptyState, Icon, Input, PageHeader, PageShell } f
 import { Modal } from "@/components/common/Modal";
 import { ScrollRow } from "@/components/common/ScrollRow";
 import { CutoutBackfill } from "@/components/product/CutoutBackfill";
+import { GoodsSwitch } from "@/components/product/GoodsSwitch";
 import { SeriesShelves } from "@/components/product/SeriesShelves";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
 import { Tabs } from "@/components/common/Tabs";
@@ -105,6 +106,7 @@ function ProductList() {
                         </span>
                     }
                 />
+                <GoodsSwitch current="owned" />
 
                 {products.length > 0 ? (
                     <ProductBrowser products={products} query={query} setQuery={setQuery} />

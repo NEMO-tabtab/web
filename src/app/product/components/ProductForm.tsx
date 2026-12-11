@@ -33,7 +33,7 @@ import { cutOutLater } from "@/lib/cutout/covers";
 import { fillEmptyFields, lookupBarcode, shouldOfferContribution, type BarcodeContribution } from "@/lib/api/barcode";
 import { API_CONFIGURED } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import type { Product, ProductCatalog, ProductImage, ProductOrigin, ProductStatus } from "@/lib/db";
+import type { Product, ProductCatalog, ProductImage, ProductOrigin, ProductStatus, Wish } from "@/lib/db";
 import { useObjectUrl, useProducts } from "@/lib/db/hooks";
 import {
     MAX_IMAGES,
@@ -45,6 +45,8 @@ import {
     updateProduct,
     type ProductInput,
 } from "@/lib/db/products";
+import { markWishGot } from "@/lib/db/wishes";
+import { wishToProductFields } from "@/lib/wish/view";
 import { compressImage } from "@/lib/image";
 import type { ListingCardSource } from "@/lib/listingCardRender";
 import { productListHref } from "@/lib/productSearch";
@@ -191,7 +193,8 @@ const COUNT_MAX_DIGITS = 4;
 const COUNT_MAX = 10 ** COUNT_MAX_DIGITS - 1;
 
 type ProductFormProps =
-    | { mode: "add"; initialBarcode?: string }
+    /** `fromWish` — 찜의 "손에 넣었어요"에서 왔을 때 그 찜. 적어 둔 것을 채우고, 저장하면 이어 준다(#219) */
+    | { mode: "add"; initialBarcode?: string; fromWish?: Wish }
     | { mode: "edit"; product: Product; images: ProductImage[] };
 
 /** 칩 묶음 라벨 — Input/Textarea 의 라벨과 같은 결로 맞춘다. 필드 라벨은 한 가지 모양만 쓴다. */
@@ -224,7 +227,13 @@ export default function ProductForm(props: ProductFormProps) {
     const savingRef = useRef(false);
 
     const [formData, setFormData] = useState<FormState>(() =>
-        props.mode === "edit" ? fromProduct(props.product) : { ...EMPTY_FORM, barcode: props.initialBarcode ?? "" },
+        props.mode === "edit"
+            ? fromProduct(props.product)
+            : {
+                  ...EMPTY_FORM,
+                  barcode: props.initialBarcode ?? "",
+                  ...(props.fromWish ? wishToProductFields(props.fromWish) : {}),
+              },
     );
     const [photos, setPhotos] = useState<PhotoDraft[]>(() =>
         props.mode === "edit"
@@ -269,7 +278,9 @@ export default function ProductForm(props: ProductFormProps) {
     const allProducts = useProducts();
     const seriesSuggestions = useMemo(() => mySeries(allProducts ?? []), [allProducts]);
     // 이름이 그대로일 때 이을 id 의 출처. 굿즈샵 기기를 고르면 그 시리즈로 바뀐다
-    const knownCatalog = useRef<ProductCatalog | null>(props.mode === "edit" ? (props.product.catalog ?? null) : null);
+    const knownCatalog = useRef<ProductCatalog | null>(
+        props.mode === "edit" ? (props.product.catalog ?? null) : (props.fromWish?.catalog ?? null),
+    );
 
     // 조회 결과가 왔을 때의 입력값을 본다 — 그사이 사용자가 적은 칸은 건드리지 않기 위해서다
     const formDataRef = useRef(formData);
@@ -484,6 +495,8 @@ export default function ProductForm(props: ProductFormProps) {
                     photos.map((photo) => photo.blob),
                 );
                 trackSaved(input);
+                // 찜에서 온 것이면 찜을 "손에 넣음"으로 바꾼다. 못 바꿔도(그새 지웠으면) 등록은 끝났다
+                if (props.fromWish) await markWishGot(props.fromWish.id, id).catch(() => {});
                 // 모델을 받은 기기면 목록으로 가는 사이에 대표 사진을 오린다(#270)
                 if (photos.length > 0) cutOutLater([id]);
 
@@ -570,6 +583,12 @@ export default function ProductForm(props: ProductFormProps) {
             />
 
             {mode === "add" && <ProductLimitNotice quota={quota} />}
+
+            {props.mode === "add" && props.fromWish && (
+                <Text size="sm" weight="bold" role="status">
+                    찜에 적어 둔 것을 채웠어요. 사진은 지금 가진 것으로 찍어 넣어 주세요.
+                </Text>
+            )}
 
             {barcodeNotice && (
                 <Text size="sm" tone={barcodeNotice.tone} weight="bold" role="status">
