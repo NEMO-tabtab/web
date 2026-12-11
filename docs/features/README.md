@@ -35,7 +35,7 @@
 | 누끼 | 작동 중 (휴대폰 확인 남음) | 2026-11-29 | 기기 안에서 자동으로 오리기, 꾹 눌러서·그려서 고치기, 스티커로 보여 주기 | [cutout.md](cutout.md) |
 | AI | 작동 중 (로그인한 사람만) | 2026-11-29 | 이름 제안, 사진으로 칸 채우기. 모델 비교·섞기는 머지 전 | [ai.md](ai.md) |
 | 가챠샵 지도 | 작동 중 (내부 지도 넓히기는 보류) | 2026-11-21 | 바깥 지도, 가상 굿즈샵의 내부 지도, 실제 가챠샵 5곳, 뽑은 곳 기록, 기계 그림 | [shop-map.md](shop-map.md) |
-| 도감 | 실험 중 | 2026-12-03 | 종류별 스티커 칸과 중복 키링 더미를 시험 화면에서 확인 | [collection-dex.md](collection-dex.md) |
+| 도감 | 일부만 | 2026-12-03 | 시리즈별 보기와 가게 기기 정보가 종류별 스티커 칸(12-11). 중복 키링 더미는 시험 중 | [collection-dex.md](collection-dex.md) |
 | 포인트·업적 | 일부만 | 2026-11-26 | 규칙표와 계산만 있고 화면과 저장이 없음 | [points-and-achievements.md](points-and-achievements.md) |
 | 꾸미기·찜 | 예정 | 2026-11-24 | 이슈만 있음. 나만의 가챠샵은 보류 | [decorating-and-wishlist.md](decorating-and-wishlist.md) |
 | 캐릭터·디자인 | 작동 중 | 2026-07-28 | 네모·동글, 손그림 아이콘, 디자인 시스템 화면 | [character-and-design.md](character-and-design.md) |

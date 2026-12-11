@@ -1,8 +1,7 @@
 import { NemoSymbol } from "@/components/nemo/Nemo";
 import { NemoCapsule } from "@/components/nemo/NemoCapsule";
 import { cn } from "@/lib/cn";
-
-import { mockDesign } from "./mockDesigns";
+import { mockDesign } from "@/lib/sticker/mockDesigns";
 
 /**
  * 등록된 그림이 없을 때 칸을 채우는 캐릭터 시안. 점선 테두리로 "진짜 사진이 아니라 시안"임을 드러낸다.

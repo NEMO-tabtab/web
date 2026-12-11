@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Product, ProductCatalog } from "@/lib/db";
-import { collectSeries, inSeries, mySeries, seriesKey, toCatalog, variantKey } from "./series";
+import { collectSeries, inSeries, mySeries, ownedInSeries, seriesKey, toCatalog, variantKey } from "./series";
 
 let seq = 0;
 const product = (catalog: ProductCatalog | null, overrides: Partial<Product> = {}): Product => {
@@ -117,10 +117,22 @@ describe("collectSeries", () => {
         expect(shelves.map((shelf) => shelf.name)).toEqual(["산리오", "치이카와"]);
         const chiikawa = shelves[1];
         expect(chiikawa).toMatchObject({ total: 5, unknown: 1, coverProductId: "newest", lastAt: 4 });
-        expect(chiikawa.variants).toEqual([
+        expect(chiikawa.variants).toMatchObject([
             { name: "하치와레", count: 3 },
             { name: "우사기", count: 1 },
         ]);
+    });
+
+    it("종류마다 그 종류의 기록을 최근 것부터 넘긴다 — 스티커 칸이 그림을 찾는다", () => {
+        const [shelf] = collectSeries([
+            product(mine("치이카와", "하치와레"), { createdAt: 1, id: "old" }),
+            product(mine("치이카와", "우사기"), { createdAt: 2, id: "rabbit" }),
+            product(mine("치이카와", "하치 와레"), { createdAt: 3, id: "new" }),
+        ]);
+        const byName = Object.fromEntries(shelf.variants.map((variant) => [variant.name, variant.productIds]));
+        expect(byName["하치 와레"]).toEqual(["new", "old"]);
+        expect(byName["우사기"]).toEqual(["rabbit"]);
+        expect(new Set(shelf.variants.map((variant) => variant.key)).size).toBe(shelf.variants.length);
     });
 
     it("inSeries 는 그 시리즈의 기록만 고른다", () => {
@@ -128,5 +140,73 @@ describe("collectSeries", () => {
         expect(inSeries(product(mine("치이 카와", "우사기")), key)).toBe(true);
         expect(inSeries(product(mine("산리오")), key)).toBe(false);
         expect(inSeries(product(null), key)).toBe(false);
+    });
+});
+
+describe("ownedInSeries(#285)", () => {
+    const series = {
+        id: "s1",
+        name: "치이카와 마스코트",
+        lineup: [
+            { id: "v1", name: "하치와레" },
+            { id: "v2", name: "우사기" },
+            { id: "v3", name: "치이카와" },
+        ],
+    };
+
+    it("카탈로그 id 로 적은 기록과 이름만 적은 기록을 모두 찾는다", () => {
+        const owned = ownedInSeries(
+            [
+                product(
+                    { seriesId: "s1", seriesName: "치이카와 마스코트", variantId: "v1", variantName: "하치와레" },
+                    { createdAt: 2, id: "by-id" },
+                ),
+                product(mine("치이카와마스코트", "우 사기"), { createdAt: 1, id: "by-name" }),
+            ],
+            series,
+        );
+        expect(owned.byVariant.get("v1")).toEqual(["by-id"]);
+        expect(owned.byVariant.get("v2")).toEqual(["by-name"]);
+        expect(owned.byVariant.has("v3")).toBe(false);
+        expect(owned.productIds).toEqual(["by-id", "by-name"]);
+    });
+
+    it("같은 종류를 여러 번 등록했으면 최근 것부터 모두 담는다", () => {
+        const owned = ownedInSeries(
+            [
+                product(mine("치이카와 마스코트", "하치와레"), { createdAt: 1, id: "first" }),
+                product(mine("치이카와 마스코트", "하치와레"), { createdAt: 5, id: "second" }),
+            ],
+            series,
+        );
+        expect(owned.byVariant.get("v1")).toEqual(["second", "first"]);
+    });
+
+    it("다른 시리즈 id 가 적힌 기록은 이름이 같아도 이 시리즈가 아니다", () => {
+        const owned = ownedInSeries(
+            [product({ seriesId: "other", seriesName: "치이카와 마스코트", variantId: null, variantName: "하치와레" })],
+            series,
+        );
+        expect(owned.productIds).toEqual([]);
+    });
+
+    it("종류를 안 적었거나 목록에 없는 종류는 시리즈 기록으로만 센다", () => {
+        const owned = ownedInSeries(
+            [
+                product(mine("치이카와 마스코트"), { id: "no-variant" }),
+                product(mine("치이카와 마스코트", "시크릿"), { id: "unknown" }),
+                product(mine("산리오", "하치와레"), { id: "other-series" }),
+                product(null, { id: "no-series" }),
+            ],
+            series,
+        );
+        expect([...owned.byVariant.keys()]).toEqual([]);
+        expect(owned.productIds.sort()).toEqual(["no-variant", "unknown"]);
+    });
+
+    it("종류 목록이 없는 시리즈도 읽는다", () => {
+        const owned = ownedInSeries([product(mine("우산 참", "파랑"), { id: "a" })], { id: "u", name: "우산 참" });
+        expect(owned.productIds).toEqual(["a"]);
+        expect(owned.byVariant.size).toBe(0);
     });
 });
