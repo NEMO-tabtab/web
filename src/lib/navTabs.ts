@@ -23,16 +23,22 @@ export const NAV_TABS = [
 ] as const satisfies readonly NavTab[];
 
 /** 몰입 플로우 — 하단 메뉴를 숨긴다(등록 저장 바·스캐너와의 충돌 방지). 등록 칸이 보내는 빠른 등록도 여기 든다 */
-export const IMMERSIVE_ROUTES = ["/product/add", "/product/quick", "/product/edit", "/barcode"] as const;
+export const IMMERSIVE_ROUTES = [
+    "/product/add",
+    "/product/quick",
+    "/product/edit",
+    "/product/wish/edit",
+    "/barcode",
+] as const;
 
 /** 이 화면에서 하단 메뉴를 숨기는가 */
 export function isImmersive(pathname: string): boolean {
     return IMMERSIVE_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 }
 
-/** 이 칸이 지금 화면인가. 홈과 굿즈는 정확히 그 화면일 때만, 나머지는 그 아래 화면도 같은 칸으로 본다 */
+/** 이 칸이 지금 화면인가. 홈은 그 화면일 때만, 굿즈는 목록과 찜(#218)일 때, 나머지는 그 아래 화면도 같은 칸으로 본다 */
 export function isTabActive(href: string, pathname: string): boolean {
     if (href === "/") return pathname === "/";
-    if (href === "/product") return pathname === "/product";
+    if (href === "/product") return pathname === "/product" || pathname === "/product/wish";
     return pathname.startsWith(href);
 }

@@ -10,6 +10,7 @@ import { describeApiError } from "@/lib/api/errors";
 import { DEV_TOOLS_ALWAYS_ON, lockDevTools } from "@/lib/devTools";
 
 import { LIVE_CHECKS, type LiveCheck } from "./checks";
+import { WishLinkImageSwitch } from "./WishLinkImageSwitch";
 
 type Result =
     | { kind: "running" }
@@ -153,6 +154,8 @@ export default function ApiLive() {
                 </span>
                 <Icon name="chevron-right" className="text-lg text-ink-soft" />
             </Link>
+
+            <WishLinkImageSwitch />
 
             <ul className="mt-4 space-y-3">
                 {LIVE_CHECKS.map((check) => {

@@ -19,6 +19,8 @@ const OFFLINE_PAGES = [
     "/product/add",
     "/product/quick",
     "/product/edit",
+    "/product/wish",
+    "/product/wish/edit",
     "/barcode",
     "/shops",
     "/shops/view",

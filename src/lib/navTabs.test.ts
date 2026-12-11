@@ -59,6 +59,12 @@ describe("isTabActive", () => {
         expect(isTabActive("/product", "/product/edit")).toBe(false);
     });
 
+    it("굿즈는 찜 목록에서도 켜진다 — 가진 것과 찜은 같은 칸의 두 갈래다(#218)", () => {
+        expect(isTabActive("/product", "/product/wish")).toBe(true);
+        expect(isImmersive("/product/wish")).toBe(false);
+        expect(isImmersive("/product/wish/edit")).toBe(true);
+    });
+
     it("지도·마이는 그 아래 화면에서도 켜진다", () => {
         expect(isTabActive("/shops", "/shops/view")).toBe(true);
         expect(isTabActive("/user-info", "/user-info")).toBe(true);
