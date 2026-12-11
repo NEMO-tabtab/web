@@ -20,11 +20,11 @@ export const toneClasses: Record<Tone, string> = {
 };
 
 /**
- * 글꼴은 앱 전체가 개구(Gaegu) 하나다(#389). level 1~3 은 `font-display`(굵게·자간)로 제목다움을 주고,
- * level 4~6 은 데이터 블록 라벨이라 자간 없이 크기만 줄인다.
+ * level 1~3 은 `font-display`(손글씨 개구체·굵게·자간)로 제목다움을 주고, level 4~6 은 데이터 블록 라벨이라
+ * 본문 글꼴(나눔스퀘어라운드)로 크기만 줄인다(#464).
  *
  * 스케일은 모바일 기준. 손글씨는 크게 키우면 금방 지저분해져서 h1 도 text-2xl 에서 멈춘다.
- * 금액·수량이 세로로 쌓이면 숫자를 `Digits` 로 감싸 자릿수 칸을 맞출 것.
+ * 금액·수량이 세로로 쌓이면 숫자를 `Digits` 로 감쌀 것.
  */
 export const headingLevels = {
     1: "font-display text-2xl font-bold leading-snug text-ink md:text-3xl",

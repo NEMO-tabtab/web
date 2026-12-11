@@ -28,7 +28,24 @@
     --color-accent: 28 27 25; /* 포인트 선(제목 낙서 밑줄) — 기본은 먹(ink) */
 }
 
-/* 제목(`font-display`) — 글꼴은 본문과 같은 개구체 하나다(#389). 제목은 자간을 조금 더 준다.
+/* 본문 글꼴 — 나눔스퀘어라운드(#464). 네이버가 배포하는 파일을 그대로 담았다(public/fonts/nanum-square-round, SIL OFL 1.1).
+ * 한글 11,172자가 모두 들어 있어 두 파일(약 480KB)이면 인터넷이 없어도 빠지는 글자가 없다. 서비스 워커가 설치할 때
+ * 함께 담는다(next.config.mjs 의 publicEntries). */
+@font-face {
+    font-family: "NanumSquareRound";
+    font-weight: 400;
+    font-display: swap;
+    src: url("/fonts/nanum-square-round/NanumSquareRoundR.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "NanumSquareRound";
+    font-weight: 700;
+    font-display: swap;
+    src: url("/fonts/nanum-square-round/NanumSquareRoundB.woff2") format("woff2");
+}
+
+/* 제목(`font-display`) — 손그림 개구체. 본문(`font-sans`)은 읽기 쉬운 나눔스퀘어라운드다(#464). 제목은 자간을 조금 더 준다.
  * 개구체는 굵기 700 하나만 받아서(src/app/layout.tsx) 굵기를 따로 정하지 않아도 같은 모양이지만, 굵기를 적어 두어
  * 나중에 보통 굵기를 받게 되어도 제목은 굵게 남는다. */
 .font-display {
@@ -36,10 +53,11 @@
     letter-spacing: 0.01em;
 }
 
-/* 자릿수 칸 — 숫자 한 자리가 차지하는 폭. 개구체의 0~9는 폭이 0.41~0.57em 로 제각각이고 폭 맞춤 숫자(tabular-nums)도 없어서
- * (#389) 숫자마다 이 폭의 칸에 넣어 세로로 쌓은 금액의 줄을 맞춘다. Digits 부품(src/components/common/Digits.tsx)이 쓴다.
+/* 제목 속 숫자의 자릿수 칸. 본문 글꼴의 숫자는 폭이 모두 같아서 칸 없이도 세로로 쌓은 금액의 줄이 맞는다.
+ * 개구체의 0~9는 폭이 0.41~0.57em 로 제각각이고 폭 맞춤 숫자(tabular-nums)도 없어서(#389), 제목 안에서는 Digits 부품
+ * (src/components/common/Digits.tsx)이 나눈 숫자를 한 자리씩 이 폭의 칸에 넣는다.
  * 가장 넓은 0(0.57em)보다 좁게 잡았다 — 글자의 먹은 칸 안에 들어가고, 칸이 넓으면 숫자 사이가 벌어져 보인다. */
-.digit {
+.font-display .digit {
     display: inline-block;
     width: 0.52em;
     text-align: center;

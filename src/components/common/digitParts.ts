@@ -1,5 +1,5 @@
 /*
- * 숫자를 자릿수 칸에 맞춰 그리기 위해 글자를 나눈다(#389). 칸을 만드는 부품은 Digits.tsx, 칸의 폭은 globals.css 의 `.digit` 이다.
+ * 숫자를 자릿수 칸에 맞춰 그리기 위해 글자를 나눈다(#389). 칸을 만드는 부품은 Digits.tsx, 칸의 폭은 globals.css 의 `.font-display .digit` 이다.
  */
 
 export interface DigitPart {

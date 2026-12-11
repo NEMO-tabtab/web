@@ -29,7 +29,7 @@ export default function ModalPage() {
                     </div>
                 </Modal>
                 <Text size="sm" tone="muted">
-                    제목은 <ClassName>font-display</ClassName>(굵게·자간), 본문은 같은 개구체입니다. 머리·바닥은 헤어라인이
+                    제목은 <ClassName>font-display</ClassName>(손글씨 개구체), 본문은 나눔스퀘어라운드입니다. 머리·바닥은 헤어라인이
                     아니라 2px 먹선(<ClassName>border-ink</ClassName>)으로 끊습니다.
                 </Text>
             </DocSection>

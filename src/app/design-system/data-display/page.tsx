@@ -9,12 +9,12 @@ export default function DataDisplayPage() {
         <div className="space-y-16">
             <PageHeader
                 title="Data Display"
-                description="금액·수치·굿즈를 보여주는 컴포넌트. 숫자는 자릿수 칸(Digits)에 맞춰 그립니다."
+                description="금액·수치·굿즈를 보여주는 컴포넌트. 세로로 쌓이는 숫자는 줄을 맞춰 그립니다."
             />
 
             <DocSection
                 title="Price"
-                description="금액 표시의 단일 창구. formatWon 을 내장하고 숫자를 자릿수 칸에 맞춰 그린다."
+                description="금액 표시의 단일 창구. formatWon 을 내장하고 숫자는 Digits 로 그린다."
             >
                 <ExamplePreview className="flex-col items-start gap-4">
                     {PRICE_SIZES.map((size) => (
@@ -29,8 +29,8 @@ export default function DataDisplayPage() {
                     <Price value={102040000} size="xl" inverse />
                 </div>
                 <Text size="sm" tone="muted">
-                    먹 채움(<ClassName>bg-ink</ClassName>) 위에서는 <ClassName>inverse</ClassName> 를 씁니다. 개구체의 숫자는
-                    폭이 제각각이라 <ClassName>Digits</ClassName> 가 한 자리씩 같은 폭의 칸에 넣습니다.
+                    먹 채움(<ClassName>bg-ink</ClassName>) 위에서는 <ClassName>inverse</ClassName> 를 씁니다. 본문 글꼴은 숫자 폭이
+                    모두 같아 세로로 쌓아도 줄이 맞습니다.
                 </Text>
             </DocSection>
 

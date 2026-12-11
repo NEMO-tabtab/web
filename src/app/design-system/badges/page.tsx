@@ -67,7 +67,7 @@ export default function BadgesPage() {
 
             <DocSection
                 title="숫자 배지"
-                description="Badge 의 숫자는 개구체 그대로입니다. 개수가 바뀌면 폭이 조금 달라지지만, 배지는 줄을 맞춰 쌓지 않아 자릿수 칸은 쓰지 않습니다."
+                description="Badge 의 숫자는 본문 글꼴 그대로입니다. 배지는 줄을 맞춰 쌓지 않아 Digits 를 쓰지 않습니다."
             >
                 <ExamplePreview caption="수량·개수">
                     <Badge variant="neutral">12</Badge>
