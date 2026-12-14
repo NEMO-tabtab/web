@@ -14,7 +14,7 @@ import {
 } from "@/lib/db/products";
 
 import { readConsent, saveConsent } from "./consent";
-import { planBatches, toProductDto, uploadPendingProducts, type PendingUpload } from "./productUpload";
+import { STATUS_CODES, planBatches, toProductDto, uploadPendingProducts, type PendingUpload } from "./productUpload";
 import { readUploadState, startUpload } from "./uploadState";
 
 // 서버 주소는 모듈을 읽을 때 정해진다 — import 보다 먼저 넣는다
@@ -117,7 +117,7 @@ describe("올릴 기록 고르기와 표시", () => {
 });
 
 describe("서버로 보낼 값", () => {
-    it("서버가 쓰는 칸만 담는다", async () => {
+    it("서버가 받는 칸에 맞춰 담는다", async () => {
         const [id] = await seed(["키링"]);
 
         expect(toProductDto((await getProduct(id))!, 7)).toEqual({
@@ -126,7 +126,74 @@ describe("서버로 보낼 값", () => {
             content: "첫 뽑기",
             barcode: "",
             place: "책장",
+            purchPrice: 5000,
+            purchQty: 1,
+            series: "",
+            type: "",
+            brand: "",
+            statusCd: "0005",
+            purchDate: "2026-11-30",
+            purchPlace: "",
         });
+    });
+
+    it("시리즈·종류·브랜드·구매처·개수는 이름이 다른 서버 칸으로 간다", async () => {
+        const id = await createProduct(
+            input({
+                name: "하치와레",
+                count: 3,
+                price: 4000,
+                brandName: "반다이",
+                purchasePlace: "가챠오션 홍대점",
+                catalog: { seriesId: null, seriesName: "말랑 마스코트 3", variantId: null, variantName: "하치와레" },
+            }),
+        );
+
+        expect(toProductDto((await getProduct(id))!, 7)).toMatchObject({
+            purchQty: 3,
+            purchPrice: 4000,
+            series: "말랑 마스코트 3",
+            type: "하치와레",
+            brand: "반다이",
+            purchPlace: "가챠오션 홍대점",
+        });
+    });
+
+    it("선물은 가격 0으로 보낸다", async () => {
+        const id = await createProduct(input({ isGift: true, price: 9000 }));
+
+        expect(toProductDto((await getProduct(id))!, 7).purchPrice).toBe(0);
+    });
+
+    it("상태는 이름이 아니라 뜻이 같은 서버 코드로 바꾼다 — 나쁨 → 미개봉이 0001 → 0005", () => {
+        expect(STATUS_CODES).toEqual({ BAD: "0001", POOR: "0002", GOOD: "0003", EXCELLENT: "0004", NEW: "0005" });
+        // 코드는 모두 달라야 하고, 앱의 상태 다섯 가지를 빠짐없이 덮는다
+        expect(new Set(Object.values(STATUS_CODES)).size).toBe(5);
+    });
+
+    it("서버가 받는 길이를 넘는 글자는 글자 수로 세어 잘라 보낸다", async () => {
+        const long = `${"가".repeat(98)}😀😀😀`;
+        const id = await createProduct(input({ name: long, brandName: "b".repeat(300), place: "p".repeat(300) }));
+
+        const dto = toProductDto((await getProduct(id))!, 7);
+
+        // 이모지는 한 글자로 센다 — 100 글자
+        expect(Array.from(dto.productNm)).toHaveLength(100);
+        expect(dto.productNm.endsWith("😀😀")).toBe(true);
+        expect(dto.brand).toHaveLength(255);
+        expect(dto.place).toHaveLength(255);
+    });
+
+    it("실제로 없는 날은 구매일을 비워 보낸다(서버가 날짜로 읽지 못하면 묶음 전체가 거절된다)", async () => {
+        const send = async (purchaseDate: string) => {
+            const id = await createProduct(input({ purchaseDate }));
+            return toProductDto((await getProduct(id))!, 7).purchDate;
+        };
+
+        expect(await send("2026-02-28")).toBe("2026-02-28");
+        expect(await send("2026-02-31")).toBe("");
+        expect(await send("2026-2-3")).toBe("");
+        expect(await send("")).toBe("");
     });
 
     it("상품 수·파트 수·크기 제한을 넘지 않게 나눈다", () => {
@@ -320,6 +387,69 @@ describe("답과 상태", () => {
         await startUpload(readSession()!);
 
         expect(readUploadState()).toEqual({ phase: "finished", userIdx: 7, total: 1, uploaded: 1 });
+    });
+});
+
+describe("올리는 중에 새로 저장한 기록 (#491)", () => {
+    const login = () =>
+        saveSession({
+            token: "token",
+            user: { userIdx: 7, loginId: "nemo01", nickname: undefined, profileImageUrl: undefined },
+        });
+
+    it("올리는 도중에 저장한 기록은 이번 올리기에 빠져도 끝난 뒤 이어서 올라간다", async () => {
+        await seed(["하나"]);
+        login();
+
+        // 첫 등록 요청을 붙잡아 두고, 그사이에 새 기록을 저장한다
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        let held = false;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string | URL, init: RequestInit = {}) => {
+                if (init.method === "POST" && String(url).endsWith("/api/product") && !held) {
+                    held = true;
+                    await gate;
+                }
+                return mock(url, init);
+            }),
+        );
+
+        const running = startUpload(readSession()!);
+        await vi.waitFor(() => expect(posts()).toHaveLength(1));
+        await createProduct(input({ name: "방금 저장" }), [photo()]);
+        await startUpload(readSession()!); // 이미 올리는 중이라 바로 돌아온다
+        release();
+        await running;
+
+        expect(sentNames()).toEqual([["하나"], ["방금 저장"]]);
+        expect(await pendingNames()).toEqual([]);
+    });
+
+    it("올리는 사이에 로그아웃하면 이어서 올리지 않는다", async () => {
+        await seed(["하나"]);
+        login();
+
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string | URL, init: RequestInit = {}) => {
+                if (init.method === "POST" && String(url).endsWith("/api/product")) await gate;
+                return mock(url, init);
+            }),
+        );
+
+        const running = startUpload(readSession()!);
+        await vi.waitFor(() => expect(posts()).toHaveLength(1));
+        await createProduct(input({ name: "방금 저장" }), [photo()]);
+        await startUpload(readSession()!);
+        localStorage.removeItem("nemo:session");
+        release();
+        await running;
+
+        expect(posts()).toHaveLength(1);
     });
 });
 

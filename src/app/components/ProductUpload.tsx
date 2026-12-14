@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { Button, Text } from "@/components/common";
 import { Modal } from "@/components/common/Modal";
@@ -13,6 +13,9 @@ import { startUpload } from "@/lib/sync/uploadState";
 
 /** 아직 읽지 않은 상태 — 서버에서 그릴 때와 첫 그리기에서는 묻지 않는다 */
 const unread = () => undefined;
+
+/** 굿즈를 저장하고 이만큼 지나서 올린다. 이어서 여러 개를 저장하면(빠른 등록 등) 모아서 한 번에 보낸다(#491) */
+const SAVE_UPLOAD_DELAY_MS = 3_000;
 
 function UploadOnLogin({ session }: { session: Session }) {
     const { userIdx, loginId } = session.user;
@@ -28,6 +31,22 @@ function UploadOnLogin({ session }: { session: Session }) {
     useEffect(() => {
         if (consent === "yes") void startUpload(session);
     }, [consent, session]);
+
+    // 새로 저장한 굿즈는 잠시 뒤 올린다. 저장하는 화면(등록·빠른 등록·등록 대기함·백업 가져오기)이 여럿이라
+    // 화면마다 부르지 않고, 올리지 않은 기록의 수가 늘어나는 것을 본다. 올라가서 줄어드는 것에는 다시 올리지 않는다
+    const latestSession = useRef(session);
+    latestSession.current = session;
+    const lastPending = useRef<number>();
+    const saveTimer = useRef<ReturnType<typeof setTimeout>>();
+    useEffect(() => () => clearTimeout(saveTimer.current), []);
+    useEffect(() => {
+        if (consent !== "yes" || pending === undefined) return;
+        const before = lastPending.current;
+        lastPending.current = pending;
+        if (before === undefined || pending <= before) return;
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => void startUpload(latestSession.current), SAVE_UPLOAD_DELAY_MS);
+    }, [consent, pending]);
 
     const dismiss = useCallback(() => setDismissed(true), []);
 
@@ -47,8 +66,8 @@ function UploadOnLogin({ session }: { session: Session }) {
         >
             <div className="space-y-2">
                 <Text size="sm">
-                    이 기기의 기록 {countAtOpen}개를 <b>{loginId}</b> 계정에 올려요. 앞으로 새로 기록한 것도 앱을 열 때
-                    올라가요.
+                    이 기기의 기록 {countAtOpen}개를 <b>{loginId}</b> 계정에 올려요. 앞으로 새로 기록한 것도 저장하면
+                    바로 올라가요.
                 </Text>
                 {/* 되돌릴 수 없다는 말은 작은 안내가 아니라 올리기를 누르기 전에 눈에 들어와야 한다(#403) */}
                 <Text size="sm" className="break-keep">
@@ -56,8 +75,8 @@ function UploadOnLogin({ session }: { session: Session }) {
                     반영되지 않아요.
                 </Text>
                 <Text size="xs" tone="muted" className="break-keep">
-                    올라가는 것은 이름·사진·메모·보관 장소·바코드예요. 가격·개수 같은 나머지는 이 기기에만 남아요.
-                    기기의 기록은 그대로예요.
+                    올라가는 것은 이름·사진·메모·보관 장소·바코드·가격·개수·상태·브랜드·시리즈·종류·구매일·구매처예요.
+                    카테고리·뽑은 곳 같은 나머지는 이 기기에만 남아요. 기기의 기록은 그대로예요.
                 </Text>
             </div>
         </Modal>
