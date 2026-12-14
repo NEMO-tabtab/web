@@ -7,7 +7,7 @@ import { chamfer, createMask, labelComponents, resizeMask, type Box, type Mask }
  */
 
 export interface Candidate {
-    /** 1부터. 읽는 순서(위에서 아래로, 같은 줄에서는 왼쪽에서 오른쪽으로)로 매긴 번호 */
+    /** 후보의 아이디. 한 번 정해지면 바뀌지 않는다(고르기·색이 이것을 따른다). 처음 찾을 때는 읽는 순서로 1부터 매긴다 */
     id: number;
     /** 화소 수 */
     area: number;
@@ -24,9 +24,12 @@ export interface Candidate {
 export interface Found {
     width: number;
     height: number;
-    /** 화소마다 후보 번호(`Candidate.id`). 후보가 아닌 곳은 0 */
+    /** 화소마다 후보 아이디(`Candidate.id`). 후보가 아닌 곳은 0 */
     labels: Int32Array;
+    /** 읽는 순서로 놓은 후보. 화면에 보이는 번호는 이 순서의 자리(1부터)다 */
     candidates: Candidate[];
+    /** 새로 더하는 후보에게 줄 아이디. 지운 후보의 아이디를 다시 쓰지 않게 한 번 쓴 값은 되돌리지 않는다 */
+    nextId: number;
 }
 
 export interface FindOptions {
@@ -42,7 +45,7 @@ export interface FindOptions {
     maxCount?: number;
 }
 
-export const DEFAULTS = { threshold: 0.5, split: 0, minShare: 0.004, relShare: 0.06, maxCount: 24 } as const;
+export const DEFAULTS = { threshold: 0.5, split: 0, minShare: 0.004, relShare: 0.06, maxCount: 60 } as const;
 
 /** 후보를 찾는 마스크의 긴 변. 모델의 출력이 320×320이라 이보다 크게 볼 까닭이 없다 */
 export const WORK_EDGE = 384;
@@ -136,7 +139,25 @@ export function findCandidates(soft: Mask, options: FindOptions = {}): Found {
     const foreground = Uint8Array.from(mask.data, (value) => (value >= threshold ? 1 : 0));
     const labels = labelObjects(foreground, width, height, split);
 
-    // 덩어리마다 화소 수와 상자, 중심
+    const total = width * height;
+    const all = describe(labels, width, height);
+    const biggest = Math.max(0, ...all.map((item) => item.area));
+    const kept = all
+        .filter((item) => item.area / total >= minShare && item.area >= biggest * relShare)
+        .sort((a, b) => b.area - a.area)
+        .slice(0, maxCount);
+
+    // 번호를 읽는 순서대로 다시 매기고, 버린 덩어리는 배경으로 돌린다
+    const ordered = readingOrder(kept, height);
+    const renumber = new Map(ordered.map((item, i) => [item.id, i + 1]));
+    const relabeled = new Int32Array(labels.length);
+    for (let i = 0; i < labels.length; i++) relabeled[i] = renumber.get(labels[i]) ?? 0;
+    const candidates = ordered.map((item) => ({ ...item, id: renumber.get(item.id)! }));
+    return { width, height, labels: relabeled, candidates, nextId: candidates.length + 1 };
+}
+
+/** 번호표에서 후보마다 화소 수·상자·중심을 센다. 번호표에 있는 아이디마다 하나씩 */
+function describe(labels: Int32Array, width: number, height: number): Candidate[] {
     const stats = new Map<number, { area: number; x0: number; y0: number; x1: number; y1: number; sumX: number; sumY: number }>();
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -155,30 +176,54 @@ export function findCandidates(soft: Mask, options: FindOptions = {}): Found {
             }
         }
     }
-
     const total = width * height;
-    const biggest = Math.max(0, ...[...stats.values()].map((s) => s.area));
-    const kept = [...stats.entries()]
-        .filter(([, s]) => s.area / total >= minShare && s.area >= biggest * relShare)
-        .sort((a, b) => b[1].area - a[1].area)
-        .slice(0, maxCount);
-
-    const draft = kept.map(([label, s]) => ({
-        label,
+    return [...stats.entries()].map(([id, s]) => ({
+        id,
         area: s.area,
         share: s.area / total,
         box: { x: s.x0, y: s.y0, width: s.x1 - s.x0 + 1, height: s.y1 - s.y0 + 1 },
         center: { x: s.sumX / s.area / width, y: s.sumY / s.area / height },
         atEdge: s.x0 === 0 || s.y0 === 0 || s.x1 === width - 1 || s.y1 === height - 1,
     }));
-    const ordered = readingOrder(draft, height);
+}
 
-    // 번호를 읽는 순서대로 다시 매기고, 버린 덩어리는 배경으로 돌린다
-    const renumber = new Map(ordered.map((item, i) => [item.label, i + 1]));
-    const relabeled = new Int32Array(labels.length);
-    for (let i = 0; i < labels.length; i++) relabeled[i] = renumber.get(labels[i]) ?? 0;
-    const candidates: Candidate[] = ordered.map(({ label, ...rest }) => ({ id: renumber.get(label)!, ...rest }));
-    return { width, height, labels: relabeled, candidates };
+/** 번호표를 새로 읽어 후보를 다시 센다(아이디는 그대로, 순서만 읽는 순서로). 화소가 하나도 남지 않은 후보는 없어진다 */
+function refreshed(found: Found, labels: Int32Array, nextId: number): Found {
+    const candidates = readingOrder(describe(labels, found.width, found.height), found.height);
+    return { width: found.width, height: found.height, labels, candidates, nextId };
+}
+
+/** 마스크 좌표 `spot`(0~1)에 있는 후보. 후보가 아닌 곳이면 null */
+export function candidateAt(found: Found, spot: { x: number; y: number }): Candidate | null {
+    const x = Math.min(found.width - 1, Math.max(0, Math.floor(spot.x * found.width)));
+    const y = Math.min(found.height - 1, Math.max(0, Math.floor(spot.y * found.height)));
+    const id = found.labels[y * found.width + x];
+    return found.candidates.find((candidate) => candidate.id === id) ?? null;
+}
+
+/** 후보 하나를 지운다. 그 자리는 배경이 된다 */
+export function removeCandidate(found: Found, id: number): Found {
+    const labels = found.labels.slice();
+    for (let i = 0; i < labels.length; i++) if (labels[i] === id) labels[i] = 0;
+    return refreshed(found, labels, found.nextId);
+}
+
+/**
+ * 마스크(`found` 와 같은 크기, 0~1)가 물건인 곳을 새 후보로 더한다. 이미 다른 후보였던 화소는 새 후보가 가져간다 — 한 화소는 한 후보에만 속한다.
+ * 물건으로 보인 곳이 하나도 없으면 null.
+ */
+export function addCandidate(found: Found, mask: Mask, threshold = 0.5): { found: Found; id: number } | null {
+    if (mask.width !== found.width || mask.height !== found.height) throw new Error("마스크 크기가 달라요");
+    const id = found.nextId;
+    const labels = found.labels.slice();
+    let any = false;
+    for (let i = 0; i < labels.length; i++) {
+        if (mask.data[i] >= threshold) {
+            labels[i] = id;
+            any = true;
+        }
+    }
+    return any ? { found: refreshed(found, labels, id + 1), id } : null;
 }
 
 /** 후보 하나만 1인 마스크(0/1). 후보가 없으면 빈 마스크 */

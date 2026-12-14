@@ -2,8 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import { createMask, type Mask } from "@/lib/cutout/mask";
 
-import { DEFAULTS, WORK_EDGE, erode, findCandidates, fitMask, maskOfCandidate, readingOrder } from "./candidates";
-import { SCENES, sceneById, sceneMask } from "./sample";
+import {
+    DEFAULTS,
+    WORK_EDGE,
+    addCandidate,
+    candidateAt,
+    erode,
+    findCandidates,
+    fitMask,
+    maskOfCandidate,
+    readingOrder,
+    removeCandidate,
+} from "./candidates";
+import { SCENES, SCENE_HEIGHT, SCENE_WIDTH, autoCount, sceneById, sceneMask, type Shape } from "./sample";
 
 /** 사각형을 1로 채운 마스크 */
 function withRects(width: number, height: number, rects: [number, number, number, number][]): Mask {
@@ -179,12 +190,20 @@ describe("readingOrder", () => {
 });
 
 describe("견본 장면", () => {
-    it("나누기를 알맞게 켜면 장면마다 기대한 수로 나뉜다", () => {
-        const split: Record<string, number> = { six: 0, touch: 24, overlap: 0, one: 0 };
+    it("나누기를 알맞게 켜면 장면마다 처음 찾을 때 나와야 하는 수로 나뉜다", () => {
+        const split: Record<string, number> = { touch: 24 };
         for (const scene of SCENES) {
-            const found = findCandidates(sceneMask(scene, 400, 300), { split: split[scene.id] });
-            expect(found.candidates, scene.id).toHaveLength(scene.expected);
+            const found = findCandidates(sceneMask(scene, 400, 300), { split: split[scene.id] ?? 0 });
+            expect(found.candidates, scene.id).toHaveLength(autoCount(scene));
         }
+    });
+
+    it("물건 수가 열 개를 넘어도 모두 찾는다 — 여섯 개는 예시일 뿐이다", () => {
+        const many = sceneById("many");
+        expect(many.expected).toBeGreaterThan(10);
+        const found = findCandidates(sceneMask(many, 400, 300));
+        expect(found.candidates).toHaveLength(many.expected);
+        expect(DEFAULTS.maxCount).toBeGreaterThan(many.expected);
     });
 
     it("여섯 개 장면의 먼지는 걸러진다", () => {
@@ -196,5 +215,107 @@ describe("견본 장면", () => {
 
     it("모르는 장면은 첫 장면으로 돌아간다", () => {
         expect(sceneById("없음")).toBe(SCENES[0]);
+    });
+});
+
+describe("꾹 눌러 고치기", () => {
+    const missed = sceneById("missed");
+    const mask = sceneMask(missed, 400, 300);
+    /** 잘못 찾은 회색 조각의 한가운데(장면 좌표) */
+    const PIECE = { x: 3.725 / SCENE_WIDTH, y: 1.52 / SCENE_HEIGHT };
+
+    /** 장면의 도형 하나가 차지한 곳을 마스크 크기로 — 꾹 눌러 찾기가 돌려줄 모양을 흉내 낸다 */
+    const shapeMask = (shape: Shape, width: number, height: number) => {
+        const out = createMask(width, height);
+        for (let py = 0; py < height; py++) {
+            for (let px = 0; px < width; px++) {
+                const x = ((px + 0.5) / width) * SCENE_WIDTH;
+                const y = ((py + 0.5) / height) * SCENE_HEIGHT;
+                const hit =
+                    shape.kind === "ellipse"
+                        ? ((x - shape.x) / shape.rx) ** 2 + ((y - shape.y) / shape.ry) ** 2 <= 1
+                        : x >= shape.x && x <= shape.x + shape.w && y >= shape.y && y <= shape.y + shape.h;
+                if (hit) out.data[py * width + px] = 1;
+            }
+        }
+        return out;
+    };
+
+    it("처음에는 둘을 못 찾고 조각 하나를 잘못 찾는다", () => {
+        expect(findCandidates(mask).candidates).toHaveLength(autoCount(missed));
+        expect(autoCount(missed)).toBe(missed.expected - 2 + 1);
+    });
+
+    it("candidateAt 은 누른 자리의 후보를, 빈 곳이면 null 을 돌려준다", () => {
+        const found = findCandidates(mask);
+        const hit = candidateAt(found, PIECE);
+        expect(hit).not.toBeNull();
+        expect(hit!.area).toBeGreaterThan(0);
+        // 못 찾은 물건의 자리(두 번째 도형: 가로 1.5, 세로 0.75)
+        expect(candidateAt(found, { x: 1.5 / SCENE_WIDTH, y: 0.75 / SCENE_HEIGHT })).toBeNull();
+    });
+
+    it("잘못 찾은 조각을 지우면 후보가 하나 줄고 그 자리는 배경이 된다", () => {
+        const found = findCandidates(mask);
+        const piece = candidateAt(found, PIECE)!;
+        const next = removeCandidate(found, piece.id);
+        expect(next.candidates).toHaveLength(found.candidates.length - 1);
+        expect(next.candidates.some((c) => c.id === piece.id)).toBe(false);
+        expect(candidateAt(next, PIECE)).toBeNull();
+        // 지워도 다른 후보의 화소는 그대로다
+        const rest = found.candidates.filter((c) => c.id !== piece.id);
+        expect(next.candidates.map((c) => c.area).sort()).toEqual(rest.map((c) => c.area).sort());
+    });
+
+    it("못 찾은 물건을 더하면 새 후보가 생기고 읽는 순서 번호가 맞게 들어간다", () => {
+        let found = findCandidates(mask);
+        for (const index of missed.omitted!) {
+            const added = addCandidate(found, shapeMask(missed.shapes[index], found.width, found.height));
+            expect(added).not.toBeNull();
+            found = added!.found;
+        }
+        expect(found.candidates).toHaveLength(missed.expected + 1);
+        // 읽는 순서: 위 줄 왼쪽부터. 둘째 칸(못 찾았던 것)이 첫째와 셋째 사이에 들어간다
+        const xs = found.candidates.slice(0, 4).map((c) => c.center.x);
+        expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    });
+
+    it("지웠다가 더해도 아이디를 다시 쓰지 않는다 — 고른 것 표시가 엉키지 않게", () => {
+        const found = findCandidates(mask);
+        const maxId = Math.max(...found.candidates.map((c) => c.id));
+        const piece = candidateAt(found, PIECE)!;
+        const removed = removeCandidate(found, piece.id);
+        const added = addCandidate(removed, shapeMask(missed.shapes[1], removed.width, removed.height))!;
+        expect(added.id).toBeGreaterThan(maxId);
+        const again = addCandidate(added.found, shapeMask(missed.shapes[6], removed.width, removed.height))!;
+        expect(again.id).toBeGreaterThan(added.id);
+    });
+
+    it("더한 모양이 다른 후보와 겹치면 새 후보가 그 화소를 가져가고 비어 버린 후보는 사라진다", () => {
+        const found = findCandidates(sceneMask(sceneById("one"), 400, 300));
+        expect(found.candidates).toHaveLength(1);
+        const covers = createMask(found.width, found.height, 1);
+        const added = addCandidate(found, covers)!;
+        expect(added.found.candidates).toHaveLength(1);
+        expect(added.found.candidates[0].id).toBe(added.id);
+    });
+
+    it("물건이 하나도 없는 모양은 더하지 않는다", () => {
+        const found = findCandidates(mask);
+        expect(addCandidate(found, createMask(found.width, found.height))).toBeNull();
+    });
+
+    it("크기가 다른 마스크는 거절한다", () => {
+        const found = findCandidates(mask);
+        expect(() => addCandidate(found, createMask(10, 10, 1))).toThrow();
+    });
+
+    it("고친 뒤에도 처음 찾은 결과는 바뀌지 않는다 — 되돌리기가 가능하다", () => {
+        const found = findCandidates(mask);
+        const before = found.labels.slice();
+        removeCandidate(found, found.candidates[0].id);
+        addCandidate(found, shapeMask(missed.shapes[1], found.width, found.height));
+        expect(Array.from(found.labels)).toEqual(Array.from(before));
+        expect(found.candidates).toHaveLength(autoCount(missed));
     });
 });
