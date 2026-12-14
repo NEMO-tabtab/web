@@ -7,7 +7,7 @@ import { cropMask, dilate, maskBox, resizeMask, stickerWidths, type Mask } from 
  * 브라우저에서만 돈다. 모양 계산은 mask.ts 의 순수 함수가 맡는다.
  */
 
-/** 모델과 계산에 쓰는 사진의 긴 변(px). 저장된 사진(긴 변 1280)보다 조금 작게 둬 휴대폰에서도 버티게 한다 */
+/** 모델과 계산에 쓰는 사진의 긴 변(px). 저장된 사진(긴 변 2560)보다 작게 둬 휴대폰에서도 버티게 한다 */
 export const WORK_EDGE = 1024;
 
 const INK = [28, 27, 25] as const; // tailwind 의 ink #1c1b19
