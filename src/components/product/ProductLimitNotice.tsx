@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Card, Text } from "@/components/common";
-import { ANONYMOUS_PRODUCT_LIMIT } from "@/lib/quota/productLimit";
+import { EXTENDED_PRODUCT_LIMIT } from "@/lib/quota/productLimit";
 import type { ProductRoom } from "@/lib/quota/useProductRoom";
 
 /** 이만큼 남았을 때부터 미리 알려 준다. 처음부터 계속 띄우면 잔소리가 된다 */
@@ -19,23 +19,28 @@ export interface ProductLimitNoticeProps {
 }
 
 /**
- * 로그인하지 않으면 물건을 10개까지 담을 수 있다는 안내(#311)와 로그인으로 가는 길.
+ * 로그인하지 않으면 물건을 10개까지(한 번 늘려 받으면 30개까지) 담을 수 있다는 안내(#311, #482)와 로그인으로 가는 길.
  * 곧 찰 때와 이미 찼을 때만 뜬다(`shouldShowLimit`). 탓하지 않고, 다음에 할 일을 적는다(U7).
  */
 export function ProductLimitNotice({ quota, wanted = 0, className }: ProductLimitNoticeProps) {
     if (!shouldShowLimit(quota)) return null;
-    const { room } = quota;
+    const { room, limit, extended } = quota;
 
-    const headline =
-        room <= 0
-            ? `물건을 ${ANONYMOUS_PRODUCT_LIMIT}개 다 담았어요`
-            : `로그인하지 않으면 ${ANONYMOUS_PRODUCT_LIMIT}개까지 담을 수 있어요`;
-    const detail =
-        room <= 0
+    const headline = room <= 0 ? `물건을 ${limit}개 다 담았어요` : `로그인하지 않으면 ${limit}개까지 담을 수 있어요`;
+    const grow = `${EXTENDED_PRODUCT_LIMIT}개까지 늘려 드려요`;
+    let detail: string;
+    if (room <= 0) {
+        detail = extended
             ? "로그인하면 개수 제한 없이 이어서 담을 수 있어요. 담아 둔 물건은 그대로예요."
-            : wanted > room
-              ? `${room}개만 더 담을 수 있어서, 앞의 ${room}개를 기록하고 나머지는 남겨 둬요.`
-              : `${room}개 더 담을 수 있어요. 로그인하면 제한이 없어져요.`;
+            : `더 담으면 ${grow}. 로그인하면 제한이 없어요.`;
+    } else if (wanted > room) {
+        // 늘려 받을 수 있으면 일부만 담지 않고 누를 때 창이 뜬다. 이미 늘려 받았으면 남은 자리만 기록한다
+        detail = extended
+            ? `${room}개만 더 담을 수 있어서, 앞의 ${room}개를 기록하고 나머지는 남겨 둬요.`
+            : `${room}개 더 담을 수 있어요. 넘치면 ${grow}.`;
+    } else {
+        detail = `${room}개 더 담을 수 있어요. 로그인하면 제한이 없어져요.`;
+    }
 
     return (
         <Card padding="sm" className={className}>

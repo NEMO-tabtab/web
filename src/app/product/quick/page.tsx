@@ -13,16 +13,19 @@ import { rememberSeen, removeInboxItems, saveInboxCommon } from "@/lib/db/inbox"
 import { inboxRecords, needsName } from "@/lib/inbox/records";
 import { saveCoverCutout } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
-import { createProduct } from "@/lib/db/products";
+import { countProducts, createProduct } from "@/lib/db/products";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
+import { ProductLimitDialog } from "@/components/product/ProductLimitDialog";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { PullResultCard } from "@/components/product/PullResultCard";
 import { productListHref } from "@/lib/productSearch";
 import { placeAll, type Placement } from "@/lib/pullResult";
 import { QUICK_CATEGORY, QUICK_MAX, quickDefaults } from "@/lib/quickAdd";
 import { photoMaxBytesFor, photoScreenMessage, screenPhotos } from "@/lib/quota/photoLimit";
-import { isProductLimitError } from "@/lib/quota/productLimit";
+import { currentProductLimit } from "@/lib/quota/currentLimit";
+import { extendLimit } from "@/lib/quota/limitExtension";
+import { EXTENDED_PRODUCT_LIMIT, isProductLimitError } from "@/lib/quota/productLimit";
 import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { readPendingIntake } from "@/lib/inbox/intake";
 import { canGoBackInApp, hasMoved } from "@/lib/navTrail";
@@ -83,6 +86,8 @@ export default function QuickAddPage() {
     const seriesSuggestions = useMemo(() => mySeries(products ?? []), [products]);
     const hasSeries = seriesName.trim() !== "";
     const [isSaving, setIsSaving] = useState(false);
+    /** 한도에 막혔을 때 그 한도(10 또는 30). 없으면 창을 열지 않는다(#482) */
+    const [limitPrompt, setLimitPrompt] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
     /** 이 화면을 연 뒤로 기록한 수와, 그중 이름을 안 적은 수 */
     const [saved, setSaved] = useState({ count: 0, unnamed: 0 });
@@ -178,8 +183,18 @@ export default function QuickAddPage() {
         setError(null);
 
         const batch = drafts;
-        // 로그인하지 않았으면 남은 자리만큼만 기록하고, 나머지는 화면에 그대로 둔다(#311). 읽기 전이면 담을 때 저장소가 막는다
-        const allowed = quota.ready ? Math.min(batch.length, quota.room) : batch.length;
+        // 한도와 담아 둔 수는 누르는 순간에 읽는다 — '계속 담기'로 방금 늘렸어도, 다른 탭에서 담았어도 맞게
+        const limit = currentProductLimit();
+        const room = Math.max(0, limit - (await countProducts()));
+        // 늘려 받을 수 있는데 이번에 다 못 담으면 일부만 담지 않고 먼저 창을 띄운다(#482). 한 장도 못 담을 때도 띄운다
+        if (batch.length > room && (room === 0 || limit < EXTENDED_PRODUCT_LIMIT)) {
+            setLimitPrompt(limit);
+            savingRef.current = false;
+            setIsSaving(false);
+            return;
+        }
+        // 이미 30개까지 늘려 받았으면 남은 자리만큼만 기록하고, 나머지는 화면에 그대로 둔다(#311)
+        const allowed = Math.min(batch.length, room);
         let left = batch.length - allowed;
         const records = inboxRecords(batch, {
             price,
@@ -241,9 +256,10 @@ export default function QuickAddPage() {
     };
 
     const unnamedWithoutPhoto = drafts.filter((draft) => needsName(draft, seriesName)).length;
-    const limitReached = quota.ready && !quota.loggedIn && quota.room <= 0;
-    // 이번에 기록할 수 있는 수 — 로그인하지 않았으면 남은 자리까지
-    const savable = quota.ready ? Math.min(drafts.length, quota.room) : drafts.length;
+    // 30개까지 늘려 받고도 다 담았을 때만 '더 못 담는다'. 10개에 닿은 것만으로는 막지 않는다 — 누르면 창이 늘려 준다(#482)
+    const limitReached = quota.ready && !quota.loggedIn && quota.reach <= 0;
+    // 이번에 기록할 수 있는 수 — 로그인하지 않았으면 늘려 받는 것까지 센다
+    const savable = quota.ready ? Math.min(drafts.length, quota.reach) : drafts.length;
 
     return (
         <PageShell className="space-y-6">
@@ -254,6 +270,17 @@ export default function QuickAddPage() {
             />
 
             <ProductLimitNotice quota={quota} wanted={drafts.length} />
+            <ProductLimitDialog
+                open={limitPrompt !== null}
+                limit={limitPrompt ?? quota.limit}
+                onClose={() => setLimitPrompt(null)}
+                onContinue={() => {
+                    // 30개로 늘리고, 하려던 저장을 그대로 이어서 한다. 저장하는 쪽이 한도를 그때그때 읽는다
+                    extendLimit();
+                    setLimitPrompt(null);
+                    void handleSave();
+                }}
+            />
 
             {result && (
                 <div ref={resultRef} className="scroll-mt-4">
@@ -441,7 +468,7 @@ export default function QuickAddPage() {
                     fullWidth
                     size="lg"
                     isLoading={isSaving}
-                    disabled={drafts.length === 0 || unnamedWithoutPhoto > 0 || limitReached}
+                    disabled={drafts.length === 0 || unnamedWithoutPhoto > 0}
                     className="font-display text-lg"
                     onClick={handleSave}
                 >
