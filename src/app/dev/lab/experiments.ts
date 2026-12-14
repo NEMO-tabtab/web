@@ -78,6 +78,9 @@ export const EXPERIMENTS: readonly Experiment[] = [
         ],
         writes: false,
         hasPage: true,
+        pr: 488,
+    },
+    {
         issue: 484,
         title: "홈의 최근 등록을 한 장씩 크게 넘겨 보기, 쫀득한 넘김",
         status: "testing",
