@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { Badge, Chip, EmptyState, Icon, PageShell, Price, Section, StatTile } from "@/components/common";
+import { Badge, Chip, EmptyState, Icon, PageShell, Section } from "@/components/common";
 import { ScrollRow } from "@/components/common/ScrollRow";
 import { Tabs } from "@/components/common/Tabs";
 import { NemoFace } from "@/components/NemoFace";
 import { NemoLogo } from "@/components/NemoLogo";
 import { StoredProductCard } from "@/components/product/StoredProductCard";
-import { useInboxCount, useProducts } from "@/lib/db/hooks";
-import { productValue } from "@/lib/db/products";
+import { useInboxCount, useProducts, useWishes } from "@/lib/db/hooks";
 import { EMPTY_QUERY, facetOptions, productQueryHref, type FacetField } from "@/lib/productSearch";
 
 /** 분포 칩의 기준 축 — 예전 "카테고리별 / 공간별" 탭을 그대로 이어받는다 */
@@ -35,32 +34,21 @@ export default function Home() {
     const stored = useProducts();
     /** 넣어 두고 아직 기록하지 않은 사진(#294) */
     const waiting = useInboxCount() ?? 0;
+    /** 갖고 싶어서 담아 둔 것(#216). 홈에서는 개수만 알리고 목록은 굿즈 탭의 '찜'이 보여 준다 */
+    const wished = useWishes()?.length ?? 0;
     const loading = stored === undefined;
     const products = useMemo(() => stored ?? [], [stored]);
     const totalCount = products.length;
-    const totalValue = useMemo(() => products.reduce((sum, item) => sum + productValue(item), 0), [products]);
 
     /**
-     * 선택한 축으로 묶어 개수를 센다. 비어 있는 값은 "미지정" 으로 모은다(맨 뒤).
-     * 제품 화면의 필터 칩과 같은 함수라 여기 숫자와 눌러서 열리는 목록의 개수가 늘 같다.
+     * 선택한 축으로 묶는다. 비어 있는 값은 "미지정" 으로 모은다(맨 뒤).
+     * 제품 화면의 필터 칩과 같은 함수라, 많이 모인 갈래부터 놓이고 누르면 같은 조건의 목록이 열린다.
+     * 숫자는 보이지 않는다 — 홈은 수치가 아니라 할 일을 먼저 보이고, 개수와 금액은 분석 화면이 보인다(#479).
      */
     const distribution = useMemo(
         () => facetOptions(products, EMPTY_QUERY, TAB_FIELD[selectedTab]),
         [products, selectedTab],
     );
-
-    /** 스탯 칸에 쓸 갈래 수 — 실제 데이터에서 센다(추정치를 지어내지 않는다) */
-    const groupCounts = useMemo(() => {
-        const locations = new Set<string>();
-        const categories = new Set<string>();
-        for (const item of products) {
-            const location = item.place?.trim();
-            const category = item.category?.trim();
-            if (location) locations.add(location);
-            if (category) categories.add(category);
-        }
-        return { locations: locations.size, categories: categories.size };
-    }, [products]);
 
     const recent = products.slice(0, RECENT_LIMIT);
     const restProducts = products.length - recent.length;
@@ -82,7 +70,27 @@ export default function Home() {
                 <p className="py-16 text-center text-sm text-ink-soft">여는 중…</p>
             ) : (
                 <div className="flex flex-col gap-4">
-                    {/* 인사 카드 — 캐릭터 옆에 자산 요약 한 줄, 그리고 유일한 먹 채움 버튼 */}
+                    {/* 할 일 — 앱을 여는 순간 이어서 할 것. 해당하는 것이 없으면 줄 전체가 없고, 재촉하는 말도 하지 않는다(#479) */}
+                    {(waiting > 0 || wished > 0) && (
+                        <section aria-label="할 일" className="flex flex-col gap-2.5">
+                            {waiting > 0 && (
+                                <TodoRow
+                                    href="/product/quick"
+                                    title={`등록 대기 ${waiting}개`}
+                                    hint="넣어 둔 사진을 이어서 기록해 주세요."
+                                />
+                            )}
+                            {wished > 0 && (
+                                <TodoRow
+                                    href="/product/wish"
+                                    title={`찜한 것 ${wished}개`}
+                                    hint="손에 넣었다면 '손에 넣었어요'로 기록해요."
+                                />
+                            )}
+                        </section>
+                    )}
+
+                    {/* 인사 카드 — 캐릭터와 한 마디, 그리고 유일한 먹 채움 버튼. 금액·개수는 분석 화면에 있다 */}
                     <section className="sticker relative flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
                         {/* 분석은 하단 메뉴의 칸이 아니라 여기서 들어간다(#393). 물건이 없으면 볼 것이 없어 두지 않는다 */}
                         {totalCount > 0 && (
@@ -99,17 +107,11 @@ export default function Home() {
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="pr-12 font-display text-[17px] leading-snug">
-                                {totalCount === 0 ? "아직 기록한 물건이 없어요" : "지금까지 기록한 내 자산"}
+                                {totalCount === 0 ? "아직 기록한 물건이 없어요" : "오늘은 뭘 기록할까요?"}
                             </p>
-                            {/* 금액은 숫자를 자릿수 칸에 맞춰 그린다 (Price 가 보장한다) */}
-                            {totalCount === 0 ? (
-                                <p className="mt-0.5 text-[12px] text-ink-soft">
-                                    첫 물건을 등록하면 가치를 합산해 보여줘요.
-                                </p>
-                            ) : (
-                                <Price value={totalValue} size="lg" className="mt-0.5" />
+                            {totalCount === 0 && (
+                                <p className="mt-0.5 text-[12px] text-ink-soft">첫 물건을 기록하면 여기에 쌓여요.</p>
                             )}
-                            {/* 금액(인라인)과 같은 줄에 붙어 겹치지 않도록 버튼은 다음 줄에 둔다 */}
                             <Link
                                 href="/product/quick"
                                 className="sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-[13px] font-bold text-paper"
@@ -117,28 +119,6 @@ export default function Home() {
                                 + 물건 등록
                             </Link>
                         </div>
-                    </section>
-
-                    {waiting > 0 && (
-                        <Link
-                            href="/product/quick"
-                            className="sticker sticker-press flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
-                        >
-                            <span className="min-w-0">
-                                <span className="block text-sm font-bold">등록 대기 {waiting}개</span>
-                                <span className="block text-xs text-ink-soft">
-                                    넣어 둔 사진을 이어서 기록해 주세요.
-                                </span>
-                            </span>
-                            <Icon name="chevron-right" className="text-lg text-ink-soft" />
-                        </Link>
-                    )}
-
-                    {/* 스탯 3칸 — 색이 아니라 먹선 아웃라인으로 나란히 */}
-                    <section className="grid grid-cols-3 gap-2.5">
-                        <StatTile label="등록한 물건" value={`${totalCount}개`} />
-                        <StatTile label="보관 장소" value={`${groupCounts.locations}곳`} />
-                        <StatTile label="카테고리" value={`${groupCounts.categories}종`} />
                     </section>
 
                     {products.length > 0 ? (
@@ -157,15 +137,13 @@ export default function Home() {
                                         <Chip
                                             key={option.value}
                                             href={productQueryHref({ [TAB_FIELD[selectedTab]]: option.value })}
-                                            className="tabular-nums"
                                         >
-                                            {option.label} {option.count}
+                                            {option.label}
                                         </Chip>
                                     ))}
                                     {restCount > 0 && (
-                                        <Chip as="span" className="tabular-nums text-ink-soft">
-                                            그 외 {restCount}
-                                            {selectedTab === "category" ? "종" : "곳"}
+                                        <Chip as="span" className="text-ink-soft">
+                                            그 외 더 있어요
                                         </Chip>
                                     )}
                                 </div>
@@ -217,6 +195,22 @@ export default function Home() {
                 </div>
             )}
         </PageShell>
+    );
+}
+
+/** 할 일 줄의 한 칸 — 누르면 이어서 할 화면으로 간다. 먹을 채우지 않아 아래 '+ 물건 등록'이 가장 센 면으로 남는다 */
+function TodoRow({ href, title, hint }: { href: string; title: string; hint: string }) {
+    return (
+        <Link
+            href={href}
+            className="sticker sticker-press flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+        >
+            <span className="min-w-0">
+                <span className="block text-sm font-bold">{title}</span>
+                <span className="block text-xs text-ink-soft">{hint}</span>
+            </span>
+            <Icon name="chevron-right" className="text-lg text-ink-soft" />
+        </Link>
     );
 }
 

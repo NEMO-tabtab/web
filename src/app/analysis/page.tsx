@@ -16,6 +16,7 @@ import {
     PageShell,
     Price,
     Section,
+    StatTile,
     Text,
 } from "@/components/common";
 import type { Product } from "@/lib/db";
@@ -70,6 +71,16 @@ function useAnalysis(products: Product[]) {
         );
         const distributionTotal = byValue ? totalAsset : products.length;
 
+        // 홈에서 옮겨 온 개수 세 칸(#479) — 실제 기록에서 센다
+        const locations = new Set<string>();
+        const categories = new Set<string>();
+        for (const item of products) {
+            const place = item.place?.trim();
+            const category = item.category?.trim();
+            if (place) locations.add(place);
+            if (category) categories.add(category);
+        }
+
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
         const addedThisMonth = products.filter((item) => item.createdAt >= startOfMonth).length;
 
@@ -81,13 +92,22 @@ function useAnalysis(products: Product[]) {
             categoryDistribution,
             distributionTotal,
             addedThisMonth,
+            counts: { products: products.length, locations: locations.size, categories: categories.size },
         };
     }, [products]);
 }
 
 function Analysis({ products }: { products: Product[] }) {
-    const { totalAsset, lastMonthAsset, history, byValue, categoryDistribution, distributionTotal, addedThisMonth } =
-        useAnalysis(products);
+    const {
+        totalAsset,
+        lastMonthAsset,
+        history,
+        byValue,
+        categoryDistribution,
+        distributionTotal,
+        addedThisMonth,
+        counts,
+    } = useAnalysis(products);
 
     const growth = totalAsset - lastMonthAsset;
     const top = categoryDistribution[0];
@@ -115,6 +135,13 @@ function Analysis({ products }: { products: Product[] }) {
                     <p className="text-paper/70 text-sm">지난달 대비</p>
                 </div>
             </Card>
+
+            {/* 개수 세 칸 — 홈에서는 수치를 빼고 여기서 본다(#479) */}
+            <section aria-label="기록 개수" className="grid grid-cols-3 gap-2.5">
+                <StatTile label="등록한 물건" value={`${counts.products}개`} />
+                <StatTile label="보관 장소" value={`${counts.locations}곳`} />
+                <StatTile label="카테고리" value={`${counts.categories}종`} />
+            </section>
 
             <Section title="자산 변동 추이" description="달마다 그때까지 기록한 물건의 가치를 더했어요.">
                 <Card>
