@@ -26,6 +26,7 @@ import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { ListingCardSheet } from "@/components/product/ListingCardSheet";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
+import { ProductLimitDialog } from "@/components/product/ProductLimitDialog";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { SaveNod } from "@/components/product/SaveNod";
 import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
@@ -57,6 +58,7 @@ import {
     photosPerProductFor,
     screenPhotos,
 } from "@/lib/quota/photoLimit";
+import { extendLimit } from "@/lib/quota/limitExtension";
 import { isProductLimitError } from "@/lib/quota/productLimit";
 import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { track } from "@/lib/stats";
@@ -242,9 +244,12 @@ export default function ProductForm(props: ProductFormProps) {
     );
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
-    // 로그인하지 않으면 10개까지만 담는다(#311). 이미 찼으면 새로 담는 화면에서 저장을 막고 로그인 길을 보여 준다
+    // 로그인하지 않으면 10개까지만 담는다(#311). 한도에 닿으면 저장 버튼은 그대로 두고, 눌렀을 때 창이 뜬다(#482):
+    // 처음에는 고마움과 함께 30개로 늘려 주고, 30개를 다 담았으면 로그인을 권한다
     const quota = useProductRoom();
-    const limitReached = mode === "add" && quota.ready && !quota.loggedIn && quota.room <= 0;
+    /** 한도에 막혔을 때 그 한도(10 또는 30). 없으면 창을 열지 않는다 */
+    const [limitHit, setLimitHit] = useState<number | null>(null);
+    const formRef = useRef<HTMLFormElement>(null);
     // 로그인하지 않으면 사진은 물건 하나에 1장, 한 장은 5MB까지다(#388). 읽기 전에는 묻지 않는다 — 화면이 처음 그려질 때 안내가 번쩍이지 않게
     const photoRulesApply = quota.ready && !quota.loggedIn;
     const photosPerProduct = photosPerProductFor(!photoRulesApply, MAX_IMAGES);
@@ -474,7 +479,7 @@ export default function ProductForm(props: ProductFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (savingRef.current || limitReached) return;
+        if (savingRef.current) return;
 
         // 사진이 있으면 이름은 나중에 적어도 된다(#199). 이름도 사진도 없는 기록만 막는다
         if (!formData.name.trim() && photos.length === 0) {
@@ -525,8 +530,9 @@ export default function ProductForm(props: ProductFormProps) {
             const next = props.mode === "edit" ? productListHref() : "/product";
             setAfterSave(() => () => router.push(next));
         } catch (error) {
-            // 다른 탭에서 먼저 찼을 때 — 안내가 저절로 뜨므로 실패 알림은 띄우지 않는다
+            // 한도에 막혔다 — 실패 알림 대신 창이 늘려 주거나 로그인을 권한다(#482)
             if (isProductLimitError(error)) {
+                setLimitHit(error.limit);
                 savingRef.current = false;
                 setIsSaving(false);
                 return;
@@ -583,6 +589,17 @@ export default function ProductForm(props: ProductFormProps) {
             />
 
             {mode === "add" && <ProductLimitNotice quota={quota} />}
+            <ProductLimitDialog
+                open={limitHit !== null}
+                limit={limitHit ?? quota.limit}
+                onClose={() => setLimitHit(null)}
+                onContinue={() => {
+                    // 30개로 늘리고, 하려던 저장을 그대로 이어서 한다. 저장하는 곳이 한도를 그때그때 읽는다
+                    extendLimit();
+                    setLimitHit(null);
+                    formRef.current?.requestSubmit();
+                }}
+            />
 
             {props.mode === "add" && props.fromWish && (
                 <Text size="sm" weight="bold" role="status">
@@ -692,7 +709,7 @@ export default function ProductForm(props: ProductFormProps) {
                 )}
             </Section>
 
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form ref={formRef} className="space-y-6" onSubmit={handleSubmit}>
                 {/* 제품 정보 */}
                 <Card padding="sm" className="space-y-5">
                     <Heading level={3} as="h2" underline>
@@ -912,14 +929,10 @@ export default function ProductForm(props: ProductFormProps) {
                         fullWidth
                         size="lg"
                         isLoading={isSaving}
-                        disabled={!canSave || limitReached}
+                        disabled={!canSave}
                         className="font-display text-lg"
                     >
-                        {limitReached
-                            ? "로그인하면 더 담을 수 있어요"
-                            : canSave
-                              ? submitButtonText
-                              : "사진이나 이름을 넣어 주세요"}
+                        {canSave ? submitButtonText : "사진이나 이름을 넣어 주세요"}
                     </Button>
                     {mode === "edit" && (
                         <Button
