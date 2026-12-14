@@ -15,6 +15,30 @@ multipart 필드 이름만 바뀌었습니다. URL, 메서드, multipart 형식�
 
 `i`는 0부터 세는 상품 번호입니다. 같은 `i`의 `dto`와 `files`가 한 상품입니다. 상품이 하나여도 `products[0].`을 붙입니다. 옛 이름으로 보내면 400 "등록할 상품이 없습니다."가 옵니다.
 
+## 보내는 칸 (2026-12-15)
+
+서버가 상품 칸을 넓혀서(공개 명세의 `ProductWrite`) 올리기([#281](https://github.com/NEMO-tabtab/web/issues/281))가 아래 칸을 보냅니다. 만드는 곳은 `src/lib/sync/productUpload.ts`의 `toProductDto`입니다([#491](https://github.com/NEMO-tabtab/web/issues/491)).
+
+| 앱의 칸 | 서버 칸 | 비고 |
+|---|---|---|
+| 이름 | `productNm` | 앱은 100글자까지만 보냅니다 |
+| 메모 | `content` | |
+| 바코드 | `barcode` | 50글자까지 |
+| 보관 장소 | `place` | 255글자까지 |
+| 구매 가격 | `purchPrice` | 선물이면 0 |
+| 수량 | `purchQty` | |
+| 시리즈 | `series` | 255글자까지 |
+| 종류 | `type` | 255글자까지 |
+| 브랜드 | `brand` | 255글자까지 |
+| 상태 | `statusCd` | 나쁨 `0001`, 보통 `0002`, 좋음 `0003`, 아주 좋음 `0004`, 미개봉 `0005` |
+| 구매일 | `purchDate` | `YYYY-MM-DD`. 실제로 없는 날이면 빈 값 |
+| 구매처 | `purchPlace` | 255글자까지 |
+
+- 길이는 글자 수(이모지는 한 글자)로 세어 넘으면 자릅니다. 한 건이 서버에 받아들여지지 않으면 묶음 전체가 취소되기 때문입니다.
+- 상태는 이름이 아니라 뜻으로 맞춥니다. 앱의 `BAD·POOR·GOOD·EXCELLENT·NEW`가 서버 코드 `0001`~`0005`에 차례로 대응합니다. 공개 명세에는 이 코드표가 없어 백엔드에서 받은 값을 씁니다. 명세에 적어 달라고 요청하면 좋습니다.
+- 보내지 않는 것: 카테고리(서버의 카테고리는 회원 번호와 함께 만드는 목록이라 맞추는 방법을 아직 정하지 않았습니다), 뽑은 곳, 내놓기. 공개 명세의 `productPrice`·`productCnt`·`status`·`brandNm`·`prchDate` 같은 칸은 '미사용'으로 표시된 옛 칸이라 쓰지 않습니다.
+- 올리는 때는 로그인할 때, 앱을 열 때, 굿즈를 저장하고 3초 뒤입니다([0012](decisions/0012-upload-on-login.md)).
+
 ## 보내는 방법
 
 `src/lib/api/productForm.ts`의 `buildProductForm`을 씁니다.
@@ -29,7 +53,7 @@ await apiFetch({ method: "POST", path: "/api/product", form, timeoutMs: 180_000 
 
 - `dto`는 **문자열**로 붙입니다. `jsonPart()`(Blob)로 보내면 400이 납니다(2026-12-01 운영에서 확인). 상품 수정과 회원 가입은 지금처럼 `jsonPart()`를 씁니다.
 - `Content-Type` 헤더는 직접 넣지 않습니다.
-- 필수 칸은 `userIdx`와 `productNm`입니다.
+- 필수 칸은 `userIdx`와 `productNm`입니다. 2026-12-14부터 로그인 토큰(`Authorization: Bearer …`)이 필요하고, 일반 회원은 자기 `userIdx`로만 등록할 수 있습니다(앱은 이미 토큰을 보냅니다).
 
 ## 규칙과 제한
 

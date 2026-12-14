@@ -17,7 +17,7 @@ import {
     type ProductUpload,
 } from "@/lib/api/productForm";
 import { wakeServer } from "@/lib/api/wake";
-import type { Product } from "@/lib/db";
+import type { Product, ProductStatus } from "@/lib/db";
 import { listImages, listPendingUploads, markUploaded } from "@/lib/db/products";
 
 /** 한 묶음의 상품 수. 전체 취소 방식이라 작게 둔다 */
@@ -29,16 +29,55 @@ const UPLOAD_TIMEOUT_MS = 180_000;
 const MAX_FAILURES_IN_A_ROW = 3;
 
 /**
- * 기기의 기록 → 등록 API 의 상품 정보.
- * 지금 서버(dev)가 쓰는 칸만 보낸다. 가격·개수·상태·브랜드·구매일 등은 기기에만 남는다.
+ * 서버가 받는 상태 코드(0001~0005). 앱의 나쁨 → 미개봉 순서와 같다.
+ * 서버의 이름(POOR·FAIR·…)과 앱의 이름(BAD·POOR·…)은 한 칸씩 어긋나 있어서, 이름이 아니라 뜻(나쁨·보통·좋음·아주 좋음·미개봉)으로 맞춘다.
+ */
+export const STATUS_CODES: Record<ProductStatus, string> = {
+    BAD: "0001",
+    POOR: "0002",
+    GOOD: "0003",
+    EXCELLENT: "0004",
+    NEW: "0005",
+};
+
+/** 서버가 받는 글자 수. 넘기면 서버가 묶음 전체를 거절하므로 잘라서 보낸다 */
+const MAX_NAME = 100;
+const MAX_TEXT = 255;
+const MAX_BARCODE = 50;
+
+/** 글자(이모지 포함) 수로 센다 — 서버의 칸 길이도 글자 수다 */
+function cut(text: string, max: number): string {
+    const letters = Array.from(text);
+    return letters.length > max ? letters.slice(0, max).join("") : text;
+}
+
+/** 서버는 `YYYY-MM-DD` 만 날짜로 읽는다. 실제로 있는 날이 아니면 빈 값으로 보낸다 */
+function validDate(value: string): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+    const date = new Date(`${value}T00:00:00Z`);
+    return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? "" : value;
+}
+
+/**
+ * 기기의 기록 → 등록 API 의 상품 정보(#491).
+ * 서버가 받는 칸에 맞춘다: 이름·메모·바코드·보관 장소·가격·개수·시리즈·종류·브랜드·상태·구매일·구매처.
+ * 카테고리·뽑은 곳·내놓기는 보내지 않고 기기에만 남는다. 서버의 카테고리는 회원마다 만드는 목록이라 맞추는 방법을 아직 정하지 않았다.
  */
 export function toProductDto(product: Product, userIdx: number) {
     return {
         userIdx,
-        productNm: product.name,
+        productNm: cut(product.name, MAX_NAME),
         content: product.memo,
-        barcode: product.barcode,
-        place: product.place,
+        barcode: cut(product.barcode, MAX_BARCODE),
+        place: cut(product.place, MAX_TEXT),
+        purchPrice: product.price,
+        purchQty: product.count,
+        series: cut(product.catalog?.seriesName ?? "", MAX_TEXT),
+        type: cut(product.catalog?.variantName ?? "", MAX_TEXT),
+        brand: cut(product.brandName, MAX_TEXT),
+        statusCd: STATUS_CODES[product.status],
+        purchDate: validDate(product.purchaseDate),
+        purchPlace: cut(product.purchasePlace, MAX_TEXT),
     };
 }
 
