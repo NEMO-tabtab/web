@@ -1,25 +1,30 @@
 "use client";
 
-import { Badge, Section, Text } from "@/components/common";
-import { RARITIES, collectedKinds, oddsOf, type Owned } from "@/lib/handleTurn/pull";
+import { Badge, Section } from "@/components/common";
+import { collectedKinds, type Owned } from "@/lib/handleTurn/pull";
 
 import { ITEMS, ITEM_IDS } from "./items";
 import { ItemArtView } from "./ResultCard";
 
 /**
- * 모은 것과 확률(#505) — 빈칸은 비워 두고 "3/8"만 적는다(결정 기록 0013: 빈칸 곁에 "한 칸 남았어요" 같은 말을 붙이지 않는다).
- * 확률은 늘 보이게 둔다. 뽑기에서 무엇이 얼마나 나오는지 숨기지 않는 것을 기본으로 한다.
- * 실제로 쓸 때는 확률 표시와 환불 같은 규정을 확인해야 한다(확인하지 않았다).
+ * 네모 도감(#505) — 가챠 기록과 상관없는 우리만의 도감이다. 크레딧으로 뽑아 채우고, 이 기기에만 남는다(서버에 없다).
+ * 빈칸은 비워 두고 "3/8"만 적는다(결정 기록 0013: 빈칸 곁에 "한 칸 남았어요" 같은 말이나 확률을 붙이지 않는다).
+ * 확률은 이 상자 곁이 아니라 화면 맨 아래의 '나올 확률'(OddsPanel)에 늘 보이게 둔다.
  */
 export function CollectionPanel({ owned, pulls }: { owned: Owned; pulls: number }) {
     const kinds = collectedKinds(owned, ITEM_IDS);
-    const odds = oddsOf(ITEMS);
+    const complete = kinds === ITEMS.length;
     return (
         <Section
-            title="모은 카드 (시험용 예시)"
+            title="네모 도감 (시험용 예시)"
             description={`모은 종류 ${kinds}/${ITEMS.length} · 지금까지 ${pulls}번 뽑았어요. 이 기기에만 남아요.`}
         >
-            <ul className="grid grid-cols-4 gap-2" aria-label="모은 카드">
+            {complete && (
+                <Badge variant="ink" size="sm" className="stamp-in self-start">
+                    다 모았어요
+                </Badge>
+            )}
+            <ul className="grid grid-cols-4 gap-2" aria-label="네모 도감">
                 {ITEMS.map((item) => {
                     const count = owned[item.id] ?? 0;
                     return (
@@ -46,30 +51,6 @@ export function CollectionPanel({ owned, pulls }: { owned: Owned; pulls: number 
                     );
                 })}
             </ul>
-
-            <details className="rounded-xl border border-line bg-cream px-4 py-3 text-sm">
-                <summary className="cursor-pointer font-bold">나올 확률 보기 (시험용 값)</summary>
-                <ul className="mt-2 space-y-1">
-                    {odds.map((entry) => {
-                        const item = ITEMS.find((each) => each.id === entry.id)!;
-                        return (
-                            <li key={entry.id} className="flex items-center justify-between gap-3">
-                                <span className="min-w-0 truncate">
-                                    {item.title}{" "}
-                                    <Badge variant="neutral" size="sm">
-                                        {RARITIES[item.rarity].title}
-                                    </Badge>
-                                </span>
-                                <span className="shrink-0 font-sans font-bold tabular-nums">{entry.percent}%</span>
-                            </li>
-                        );
-                    })}
-                </ul>
-                <Text size="xs" tone="muted" className="mt-2">
-                    진짜 보상과 확률은 정해지지 않았어요. 합은 100%이고, 뽑을 때마다 따로 정해져요(앞에 나온 것과
-                    상관없어요).
-                </Text>
-            </details>
         </Section>
     );
 }

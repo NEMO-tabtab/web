@@ -7,7 +7,7 @@ import { POSES } from "@/lib/nemo/poses";
 
 import { ITEMS, ITEM_IDS, itemOf } from "./items";
 
-describe("시험용 보상 예시", () => {
+describe("네모 도감 시험용 예시", () => {
     it("여덟 가지이고 이름이 겹치지 않는다", () => {
         expect(ITEMS).toHaveLength(8);
         expect(new Set(ITEM_IDS).size).toBe(8);
@@ -25,15 +25,15 @@ describe("시험용 보상 예시", () => {
         }
     });
 
-    it("가중치의 합이 1000이라 확률이 소수 첫째 자리에서 딱 떨어진다", () => {
-        expect(ITEMS.reduce((sum, item) => sum + item.weight, 0)).toBe(1000);
-        expect(oddsOf(ITEMS).map((entry) => entry.percent)).toEqual([17.5, 17.5, 17.5, 17.5, 8, 8, 8, 6]);
+    it("모두 같은 확률이다 — 각각 12.5%이고 합이 100이다", () => {
+        expect(new Set(ITEMS.map((item) => item.weight)).size).toBe(1);
+        const odds = oddsOf(ITEMS);
+        expect(odds.map((entry) => entry.percent)).toEqual(Array(8).fill(12.5));
+        expect(odds.reduce((sum, entry) => sum + entry.percent, 0)).toBe(100);
     });
 
-    it("드문 것일수록 가능성이 낮다", () => {
-        const weight = (rarity: string) => ITEMS.find((item) => item.rarity === rarity)!.weight;
-        expect(weight("common")).toBeGreaterThan(weight("rare"));
-        expect(weight("rare")).toBeGreaterThan(weight("epic"));
+    it("희귀한 것을 따로 두지 않는다(이름표가 없다)", () => {
+        for (const item of ITEMS) expect(Object.keys(item), item.id).not.toContain("rarity");
     });
 
     it("이름으로 찾는다", () => {

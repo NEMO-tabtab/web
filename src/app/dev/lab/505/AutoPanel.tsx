@@ -15,6 +15,7 @@ const HOP_AFTER_MS = 1500;
 
 /**
  * 지금의 모습(#244) — 빠른 등록을 마치면 기계가 혼자 돌고 캡슐이 나온다. 앱의 부품(`GachaPull`)을 그대로 쓴다.
+ * 손으로 돌리는 것은 빠른 등록에 넣지 않고 가챠에 따로 들르게 하므로(2026-12-16), 이 모습은 앱에 그대로 남는다.
  * 비교하려고 둔 칸이다. '소리와 진동도 내 보기'를 켜면 같은 박자에 같은 소리·진동이 나서,
  * 손으로 돌리는 것과 소리만 얹은 것을 따로 견줄 수 있다.
  */
@@ -56,7 +57,7 @@ export function AutoPanel({ feedback }: { feedback: Feedback }) {
     return (
         <Section
             title="지금 — 혼자 도는 기계"
-            description="빠른 등록을 마치면 이렇게 기계가 혼자 돌아요. 위의 손으로 돌리는 것과 견주어 보세요."
+            description="빠른 등록을 마치면 이렇게 기계가 혼자 돌아요(이 모습은 그대로 두어요). 위의 손으로 돌리는 것과 견주어 보세요."
         >
             <Card padding="sm" className="space-y-3">
                 <div className="flex items-center gap-3">
@@ -81,8 +82,9 @@ export function AutoPanel({ feedback }: { feedback: Feedback }) {
                 />
             </div>
             <Text size="xs" tone="muted">
-                앱의 반응 카드에서는 기계가 이만큼 작아서 손잡이가 손가락보다 훨씬 작아요. 손으로 돌리려면 기계를 크게
-                보여 줘야 해요 — 위에서 기계 크기를 바꿔 가며 어느 정도가 편한지 봐 주세요.
+                앱의 반응 카드에서는 기계가 이만큼 작아서 손잡이가 손가락보다 훨씬 작아요. 손으로 돌리는 기계는 빠른
+                등록에 넣지 않고 가챠 화면에 크게 따로 둘 거예요 — 위에서 기계 크기를 바꿔 가며 어느 정도가 편한지 봐
+                주세요.
             </Text>
         </Section>
     );

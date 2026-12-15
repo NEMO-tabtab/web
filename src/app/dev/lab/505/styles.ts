@@ -1,7 +1,7 @@
 import { AUTO_DROP_DELAY, AUTO_TURN_MS, DROP_MS, HAND_DROP_DELAY } from "@/lib/handleTurn/beats";
 
 /*
- * 손으로 돌리는 가챠 손잡이 시험(#505)의 움직임. 이 시험 화면에서만 쓰므로 globals.css 에 두지 않고 여기에 둔다
+ * 가챠에 들러 손잡이를 돌리는 시험(#505)의 움직임. 이 시험 화면에서만 쓰므로 globals.css 에 두지 않고 여기에 둔다
  * (앱에 붙일 때 필요한 것만 globals.css 로 옮기고 이 파일은 시험 화면과 함께 지운다 — docs/experiments.md E5).
  *
  * - 캡슐이 떨어지는 움직임과 혼자 도는 움직임은 앱의 것(globals.css 의 gacha-drop · gacha-turn · gacha-shake)을 그대로 쓴다.

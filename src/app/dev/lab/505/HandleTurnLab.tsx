@@ -4,7 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button, Checkbox, Chip, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { AUTO_DROP_DELAY } from "@/lib/handleTurn/beats";
-import { COST_CHOICES, checkGate, collectedKinds, drawFrom, earn, receive, spend } from "@/lib/handleTurn/pull";
+import {
+    COST_CHOICES,
+    EARN_CHOICES,
+    checkGate,
+    collectedKinds,
+    drawFrom,
+    earn,
+    expectedPullsToComplete,
+    receive,
+    spend,
+} from "@/lib/handleTurn/pull";
 import { tickProgress } from "@/lib/handleTurn/sound";
 import { NOTCH_CHOICES, TURN_CHOICES, notchTotal, type TurnConfig } from "@/lib/handleTurn/turn";
 
@@ -13,6 +23,7 @@ import { AutoPanel } from "./AutoPanel";
 import { CollectionPanel } from "./CollectionPanel";
 import { HandTurnMachine, type MachineEvent, type MachineHandle } from "./HandTurnMachine";
 import { ITEMS, ITEM_IDS } from "./items";
+import { OddsPanel } from "./OddsPanel";
 import { ResultCard, type Result } from "./ResultCard";
 import { SettingsPanel } from "./SettingsPanel";
 import {
@@ -23,7 +34,6 @@ import {
     parseSaved,
     serializeSaved,
     summarizeRuns,
-    type Flow,
     type Prefs,
     type Saved,
 } from "./storage";
@@ -32,22 +42,29 @@ import { useFeedback } from "./useFeedback";
 import { useSystemReducedMotion } from "./useReducedMotion";
 
 /**
- * idle 크레딧을 넣기 전(등록한 뒤의 흐름에서는 바로 돌릴 수 있다) → inserting 크레딧이 들어가는 중 → ready 돌릴 수 있다
+ * idle 크레딧을 넣기 전 → inserting 크레딧이 들어가는 중 → ready 돌릴 수 있다
  * → turning 돌리는 중 → dropping 캡슐이 나온다 → landed 캡슐이 멈췄다 → opened 열려서 결과가 보인다
  */
 type Phase = "idle" | "inserting" | "ready" | "turning" | "dropping" | "landed" | "opened";
 
 const TURN_TITLES: Record<number, string> = { 0.5: "반 바퀴", 1: "한 바퀴", 1.5: "한 바퀴 반" };
-const FLOW_TITLES: Record<Flow, string> = { credit: "크레딧으로 뽑기", register: "등록한 뒤 (동전 없음)" };
 
 /** 캡슐이 멈춘 뒤 열리기까지 */
 const OPEN_AFTER_MS = 350;
+/** 크레딧을 받았다는 알림이 떠 있는 시간 */
+const NOTICE_MS = 2200;
 
+/**
+ * 가챠에 들러 손잡이를 돌려 '네모 도감'을 채우는 시험 화면(#505).
+ * 가챠를 하나 모을 때마다 크레딧을 받고(서버가 주는 것을 단추로 흉내 낸다), 크레딧을 동전처럼 넣고 돌리면 도감 카드가 나온다.
+ * 빠른 등록 흐름에는 붙이지 않는다 — 가챠에 따로 들르는 자리다(2026-12-16, 사용자가 정함).
+ */
 export default function HandleTurnLab() {
     const [saved, setSaved] = useState<Saved>(defaultSaved);
     const [loaded, setLoaded] = useState(false);
     const [phase, setPhase] = useState<Phase>("idle");
     const [result, setResult] = useState<Result | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
     const [machineKey, setMachineKey] = useState(0);
     const [tick, setTick] = useState(0);
     const [forceReduced, setForceReduced] = useState(false);
@@ -55,6 +72,7 @@ export default function HandleTurnLab() {
     const machineRef = useRef<MachineHandle>(null);
     const grabAt = useRef<number | null>(null);
     const timers = useRef<number[]>([]);
+    const noticeTimer = useRef<number | null>(null);
     const pending = useRef<Result | null>(null);
     const phaseRef = useRef<Phase>(phase);
     const savedRef = useRef<Saved>(saved);
@@ -96,6 +114,7 @@ export default function HandleTurnLab() {
         const list = timers.current;
         return () => {
             list.splice(0).forEach((id) => window.clearTimeout(id));
+            if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
         };
     }, []);
 
@@ -110,11 +129,7 @@ export default function HandleTurnLab() {
         pending.current = null;
         const paid = ["inserting", "ready", "turning"].includes(phaseRef.current);
         if (refund && paid) {
-            setSaved((previous) =>
-                previous.prefs.flow === "credit"
-                    ? { ...previous, balance: earn(previous.balance, previous.prefs.cost) }
-                    : previous,
-            );
+            setSaved((previous) => ({ ...previous, balance: earn(previous.balance, previous.prefs.cost) }));
         }
         setTick(0);
         setResult(null);
@@ -129,14 +144,24 @@ export default function HandleTurnLab() {
     };
 
     const gate = checkGate({ signedIn: prefs.signedIn, balance: saved.balance, cost: prefs.cost });
-    const credit = prefs.flow === "credit";
-    const locked = credit && (phase === "idle" || phase === "inserting");
-    const canTurn = !credit
-        ? phase === "idle" || phase === "ready" || phase === "turning"
-        : phase === "ready" || phase === "turning";
+    const locked = phase === "idle" || phase === "inserting";
+    const canTurn = phase === "ready" || phase === "turning";
+
+    /** 가챠를 하나 모았다고 치고 크레딧을 받는다(진짜 앱에서는 물건을 하나 기록할 때 서버가 준다) */
+    const collect = () => {
+        const amount = savedRef.current.prefs.earn;
+        setSaved((previous) => ({
+            ...previous,
+            balance: earn(previous.balance, previous.prefs.earn),
+            gachas: Math.min(99999, previous.gachas + 1),
+        }));
+        setNotice(`크레딧을 ${amount}개 받았어요`);
+        if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
+        noticeTimer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    };
 
     const insert = () => {
-        if (!credit || phase !== "idle" || gate.kind !== "ok") return;
+        if (phase !== "idle" || gate.kind !== "ok") return;
         feedback.unlock();
         setSaved((previous) => {
             const paid = spend(previous.balance, previous.prefs.cost);
@@ -164,25 +189,18 @@ export default function HandleTurnLab() {
         const ms = by === "hand" && grabAt.current !== null ? Math.round(now - grabAt.current) : 0;
         grabAt.current = null;
 
-        const current = savedRef.current.prefs;
-        let item: string | null = null;
-        if (current.flow === "credit") {
-            const picked = drawFrom(ITEMS, Math.random);
-            item = picked.id;
-            const got = receive(savedRef.current.owned, picked.id);
-            pending.current = { kind: "item", id: picked.id, isNew: got.isNew, count: got.count };
-        } else {
-            pending.current = { kind: "register" };
-        }
+        // 모두 같은 확률로 하나를 뽑고, 이미 가진 것이어도 그대로 받는다(중복이 있다)
+        const picked = drawFrom(ITEMS, Math.random);
+        const got = receive(savedRef.current.owned, picked.id);
+        pending.current = { id: picked.id, isNew: got.isNew, count: got.count };
         setSaved((previous) => ({
             ...previous,
-            owned: item ? receive(previous.owned, item).owned : previous.owned,
-            pulls: item ? previous.pulls + 1 : previous.pulls,
+            owned: receive(previous.owned, picked.id).owned,
+            pulls: previous.pulls + 1,
             runs: addRun(previous.runs, {
                 at: Date.now(),
                 mode: by === "hand" ? "hand" : "skip",
                 ms,
-                flow: previous.prefs.flow,
                 notches: previous.prefs.notches,
                 turns: previous.prefs.turns,
                 size: previous.prefs.size,
@@ -243,13 +261,11 @@ export default function HandleTurnLab() {
 
     const status =
         phase === "idle"
-            ? credit
-                ? gate.kind === "ok"
-                    ? "크레딧을 넣으면 손잡이가 돌아요."
-                    : gate.kind === "guest"
-                      ? "로그인하지 않으면 크레딧이 없어요. (시험용으로 로그인한 사람처럼 보고 있지 않아요)"
-                      : "크레딧이 모자라요. 아래 '시험용 도구'로 채울 수 있어요."
-                : "손잡이를 손가락으로 원을 그리며 돌려요."
+            ? gate.kind === "ok"
+                ? "크레딧을 넣으면 손잡이가 돌아요."
+                : gate.kind === "guest"
+                  ? "로그인하지 않으면 크레딧을 쓸 수 없어요. (시험용으로 로그인하지 않은 사람처럼 보고 있어요)"
+                  : "크레딧이 모자라요. 가챠를 하나 모으면 크레딧이 쌓여요."
             : phase === "inserting"
               ? "크레딧이 들어가는 중이에요."
               : phase === "ready"
@@ -260,62 +276,29 @@ export default function HandleTurnLab() {
                     ? "캡슐이 나와요."
                     : phase === "landed"
                       ? "캡슐이 멈췄어요."
-                      : credit
-                        ? "열렸어요. 한 번 더 뽑으려면 크레딧을 넣어요."
-                        : "열렸어요.";
+                      : "열렸어요. 한 번 더 뽑으려면 크레딧을 넣어요.";
 
     const summary = summarizeRuns(saved.runs);
     const recent = [...saved.runs].reverse().slice(0, 8);
     const experiment = EXPERIMENTS.find((each) => each.issue === 505);
+    const expectedPulls = expectedPullsToComplete(ITEMS.length);
 
     return (
         <PageShell className="space-y-6" data-reduced={reduced ? "yes" : "no"}>
             <style>{LAB_CSS}</style>
             <PageHeader
-                title="시험: 손으로 돌리는 가챠 손잡이"
-                description="가챠 기계의 손잡이를 손가락으로 돌려 캡슐을 꺼내 봐요. 크레딧은 모의 값이라 진짜 크레딧과 상관없어요."
+                title="시험: 가챠에 들러 도감 채우기"
+                description="가챠를 하나 모을 때마다 크레딧을 받고, 크레딧을 넣어 손잡이를 손가락으로 돌리면 '네모 도감' 카드가 나와요. 크레딧은 모의 값이라 진짜 크레딧과 상관없어요."
                 backHref="/dev/lab"
             />
 
-            <div className="rounded-xl border border-line bg-cream px-4 py-3">
-                <Text size="sm" weight="bold">
-                    무엇을 보면 되나요
-                </Text>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
-                    {(experiment?.checks ?? []).map((check) => (
-                        <li key={check}>{check}</li>
-                    ))}
-                </ul>
-            </div>
-
-            <SettingsPanel prefs={prefs} onChange={patchPrefs} feedback={feedback} />
-
             <Section
-                title="바꾸면 — 손으로 돌리기"
-                description="손잡이를 잡고 원을 그리며 돌려요. 손을 떼면 지나온 칸에 걸려 멈춰요."
+                title="가챠 들르기"
+                description="크레딧을 넣고 손잡이를 잡아 원을 그리며 돌려요. 손을 떼면 지나온 칸에 걸려 멈춰요."
             >
                 <div className="space-y-3">
-                    <div className="space-y-1.5" role="group" aria-label="어떤 때의 기계인가">
-                        <div className="flex flex-wrap gap-2">
-                            {(Object.keys(FLOW_TITLES) as Flow[]).map((flow) => (
-                                <Chip
-                                    key={flow}
-                                    selected={prefs.flow === flow}
-                                    onClick={() => change(() => patchPrefs({ flow }))}
-                                >
-                                    {FLOW_TITLES[flow]}
-                                </Chip>
-                            ))}
-                        </div>
-                        <Text size="xs" tone="muted">
-                            {credit
-                                ? "크레딧을 동전처럼 넣고 돌리면 캡슐에서 카드(시험용 예시)가 나와요."
-                                : "등록을 마친 순간의 반응이에요. 캡슐 속은 방금 등록한 물건이고 무작위가 아니에요."}
-                        </Text>
-                    </div>
-
                     <div className="sticker space-y-3 rounded-nemo bg-paper p-4">
-                        {credit && (
+                        <div className="space-y-2">
                             <div className="flex items-center justify-between gap-3 text-sm">
                                 <span className="font-bold">
                                     크레딧 <span className="font-sans tabular-nums">{saved.balance}</span>개
@@ -325,7 +308,15 @@ export default function HandleTurnLab() {
                                     한 번에 <span className="font-sans font-bold tabular-nums">{prefs.cost}</span>개
                                 </span>
                             </div>
-                        )}
+                            <div className="flex items-center justify-between gap-3">
+                                <Button variant="outline" size="sm" onClick={collect}>
+                                    가챠 하나 모았어요 (+{prefs.earn})
+                                </Button>
+                                <span aria-live="polite" className="text-right text-xs text-ink-soft">
+                                    {notice ?? `모은 가챠 ${saved.gachas}개 (모의)`}
+                                </span>
+                            </div>
+                        </div>
 
                         {/* overflow 를 걸지 않는다 — 걸면 이 상자가 세로로도 스크롤되어, 돌리는 동안 기계가 손가락 밑에서 움직인다 */}
                         <div className="flex justify-center py-2">
@@ -346,7 +337,7 @@ export default function HandleTurnLab() {
                         </p>
 
                         <div className="flex flex-wrap justify-center gap-2">
-                            {credit && phase === "idle" && (
+                            {phase === "idle" && (
                                 <Button variant="primary" size="md" onClick={insert} disabled={gate.kind !== "ok"}>
                                     {insertLabel}
                                 </Button>
@@ -363,7 +354,7 @@ export default function HandleTurnLab() {
                             )}
                             {(phase === "inserting" || phase === "ready" || phase === "turning") && (
                                 <Button variant="ghost" size="md" onClick={() => resetMachine(true)}>
-                                    처음으로{credit ? " (크레딧 돌려받기)" : ""}
+                                    처음으로 (크레딧 돌려받기)
                                 </Button>
                             )}
                         </div>
@@ -376,121 +367,178 @@ export default function HandleTurnLab() {
                             total={ITEMS.length}
                         />
                     )}
-
-                    <div className="space-y-2.5">
-                        <div className="space-y-1.5" role="group" aria-label="기계 크기">
-                            <Text size="xs" weight="bold">
-                                기계 크기 (앱의 반응 카드에서는 이보다 훨씬 작아요)
-                            </Text>
-                            <div className="flex flex-wrap gap-2">
-                                {SIZE_CHOICES.map((choice) => (
-                                    <Chip
-                                        key={choice.id}
-                                        selected={prefs.size === choice.id}
-                                        onClick={() => change(() => patchPrefs({ size: choice.id }))}
-                                    >
-                                        {choice.title}
-                                    </Chip>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="space-y-1.5" role="group" aria-label="돌리는 양">
-                            <Text size="xs" weight="bold">
-                                돌리는 양
-                            </Text>
-                            <div className="flex flex-wrap gap-2">
-                                {TURN_CHOICES.map((turns) => (
-                                    <Chip
-                                        key={turns}
-                                        selected={prefs.turns === turns}
-                                        onClick={() => change(() => patchPrefs({ turns }))}
-                                    >
-                                        {TURN_TITLES[turns]}
-                                    </Chip>
-                                ))}
-                            </div>
-                        </div>
-                        <div className="space-y-1.5" role="group" aria-label="딸깍 횟수">
-                            <Text size="xs" weight="bold">
-                                한 바퀴의 딸깍 횟수 (지금 기계는 네 번)
-                            </Text>
-                            <div className="flex flex-wrap gap-2">
-                                {NOTCH_CHOICES.map((notches) => (
-                                    <Chip
-                                        key={notches}
-                                        selected={prefs.notches === notches}
-                                        onClick={() => change(() => patchPrefs({ notches }))}
-                                    >
-                                        {notches}번
-                                    </Chip>
-                                ))}
-                            </div>
-                        </div>
-                        {credit && (
-                            <div className="space-y-1.5" role="group" aria-label="한 번에 드는 크레딧">
-                                <Text size="xs" weight="bold">
-                                    한 번 뽑는 데 드는 크레딧 (시험용 값 — 실제 값은 정해지지 않았어요)
-                                </Text>
-                                <div className="flex flex-wrap gap-2">
-                                    {COST_CHOICES.map((cost) => (
-                                        <Chip
-                                            key={cost}
-                                            selected={prefs.cost === cost}
-                                            onClick={() => change(() => patchPrefs({ cost }))}
-                                        >
-                                            {cost}개
-                                        </Chip>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                        <Checkbox
-                            label="움직임 줄이기를 켠 것처럼 보기"
-                            checked={reduced}
-                            disabled={systemReduced}
-                            onChange={(event) => change(() => setForceReduced(event.target.checked))}
-                        />
-                        {systemReduced && (
-                            <Text size="xs" tone="muted">
-                                이 기기는 이미 움직임 줄이기가 켜져 있어요. 돌리는 것은 되고, 기계가 기울거나 캡슐이
-                                구르는 움직임만 빠져요.
-                            </Text>
-                        )}
-                    </div>
-
-                    <details className="rounded-xl border border-line bg-cream px-4 py-3 text-sm">
-                        <summary className="cursor-pointer font-bold">시험용 도구 (모의 크레딧과 카드)</summary>
-                        <div className="mt-3 space-y-3">
-                            <div className="flex flex-wrap gap-2">
-                                <Chip
-                                    onClick={() =>
-                                        setSaved((previous) => ({ ...previous, balance: earn(previous.balance, 5) }))
-                                    }
-                                >
-                                    크레딧 +5
-                                </Chip>
-                                <Chip onClick={() => setSaved((previous) => ({ ...previous, balance: 0 }))}>
-                                    크레딧 0으로
-                                </Chip>
-                                <Chip onClick={() => setSaved((previous) => ({ ...previous, owned: {}, pulls: 0 }))}>
-                                    모은 카드 지우기
-                                </Chip>
-                            </div>
-                            <Checkbox
-                                label="로그인한 사람처럼 보기 (끄면 크레딧을 쓸 수 없어요)"
-                                checked={prefs.signedIn}
-                                onChange={(event) => change(() => patchPrefs({ signedIn: event.target.checked }))}
-                            />
-                            <Text size="xs" tone="muted">
-                                진짜 크레딧은 서버가 갖고 있고 앱이 보낸 숫자로 바꾸지 않아요. 이 숫자는 이 기기의
-                                시험용이에요.
-                            </Text>
-                        </div>
-                    </details>
                 </div>
             </Section>
 
-            {credit && <CollectionPanel owned={saved.owned} pulls={saved.pulls} />}
+            <CollectionPanel owned={saved.owned} pulls={saved.pulls} />
+
+            {/* 확률은 화면 맨 아래에 늘 보이게 둔다. 도감의 빈칸 곁에는 붙이지 않는다(결정 기록 0013) */}
+            <OddsPanel cost={prefs.cost} />
+
+            <div className="border-t-2 border-dashed border-line pt-6">
+                <Text size="sm" weight="bold">
+                    여기부터는 시험용 도구예요
+                </Text>
+                <Text size="xs" tone="muted">
+                    앱에 붙일 때는 들어가지 않아요. 소리와 진동, 기계 크기, 크레딧 값을 바꿔 가며 느낌을 견줘 봐요.
+                </Text>
+            </div>
+
+            <div className="rounded-xl border border-line bg-cream px-4 py-3">
+                <Text size="sm" weight="bold">
+                    무엇을 보면 되나요
+                </Text>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+                    {(experiment?.checks ?? []).map((check) => (
+                        <li key={check}>{check}</li>
+                    ))}
+                </ul>
+            </div>
+
+            <SettingsPanel prefs={prefs} onChange={patchPrefs} feedback={feedback} />
+
+            <Section
+                title="기계와 크레딧 값"
+                description="바꾸면 기계가 처음으로 돌아가고, 넣어 둔 크레딧은 돌려받아요."
+            >
+                <div className="space-y-2.5">
+                    <div className="space-y-1.5" role="group" aria-label="기계 크기">
+                        <Text size="xs" weight="bold">
+                            기계 크기
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                            {SIZE_CHOICES.map((choice) => (
+                                <Chip
+                                    key={choice.id}
+                                    selected={prefs.size === choice.id}
+                                    onClick={() => change(() => patchPrefs({ size: choice.id }))}
+                                >
+                                    {choice.title}
+                                </Chip>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-1.5" role="group" aria-label="돌리는 양">
+                        <Text size="xs" weight="bold">
+                            돌리는 양
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                            {TURN_CHOICES.map((turns) => (
+                                <Chip
+                                    key={turns}
+                                    selected={prefs.turns === turns}
+                                    onClick={() => change(() => patchPrefs({ turns }))}
+                                >
+                                    {TURN_TITLES[turns]}
+                                </Chip>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-1.5" role="group" aria-label="딸깍 횟수">
+                        <Text size="xs" weight="bold">
+                            한 바퀴의 딸깍 횟수 (지금 기계는 네 번)
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                            {NOTCH_CHOICES.map((notches) => (
+                                <Chip
+                                    key={notches}
+                                    selected={prefs.notches === notches}
+                                    onClick={() => change(() => patchPrefs({ notches }))}
+                                >
+                                    {notches}번
+                                </Chip>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-1.5" role="group" aria-label="한 번에 드는 크레딧">
+                        <Text size="xs" weight="bold">
+                            한 번 뽑는 데 드는 크레딧 (시험용 값 — 실제 값은 정해지지 않았어요)
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                            {COST_CHOICES.map((cost) => (
+                                <Chip
+                                    key={cost}
+                                    selected={prefs.cost === cost}
+                                    onClick={() => change(() => patchPrefs({ cost }))}
+                                >
+                                    {cost}개
+                                </Chip>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="space-y-1.5" role="group" aria-label="가챠 하나에 받는 크레딧">
+                        <Text size="xs" weight="bold">
+                            가챠를 하나 모을 때 받는 크레딧 (시험용 값 — 실제 값은 정해지지 않았어요)
+                        </Text>
+                        <div className="flex flex-wrap gap-2">
+                            {EARN_CHOICES.map((amount) => (
+                                <Chip
+                                    key={amount}
+                                    selected={prefs.earn === amount}
+                                    onClick={() => patchPrefs({ earn: amount })}
+                                >
+                                    {amount}개
+                                </Chip>
+                            ))}
+                        </div>
+                    </div>
+                    <Checkbox
+                        label="움직임 줄이기를 켠 것처럼 보기"
+                        checked={reduced}
+                        disabled={systemReduced}
+                        onChange={(event) => change(() => setForceReduced(event.target.checked))}
+                    />
+                    {systemReduced && (
+                        <Text size="xs" tone="muted">
+                            이 기기는 이미 움직임 줄이기가 켜져 있어요. 돌리는 것은 되고, 기계가 기울거나 캡슐이 구르는
+                            움직임만 빠져요.
+                        </Text>
+                    )}
+                </div>
+
+                <details className="rounded-xl border border-line bg-cream px-4 py-3 text-sm">
+                    <summary className="cursor-pointer font-bold">시험용 도구 (모의 크레딧과 도감)</summary>
+                    <div className="mt-3 space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                            <Chip
+                                onClick={() =>
+                                    setSaved((previous) => ({ ...previous, balance: earn(previous.balance, 5) }))
+                                }
+                            >
+                                크레딧 +5
+                            </Chip>
+                            <Chip onClick={() => setSaved((previous) => ({ ...previous, balance: 0 }))}>
+                                크레딧 0으로
+                            </Chip>
+                            <Chip
+                                onClick={() =>
+                                    setSaved((previous) => ({ ...previous, owned: {}, pulls: 0, gachas: 0 }))
+                                }
+                            >
+                                도감과 모은 가챠 지우기
+                            </Chip>
+                        </div>
+                        <Checkbox
+                            label="로그인한 사람처럼 보기 (끄면 크레딧을 쓸 수 없어요)"
+                            checked={prefs.signedIn}
+                            onChange={(event) => change(() => patchPrefs({ signedIn: event.target.checked }))}
+                        />
+                        <Text size="xs" tone="muted">
+                            같은 확률로 {ITEMS.length}가지가 나오고 중복이 있으면, 다 모으려면 평균{" "}
+                            <span className="font-sans font-bold tabular-nums">{expectedPulls.toFixed(1)}</span>번을
+                            뽑아야 해요. 한 번에 {prefs.cost}개, 가챠 하나에 {prefs.earn}개면 가챠를 약{" "}
+                            <span className="font-sans font-bold tabular-nums">
+                                {Math.ceil((expectedPulls * prefs.cost) / prefs.earn)}
+                            </span>
+                            개 모아야 하는 셈이에요(운에 따라 크게 달라요).
+                        </Text>
+                        <Text size="xs" tone="muted">
+                            진짜 크레딧은 서버가 갖고 있고 앱이 보낸 숫자로 바꾸지 않아요. 이 숫자는 이 기기의
+                            시험용이에요.
+                        </Text>
+                    </div>
+                </details>
+            </Section>
 
             <AutoPanel feedback={feedback} />
 
@@ -521,9 +569,8 @@ export default function HandleTurnLab() {
                     <ul className="space-y-0.5 text-xs text-ink-soft" aria-label="최근 기록">
                         {recent.map((run) => (
                             <li key={run.at}>
-                                {run.mode === "hand" ? `손으로 ${(run.ms / 1000).toFixed(1)}초` : "그냥 열기"} ·{" "}
-                                {run.flow === "credit" ? "크레딧" : "등록 뒤"} · 딸깍 {run.notches}번 ·{" "}
-                                {TURN_TITLES[run.turns] ?? `${run.turns}바퀴`} · 기계{" "}
+                                {run.mode === "hand" ? `손으로 ${(run.ms / 1000).toFixed(1)}초` : "그냥 열기"} · 딸깍{" "}
+                                {run.notches}번 · {TURN_TITLES[run.turns] ?? `${run.turns}바퀴`} · 기계{" "}
                                 {SIZE_CHOICES.find((choice) => choice.id === run.size)?.title ?? run.size} ·{" "}
                                 {run.sound ? "소리 켬" : "소리 끔"}
                             </li>
@@ -534,7 +581,7 @@ export default function HandleTurnLab() {
 
             <div className="rounded-xl border border-line bg-cream px-4 py-3">
                 <Text size="xs" tone="muted">
-                    이 화면은 개발자 메뉴에서만 열리고 아무것도 서버로 보내지 않아요. 설정과 기록, 모의 크레딧과 카드는
+                    이 화면은 개발자 메뉴에서만 열리고 아무것도 서버로 보내지 않아요. 설정과 기록, 모의 크레딧과 도감은
                     이 기기에만 남고 사용자의 물건 기록과는 따로예요.
                 </Text>
                 <div className="mt-2">

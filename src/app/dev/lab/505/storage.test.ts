@@ -18,7 +18,6 @@ const run = (overrides: Partial<Run> = {}): Run => ({
     at: 1,
     mode: "hand",
     ms: 2000,
-    flow: "credit",
     notches: 4,
     turns: 1,
     size: 300,
@@ -39,8 +38,8 @@ describe("저장된 설정 읽기", () => {
         expect(first.prefs.sound).toBe(false);
         expect(first.prefs.haptics).toBe(true);
         expect(first.prefs.signedIn).toBe(true);
-        expect(first.prefs.flow).toBe("credit");
         expect(first.balance).toBe(START_BALANCE);
+        expect(first.gachas).toBe(0);
         expect(first.owned).toEqual({});
     });
 
@@ -55,6 +54,7 @@ describe("저장된 설정 읽기", () => {
     it("쓸 수 없는 값은 그 칸만 처음 값으로 돌리고 나머지는 살린다", () => {
         const prefs = parsePrefs({
             flow: "나쁜",
+            earn: 9,
             sound: "켜짐",
             voice: "piano",
             volume: "huge",
@@ -71,7 +71,6 @@ describe("저장된 설정 읽기", () => {
 
     it("고를 수 있는 값은 그대로 받는다", () => {
         const prefs = parsePrefs({
-            flow: "register",
             sound: true,
             voice: "chime",
             volume: "large",
@@ -81,10 +80,10 @@ describe("저장된 설정 읽기", () => {
             turns: 1.5,
             size: 380,
             cost: 5,
+            earn: 3,
             signedIn: false,
         });
         expect(prefs).toEqual({
-            flow: "register",
             sound: true,
             voice: "chime",
             volume: "large",
@@ -94,15 +93,24 @@ describe("저장된 설정 읽기", () => {
             turns: 1.5,
             size: 380,
             cost: 5,
+            earn: 3,
             signedIn: false,
         });
     });
 
-    it("잔액·모은 것·뽑은 횟수도 다듬는다", () => {
+    it("잔액·모은 가챠·모은 카드·뽑은 횟수도 다듬는다", () => {
         const saved = parseSaved(
-            JSON.stringify({ balance: -4, owned: { wave: 2, nope: 9, store: 0 }, pulls: 1.5, prefs: null, runs: 7 }),
+            JSON.stringify({
+                balance: -4,
+                gachas: -2,
+                owned: { wave: 2, nope: 9, store: 0 },
+                pulls: 1.5,
+                prefs: null,
+                runs: 7,
+            }),
         );
         expect(saved.balance).toBe(START_BALANCE);
+        expect(saved.gachas).toBe(0);
         expect(saved.owned).toEqual({ wave: 2 });
         expect(saved.pulls).toBe(0);
         expect(saved.runs).toEqual([]);
@@ -113,11 +121,46 @@ describe("저장된 설정 읽기", () => {
         const saved: Saved = {
             prefs: { ...DEFAULT_PREFS, sound: true, voice: "wood", size: 380 },
             balance: 12,
+            gachas: 7,
             owned: { wave: 2, friend: 1 },
             pulls: 5,
             runs: [run({ at: 1 }), run({ at: 2, mode: "skip", ms: 0 })],
         };
         expect(parseSaved(serializeSaved(saved))).toEqual(saved);
+    });
+});
+
+describe("옛 저장 읽기", () => {
+    it("'등록한 뒤' 흐름이 있던 때의 저장도 그대로 읽는다 — 없어진 칸은 버린다", () => {
+        const before = JSON.stringify({
+            version: 1,
+            prefs: { flow: "register", sound: true, voice: "wood", volume: "medium", cost: 3 },
+            balance: 4,
+            owned: { wave: 1 },
+            pulls: 2,
+            runs: [
+                {
+                    at: 3,
+                    mode: "hand",
+                    ms: 1800,
+                    flow: "register",
+                    notches: 4,
+                    turns: 1,
+                    size: 300,
+                    sound: true,
+                    haptics: true,
+                    voice: "wood",
+                },
+            ],
+        });
+        const saved = parseSaved(before);
+        expect(saved.prefs).toMatchObject({ sound: true, voice: "wood", cost: 3, earn: DEFAULT_PREFS.earn });
+        expect(Object.keys(saved.prefs)).not.toContain("flow");
+        expect(saved.balance).toBe(4);
+        expect(saved.gachas).toBe(0);
+        expect(saved.owned).toEqual({ wave: 1 });
+        expect(saved.runs).toHaveLength(1);
+        expect(Object.keys(saved.runs[0])).not.toContain("flow");
     });
 });
 
