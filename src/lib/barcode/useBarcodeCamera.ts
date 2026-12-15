@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { openCamera, type Camera } from "./camera";
 import { createBarcodeDecoder, type BarcodeDecoder } from "./decoder";
+import { createFocusAssist, tapToFrame, type FocusAssist } from "./focus";
 import { CAMERA_PROBLEM_MESSAGES, cameraProblem, createScanConfirmer, guideSourceRect } from "./scan";
 
 /*
@@ -15,8 +16,17 @@ const DECODE_AREA = { width: 0.9, height: 0.5 };
 /** 해독할 그림의 최대 가로 픽셀. 이보다 크면 느려지기만 한다 */
 const MAX_DECODE_WIDTH = 1280;
 const DECODE_INTERVAL_MS = 80;
+/** 화면을 눌러 초점을 맞출 때 누른 자리의 고리를 보여 주는 시간 */
+const FOCUS_RING_MS = 900;
 
 export type ScanPhase = "idle" | "starting" | "scanning";
+
+/** 화면을 눌러 초점을 맞춘 자리 — 카메라 뷰의 왼쪽 위에서 잰 px. `id` 가 바뀌면 고리를 새로 그린다 */
+export interface FocusRing {
+    x: number;
+    y: number;
+    id: number;
+}
 
 export const SCAN_STATUS: Record<ScanPhase, string> = {
     idle: "대기 중",
@@ -44,12 +54,18 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
 
     const [phase, setPhaseState] = useState<ScanPhase>("idle");
     const [problem, setProblem] = useState<string | null>(null);
-    const [controls, setControls] = useState<{ canTorch: boolean; zoomLevels: number[] }>({
+    const [controls, setControls] = useState<{ canTorch: boolean; zoomLevels: number[]; canRefocus: boolean }>({
         canTorch: false,
         zoomLevels: [1],
+        canRefocus: false,
     });
     const [torch, setTorch] = useState(false);
     const [zoom, setZoom] = useState(1);
+    const [focusRing, setFocusRing] = useState<FocusRing | null>(null);
+    /** 이번 스캔의 초점 도우미 — 초점을 다시 맞출 수 없는 카메라에서는 만들지 않는다 */
+    const assistRef = useRef<FocusAssist | null>(null);
+    const ringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const ringIdRef = useRef(0);
 
     const onScannedRef = useRef(onScanned);
     onScannedRef.current = onScanned;
@@ -65,6 +81,10 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         runRef.current += 1;
         if (timerRef.current) clearTimeout(timerRef.current);
         timerRef.current = null;
+        if (ringTimerRef.current) clearTimeout(ringTimerRef.current);
+        ringTimerRef.current = null;
+        assistRef.current = null;
+        setFocusRing(null);
         cameraRef.current?.stop();
         cameraRef.current = null;
         setTorch(false);
@@ -103,7 +123,8 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         }
 
         cameraRef.current = camera;
-        setControls({ canTorch: camera.canTorch, zoomLevels: camera.zoomLevels });
+        assistRef.current = camera.canRefocus ? createFocusAssist(camera, Date.now()) : null;
+        setControls({ canTorch: camera.canTorch, zoomLevels: camera.zoomLevels, canRefocus: camera.canRefocus });
         setZoom(camera.zoom);
         setPhase("scanning");
 
@@ -114,6 +135,9 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
 
         const tick = async () => {
             if (run !== runRef.current) return;
+
+            // 한동안 읽히지 않으면 카메라에 초점을 다시 맞춰 달라고 한다(#507). 때가 아니면 아무 일도 없다
+            assistRef.current?.tick(Date.now());
 
             if (context && decoder && video.readyState >= 2 && video.videoWidth > 0) {
                 const area = guideSourceRect(
@@ -179,5 +203,27 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         if (await cameraRef.current?.setZoom(next)) setZoom(next);
     }, [controls.zoomLevels, zoom]);
 
-    return { videoRef, phase, problem, controls, torch, zoom, start, stop, toggleTorch, cycleZoom };
+    /**
+     * 카메라 화면을 눌렀다 — 누른 자리(카메라 뷰의 왼쪽 위에서 잰 px)에 초점을 한 번 맞추고, 그 자리에 고리를 잠깐 보여 준다.
+     * 초점을 다시 맞출 수 없는 카메라에서는 아무 일도 하지 않는다(고리도 없다).
+     */
+    const focusAt = useCallback((tap: { x: number; y: number }) => {
+        const video = videoRef.current;
+        const assist = assistRef.current;
+        if (!video || !assist) return;
+
+        const point = tapToFrame(
+            tap,
+            { width: video.clientWidth, height: video.clientHeight },
+            { width: video.videoWidth, height: video.videoHeight },
+        );
+        assist.tap(point, Date.now());
+
+        ringIdRef.current += 1;
+        setFocusRing({ x: tap.x, y: tap.y, id: ringIdRef.current });
+        if (ringTimerRef.current) clearTimeout(ringTimerRef.current);
+        ringTimerRef.current = setTimeout(() => setFocusRing(null), FOCUS_RING_MS);
+    }, []);
+
+    return { videoRef, phase, problem, controls, torch, zoom, focusRing, start, stop, toggleTorch, cycleZoom, focusAt };
 }

@@ -151,6 +151,8 @@ export default function BarcodeScanner() {
                 zoom={camera.zoom}
                 onToggleTorch={() => void camera.toggleTorch()}
                 onCycleZoom={() => void camera.cycleZoom()}
+                onFocusTap={camera.focusAt}
+                focusRing={camera.focusRing}
             />
 
             {/* 바코드 번호 — 스캔하면 채워지고, 카메라로 안 읽히면 바코드 아래 숫자를 여기에 직접 넣는다.

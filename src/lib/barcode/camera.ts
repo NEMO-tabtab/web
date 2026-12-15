@@ -6,7 +6,13 @@
  * - 높은 해상도로 열고
  * - 연속 초점을 켜고
  * - 확대를 걸어, 휴대폰을 떼고도(초점이 맞는 거리에서) 바코드가 크게 찍히게 한다
+ *
+ * 영상 모드의 연속 초점은 휴대폰에 따라 느리게 움직이거나 초점을 잡았다 놓기를 되풀이한다(#507).
+ * 그래서 카메라에 "초점을 한 번 다시 맞춰 달라"고 요청하는 길(`refocus`, `focusAt`)을 둔다.
+ * 요청은 부탁일 뿐이라 카메라가 따르지 않을 수도 있다 — 그 기기에서는 아무 일도 일어나지 않는다.
  */
+
+import type { FocusPoint } from "./focus";
 
 /** 표준 타입에 아직 없는 카메라 기능들 */
 interface CameraCapabilities extends MediaTrackCapabilities {
@@ -14,7 +20,13 @@ interface CameraCapabilities extends MediaTrackCapabilities {
     torch?: boolean;
     zoom?: { min: number; max: number; step?: number };
 }
-type CameraConstraint = MediaTrackConstraintSet & { focusMode?: string; torch?: boolean; zoom?: number };
+type CameraConstraint = MediaTrackConstraintSet & {
+    focusMode?: string;
+    torch?: boolean;
+    zoom?: number;
+    /** 초점을 맞출 자리 — 영상 원본의 0~1 좌표 */
+    pointsOfInterest?: FocusPoint[];
+};
 
 export interface Camera {
     /** 손전등을 켤 수 있는 기기인가 */
@@ -23,12 +35,24 @@ export interface Camera {
     zoomLevels: number[];
     /** 처음 걸어 둔 확대 */
     zoom: number;
+    /** 초점을 한 번 다시 맞춰 달라고 요청할 수 있는 기기인가 */
+    canRefocus: boolean;
     setTorch: (on: boolean) => Promise<boolean>;
     setZoom: (level: number) => Promise<boolean>;
+    /** 초점을 한 번 다시 맞춘다. 요청할 수 없는 기기나 꺼진 카메라는 아무것도 하지 않고 false */
+    refocus: () => Promise<boolean>;
+    /** 영상의 한 곳(0~1)에 초점을 맞춘다. 그 자리를 짚지 못하는 기기는 그냥 다시 맞춘다 */
+    focusAt: (point: FocusPoint) => Promise<boolean>;
     stop: () => void;
 }
 
 const PREFERRED_ZOOM = 2;
+/** 초점을 한 번 맞추는 데 주는 시간(ms). 그 뒤에 '계속 초점 맞추기'로 돌아간다 */
+const FOCUS_SETTLE_MS = 600;
+/** 계속 맞추기로 돌아갈 때 초점 자리를 한가운데로 되돌린다 — 바코드 안내 사각형이 한가운데에 있다 */
+const CENTER: FocusPoint = { x: 0.5, y: 0.5 };
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function unsupported(): Error {
     const error = new Error("camera unsupported");
@@ -59,7 +83,11 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
         }
     };
 
+    /** 끈 카메라에는 초점을 요청하지 않는다 */
+    let stopped = false;
+
     const stop = () => {
+        stopped = true;
         for (const each of stream.getTracks()) each.stop();
         // 같은 영상 요소에 더 새로 연 카메라가 붙어 있으면 건드리지 않는다 — 먼저 연 쪽을 늦게 끄면서 새 영상을 떼지 않게
         if (video.srcObject === stream) video.srcObject = null;
@@ -78,7 +106,39 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
 
     const capabilities: CameraCapabilities = track.getCapabilities?.() ?? {};
 
-    if (capabilities.focusMode?.includes("continuous")) await apply({ focusMode: "continuous" });
+    const focusModes = capabilities.focusMode ?? [];
+    const canContinuous = focusModes.includes("continuous");
+    const canSingleShot = focusModes.includes("single-shot");
+    // 누른 자리를 알려 주는 것은 브라우저가 따로 지원한다고 할 때만 쓴다
+    const supported = navigator.mediaDevices.getSupportedConstraints?.() as
+        | (MediaTrackSupportedConstraints & { pointsOfInterest?: boolean })
+        | undefined;
+    const canAim = supported?.pointsOfInterest === true;
+
+    if (canContinuous) await apply({ focusMode: "continuous" });
+
+    /** 가장 나중에 시작한 초점 맞추기의 번호. 먼저 시작한 쪽이 늦게 끝나며 '계속 맞추기'로 돌려놓지 않게 한다 */
+    let focusRun = 0;
+
+    const refocus = async (point?: FocusPoint): Promise<boolean> => {
+        if (!canSingleShot || stopped) return false;
+        const run = (focusRun += 1);
+        const aimed = point !== undefined && canAim;
+
+        const started = await apply(
+            aimed ? { focusMode: "single-shot", pointsOfInterest: [point] } : { focusMode: "single-shot" },
+        );
+        if (!started) return false;
+
+        await wait(FOCUS_SETTLE_MS);
+        // 그사이 더 새로 맞추기를 시작했거나 카메라를 껐으면 건드리지 않는다
+        if (run !== focusRun || stopped) return true;
+
+        if (canContinuous) {
+            await apply(aimed ? { focusMode: "continuous", pointsOfInterest: [CENTER] } : { focusMode: "continuous" });
+        }
+        return true;
+    };
 
     let zoomLevels = [1];
     let zoom = 1;
@@ -96,8 +156,11 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
         canTorch: capabilities.torch === true,
         zoomLevels,
         zoom,
+        canRefocus: canSingleShot,
         setTorch: (on) => apply({ torch: on }),
         setZoom: (level) => apply({ zoom: level }),
+        refocus: () => refocus(),
+        focusAt: (point) => refocus(point),
         stop,
     };
 }
