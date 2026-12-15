@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IMMERSIVE_ROUTES, NAV_TABS, isImmersive, isTabActive } from "./navTabs";
+import { IMMERSIVE_ROUTES, NAV_TABS, isImmersive, isTabActive, reservesNavSpace } from "./navTabs";
 
 describe("하단 메뉴의 칸 (#393)", () => {
     it("다섯 칸이고, 가운데가 등록이다", () => {
@@ -44,6 +44,18 @@ describe("isImmersive — 하단 메뉴를 숨기는 화면", () => {
     it("등록 칸이 보내는 빠른 등록은 몰입 화면이다 — 저장 바와 메뉴가 겹치지 않는다", () => {
         const register = NAV_TABS.find((tab) => tab.id === "register");
         expect(isImmersive(register?.href ?? "")).toBe(true);
+    });
+});
+
+describe("reservesNavSpace — 하단 메뉴 자리를 비워 두는 화면 (#497)", () => {
+    it("메뉴가 보이는 화면에서는 비운다", () => {
+        for (const path of ["/", "/product", "/shops", "/analysis", "/user-info", "/signup"]) {
+            expect(reservesNavSpace(path)).toBe(true);
+        }
+    });
+
+    it("메뉴를 숨기는 몰입 화면에서는 비우지 않는다 — 화면 아래에 붙는 저장 바가 화면 끝에 닿게", () => {
+        for (const route of IMMERSIVE_ROUTES) expect(reservesNavSpace(route)).toBe(false);
     });
 });
 

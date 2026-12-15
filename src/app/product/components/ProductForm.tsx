@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 
 import {
+    ActionBar,
     Badge,
     Button,
     Card,
@@ -752,7 +753,7 @@ export default function ProductForm(props: ProductFormProps) {
                         <PriceInput
                             label="구매 가격"
                             placeholder="0"
-                            icon={<span className="text-ink-soft font-bold">₩</span>}
+                            icon={<span className="font-bold text-ink-soft">₩</span>}
                             value={formData.price}
                             onValueChange={(digits) => updateFormData("price", digits)}
                             disabled={formData.isGift}
@@ -951,8 +952,21 @@ export default function ProductForm(props: ProductFormProps) {
                     )}
                 </div>
 
-                {/* 화면당 먹 채움 버튼은 하나 — 제출이 그 자리를 가져간다 */}
-                <div className="space-y-2 pt-2">
+                {/* 삭제는 실수로 누르면 곤란해서 저장 바 밖, 바 위에 둔다 */}
+                {mode === "edit" && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        fullWidth
+                        className="text-danger hover:text-danger"
+                        onClick={() => setConfirmDelete(true)}
+                    >
+                        이 물건 삭제
+                    </Button>
+                )}
+
+                {/* 화면당 먹 채움 버튼은 하나 — 제출이 그 자리를 가져간다. 길게 적어도 늘 보이게 화면 아래에 붙인다(#497) */}
+                <ActionBar>
                     <Button
                         type="submit"
                         fullWidth
@@ -963,18 +977,7 @@ export default function ProductForm(props: ProductFormProps) {
                     >
                         {canSave ? submitButtonText : "사진이나 이름을 넣어 주세요"}
                     </Button>
-                    {mode === "edit" && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            fullWidth
-                            className="text-danger hover:text-danger"
-                            onClick={() => setConfirmDelete(true)}
-                        >
-                            이 물건 삭제
-                        </Button>
-                    )}
-                </div>
+                </ActionBar>
             </form>
 
             <Modal
