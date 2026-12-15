@@ -149,9 +149,39 @@ describe("알아보기", () => {
 
         const sent = JSON.parse(String(fetchImpl.mock.calls[0][1]?.body));
         const properties = sent.generationConfig.responseJsonSchema.properties;
-        expect(Object.keys(properties)).toEqual(["title", "character", "kind", "brand", "barcode", "status"]);
+        expect(Object.keys(properties)).toEqual([
+            "title",
+            "character",
+            "kind",
+            "otherKinds",
+            "brand",
+            "barcode",
+            "status",
+        ]);
+        expect(properties.otherKinds).toMatchObject({ type: "array", items: { type: "string" }, maxItems: 2 });
         expect(properties.kind.description).toContain("피규어");
         expect(sent.systemInstruction.parts[0].text).toContain("아크릴 키링");
+    });
+
+    it("카테고리의 다른 후보는 목록 안의 말만, 가장 알맞은 것과 겹치지 않게 둘까지 남긴다 (#493)", async () => {
+        const fetchImpl = gemini({
+            ...FOUND,
+            kind: "키링",
+            otherKinds: ["인형", "키링", "자석", "기타", "피규어", "스티커"],
+        });
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect((await res.json()).data).toEqual({ ...FOUND, kind: "키링", otherKinds: ["인형", "피규어"] });
+    });
+
+    it("다른 후보가 배열이 아니어도 알아본 나머지는 잃지 않는다 (#493)", async () => {
+        const fetchImpl = gemini({ ...FOUND, otherKinds: "인형" });
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual(FOUND);
     });
 
     it("일본어로 답한 칸은 버린다", async () => {

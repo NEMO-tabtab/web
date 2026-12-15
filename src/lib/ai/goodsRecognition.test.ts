@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     GACHA_CATEGORIES,
+    MAX_OTHER_KINDS,
     cleanGoodsRecognition,
     goodsRegistration,
     isJpegBase64,
@@ -103,7 +104,7 @@ describe("goodsRegistration", () => {
 });
 
 describe("가챠 카테고리 목록 (#378)", () => {
-    it("겹치지 않고, 등록 화면의 기본 선택지(전자기기·가구…)와 '기타'는 들어 있지 않다", () => {
+    it("겹치지 않고, '기타'는 들어 있지 않다", () => {
         expect(new Set(GACHA_CATEGORIES).size).toBe(GACHA_CATEGORIES.length);
         expect(GACHA_CATEGORIES).not.toContain("기타");
         // 한국에서 종류 이름으로 잘 쓰지 않는다 — 고리가 달린 작은 인형은 키링이다
@@ -113,6 +114,51 @@ describe("가챠 카테고리 목록 (#378)", () => {
         for (const name of ["인형 키링", "러버 키링", "피규어 키링", "메탈 키링"]) {
             expect(GACHA_CATEGORIES).not.toContain(name);
         }
+    });
+});
+
+describe("카테고리의 다른 후보 (#493)", () => {
+    const KNOWN = { title: "치이카와", character: "하치와레" };
+
+    it("가챠 목록 안의 말만 받고, 가장 알맞은 것과 같거나 겹치는 것은 빼고, 둘까지 남긴다", () => {
+        const cleaned = cleanGoodsRecognition({
+            ...KNOWN,
+            kind: "키링",
+            otherKinds: ["인형", "키링", "인형", "자석", "기타", "피규어", "스티커"],
+        });
+
+        expect(cleaned?.otherKinds).toEqual(["인형", "피규어"]);
+        expect(MAX_OTHER_KINDS).toBe(2);
+    });
+
+    it("가장 알맞은 것이 목록 밖의 말이어도 후보는 목록에서만 받는다", () => {
+        expect(cleanGoodsRecognition({ ...KNOWN, kind: "프라모델", otherKinds: ["피규어"] })).toEqual({
+            ...KNOWN,
+            kind: "프라모델",
+            otherKinds: ["피규어"],
+        });
+    });
+
+    it("쓸 수 있는 후보가 하나도 없으면 칸이 아예 없다", () => {
+        const none = [undefined, [], ["", "  "], ["ぬいぐるみ", "기타", "굿즈"], ["키링"]];
+
+        for (const otherKinds of none) {
+            expect(cleanGoodsRecognition({ ...KNOWN, kind: "키링", otherKinds })).toEqual({ ...KNOWN, kind: "키링" });
+        }
+    });
+
+    it("등록 칸에 맞춘다 — 카테고리와 그 다른 후보. 후보가 없으면 칸이 없다", () => {
+        expect(goodsRegistration({ ...KNOWN, kind: "키링", otherKinds: ["인형", "피규어"] })).toEqual({
+            name: "치이카와 하치와레 키링",
+            category: "키링",
+            otherCategories: ["인형", "피규어"],
+            memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+        });
+        expect(goodsRegistration({ ...KNOWN, kind: "키링", otherKinds: [] })).not.toHaveProperty("otherCategories");
+    });
+
+    it("AI 가 본 것을 한 줄에 적을 때 후보는 넣지 않는다 — 후보는 카테고리 칸에서 고른다", () => {
+        expect(seenLine({ ...KNOWN, kind: "키링", otherKinds: ["인형"] })).toBe("치이카와 · 하치와레 · 키링");
     });
 });
 
