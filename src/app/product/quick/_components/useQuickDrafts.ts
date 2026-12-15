@@ -23,9 +23,10 @@ function fillNote(fill: GoodsRegistration): string {
         fill.brandName && `브랜드 「${fill.brandName}」`,
         fill.barcode && `바코드 「${fill.barcode}」`,
         fill.status && "상태 「미개봉」",
-        fill.memoLine && "메모에 작품·캐릭터",
+        fill.memoLine && (fill.memoLine.includes("원문:") ? "메모에 작품·캐릭터·원문" : "메모에 작품·캐릭터"),
     ].filter(Boolean);
-    return parts.length > 0 ? `AI가 채움: ${parts.join(", ")}` : "AI가 이름을 채웠어요";
+    if (parts.length > 0) return `AI가 채움: ${parts.join(", ")}`;
+    return fill.name ? "AI가 이름을 채웠어요" : "AI가 알아본 것이 없어요";
 }
 
 /** AI 의 답을 항목에 넣는다. 기다리는 사이에 적은 이름은 그대로 둔다 */
@@ -198,7 +199,9 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         }
         askInFlight = true;
         const targets = askable.slice(0, AI_PER_PRESS);
-        let found = 0;
+        /** 이름까지 알아본 사진 수 / 종류나 원문만 알아본 사진 수(#501) */
+        let named = 0;
+        let partial = 0;
         /** 더 묻지 못하고 멈춘 까닭 — 물어보지 못했거나(failed), 로그인하지 않았다(login) */
         let stopped: "failed" | "login" | null = null;
         try {
@@ -210,7 +213,10 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
                     stopped = answer.kind;
                     break;
                 }
-                if (answer.kind === "found") found += 1;
+                if (answer.kind === "found") {
+                    if (answer.fill.name) named += 1;
+                    else partial += 1;
+                }
                 // 화면을 벗어나면 화면 상태는 버려진다 — 답은 대기함에 따로 적는다
                 void modifyInboxItem(target.id, (item) => withAiAnswer(item, answer)).catch(() => setUnsaved(true));
                 setDrafts((prev) =>
@@ -220,7 +226,12 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         } finally {
             askInFlight = false;
         }
-        const summary = found > 0 ? `${found}개를 알아봤어요. 틀릴 수 있으니 이름을 확인해 주세요.` : null;
+        const summary =
+            named > 0
+                ? `${named}개를 알아봤어요. 틀릴 수 있으니 이름을 확인해 주세요.`
+                : partial > 0
+                  ? "이름은 알아보지 못했어요. 종류나 원문만 채웠어요."
+                  : null;
         setAsking({
             progress: null,
             message: stopped

@@ -30,6 +30,12 @@ const deps = (fetchImpl: typeof fetch, extra: Partial<Parameters<typeof handleLa
     ...extra,
 });
 
+/** 요청의 지시문으로 어느 안내문인지 가른다 — v1(이전)은 가챠 위주, v2(수정)는 '컬렉터' 안내로 시작한다 */
+const promptOf = (call: Parameters<typeof fetch>) => {
+    const system = JSON.parse(String(call[1]?.body)).systemInstruction.parts[0].text as string;
+    return system.includes("The users are collectors in Korea") ? "v2" : "v1";
+};
+
 describe("문지기", () => {
     it("시험용 배포가 아니면 404 이고 Gemini 를 부르지 않는다", async () => {
         const fetchImpl = gemini({});
@@ -110,6 +116,57 @@ describe("비교", () => {
 
         expect(fetchImpl).toHaveBeenCalledTimes(1);
         expect(data.results).toHaveLength(1);
+    });
+
+    it("안내문을 고르지 않으면 앱이 지금 쓰는 안내문(v2) 하나로만 묻는다 (#501)", async () => {
+        const fetchImpl = gemini({ [LITE]: () => answerOf({ title: "x" }), [HIGH]: () => answerOf({ title: "x" }) });
+
+        const { data } = await (await handleLabCompare(post({ image: JPEG }), deps(fetchImpl))).json();
+
+        expect(fetchImpl.mock.calls.map(promptOf)).toEqual(["v2", "v2"]);
+        expect(data.results.map((result: { prompt: string }) => result.prompt)).toEqual(["v2", "v2"]);
+    });
+
+    it("모델×안내문의 짝마다 같은 그림을 한 번씩 보내고, 안내문이 다른 요청은 지시문과 답의 형식만 다르다 (#501)", async () => {
+        const fetchImpl = gemini({ [LITE]: () => answerOf({ title: "x" }) });
+
+        const { data } = await (
+            await handleLabCompare(post({ image: JPEG, models: [LITE], prompts: ["v1", "v2"] }), deps(fetchImpl))
+        ).json();
+
+        expect(fetchImpl).toHaveBeenCalledTimes(2);
+        expect(data.results.map((result: { prompt: string }) => result.prompt)).toEqual(["v1", "v2"]);
+        const [v1, v2] = fetchImpl.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+        expect(v1.contents).toEqual(v2.contents);
+        expect(v1.systemInstruction).not.toEqual(v2.systemInstruction);
+        // 이전 안내문의 형식에는 새 칸이 없다
+        expect(Object.keys(v1.generationConfig.responseJsonSchema.properties)).not.toContain("alternatives");
+        expect(Object.keys(v2.generationConfig.responseJsonSchema.properties)).toContain("alternatives");
+    });
+
+    it("이전 안내문의 답은 그때의 거르기로 거른다 — 종류만 알면 빈 답, 일본어 이름은 버린다 (#501)", async () => {
+        const fetchImpl = gemini({ [LITE]: () => answerOf({ title: "ちいかわ", character: "", kind: "인형" }) });
+
+        const { data } = await (
+            await handleLabCompare(post({ image: JPEG, models: [LITE], prompts: ["v1", "v2"] }), deps(fetchImpl))
+        ).json();
+
+        expect(data.results[0]).toMatchObject({ prompt: "v1", answer: {} });
+        expect(data.results[1]).toMatchObject({ prompt: "v2", answer: { titleOriginal: "ちいかわ", kind: "인형" } });
+    });
+
+    it("목록에 없는 안내문은 쓰지 않는다. 하나도 없으면 400 이다 (#501)", async () => {
+        const fetchImpl = gemini({ [LITE]: () => answerOf({ title: "x" }) });
+
+        const some = await handleLabCompare(
+            post({ image: JPEG, models: [LITE], prompts: ["v9", "v1"] }),
+            deps(fetchImpl),
+        );
+        const none = await handleLabCompare(post({ image: JPEG, models: [LITE], prompts: ["v9"] }), deps(fetchImpl));
+
+        expect((await some.json()).data.results.map((result: { prompt: string }) => result.prompt)).toEqual(["v1"]);
+        expect(none.status).toBe(400);
+        expect(fetchImpl).toHaveBeenCalledTimes(1);
     });
 
     it("키와 받은 그림을 응답에 담지 않는다", async () => {

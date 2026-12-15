@@ -6,7 +6,12 @@
  * 고칠 수 있게 하라고 했다. 카테고리는 기기에만 저장한다.
  */
 
-import type { GachaCategory, GoodsRegistration } from "@/lib/ai/goodsRecognition";
+import {
+    GOODS_CATEGORIES,
+    type GachaCategory,
+    type GoodsCategory,
+    type GoodsRegistration,
+} from "@/lib/ai/goodsRecognition";
 
 /**
  * 늘 보이는 카테고리 — AI 에게 묻는 목록의 앞쪽이다. 그 목록은 흔한 순서로 적혀 있다(#378).
@@ -23,6 +28,19 @@ export const COMMON_CATEGORIES = [
     "캔뱃지",
     "스티커",
 ] as const satisfies readonly GachaCategory[];
+
+/**
+ * '전체 보기' 창의 묶음(#501). 굿즈 종류가 늘어도 등록 화면의 칩은 길어지지 않고, 나머지는 이 창에서 묶음별로 고른다.
+ * 모든 굿즈 종류가 한 묶음에 한 번씩 들어간다 — 시험이 빠진 것과 겹친 것을 알려 준다.
+ */
+export const CATEGORY_GROUPS: readonly { title: string; categories: readonly GoodsCategory[] }[] = [
+    { title: "피규어·인형", categories: ["피규어", "인형", "미니어처"] },
+    { title: "키링·스트랩·잡화", categories: ["키링", "아크릴 키링", "스트랩", "액세서리", "파우치"] },
+    { title: "아크릴·뱃지·스티커", categories: ["아크릴 스탠드", "캔뱃지", "스티커"] },
+    { title: "아이돌 굿즈", categories: ["포토카드", "앨범", "응원봉", "슬로건"] },
+    { title: "카드·종이", categories: ["카드", "포스터", "책", "문구"] },
+    { title: "생활·의류·취미", categories: ["의류", "쿠션", "컵", "키캡"] },
+];
 
 /** 맞는 것이 없을 때. 새 물건에 처음부터 골라져 있는 값이고, 선택지의 맨 끝에 둔다 */
 export const OTHER_CATEGORY = "기타";
@@ -76,6 +94,29 @@ export function categoryChips(current: string, used: readonly string[] = []): st
         if (text && text !== OTHER_CATEGORY) chips.add(text);
     }
     return [...chips, OTHER_CATEGORY];
+}
+
+export interface CategorySection {
+    title: string;
+    categories: string[];
+}
+
+/**
+ * '전체 보기' 창의 구역(#501) — (지금 고른 값이 어디에도 없으면) 지금 고른 것, 전에 쓴 것, 묶음별 종류, 마지막에 '기타'.
+ * 지금 고른 값을 맨 위에 두는 까닭: 예전 선택지('전자기기')나 AI 가 정한 종류('프라모델')로 저장한 기록을 열어도
+ * 무엇이 골라져 있는지 이 창에서 보여야 한다.
+ */
+export function categorySections(used: readonly string[], current = ""): CategorySection[] {
+    const known = new Set<string>([...GOODS_CATEGORIES, OTHER_CATEGORY]);
+    const picked = current.trim();
+    const sections: CategorySection[] = [];
+    if (picked && !known.has(picked) && !used.includes(picked)) {
+        sections.push({ title: "지금 고른 것", categories: [picked] });
+    }
+    if (used.length > 0) sections.push({ title: "전에 쓴 것", categories: [...used] });
+    for (const group of CATEGORY_GROUPS) sections.push({ title: group.title, categories: [...group.categories] });
+    sections.push({ title: "그 밖", categories: [OTHER_CATEGORY] });
+    return sections;
 }
 
 /** AI 가 알려 준 카테고리 — 가장 알맞은 것이 앞이고, 겹치는 것은 뺀다. 알려 준 것이 없으면 빈 목록 */

@@ -2,7 +2,8 @@
  * 물건 알아보기의 서버 쪽 처리(#277).
  *
  * 순서: 우리 화면에서 왔는가 → 작은 JPEG 한 장인가 → 키가 있는가 → Gemini → 답을 다시 거른다.
- * 받은 그림과 Gemini 의 답은 저장하지도 로그에 남기지도 않는다(R4). 남기는 것은 실패의 종류뿐이다.
+ * 받은 그림과 Gemini 의 답은 저장하지도 로그에 남기지도 않는다(R4). 남기는 것은 실패의 종류와, 답이 어떻게 끝났는지의
+ * 이름표(`outcomeOf`)뿐이다 — 왜 "모르겠대요"가 되는지 세려는 것이고, 이름·원문 같은 내용은 들어가지 않는다(#501).
  * AI 가 모르겠다고 하면 실패가 아니다 — 빈 답(`data: {}`)을 돌려준다.
  */
 
@@ -12,6 +13,7 @@ import {
     goodsRecognitionRequestSchema,
     goodsRecognitionSchema,
     isJpegBase64,
+    type GoodsRecognition,
 } from "@/lib/ai/goodsRecognition";
 
 import { generateJson } from "../_lib/gemini";
@@ -23,6 +25,31 @@ import { MODEL, RESPONSE_SCHEMA, SYSTEM, USER_TEXT } from "./prompt";
 const MAX_BODY_CHARS = GOODS_IMAGE_MAX_CHARS + 100;
 /** 그림은 글자보다 오래 걸린다 */
 const TIMEOUT_MS = 15_000;
+
+/**
+ * 답이 어떻게 끝났는지(#501) — 로그에 남기는 이름표. 내용은 담지 않는다.
+ * - named: 이름 칸에 쓸 작품·캐릭터를 알아봄
+ * - original-only: 원문만 읽음(한국어로 옮기지 못함)
+ * - partial: 종류·만든 곳·바코드·후보만 알아봄
+ * - empty: 모델이 모두 비움(모른다고 함)
+ * - filtered: 모델은 무언가 답했는데 거르는 쪽이 모두 버림 — 이것이 늘면 거르는 규칙을 다시 봐야 한다
+ */
+export type Outcome = "named" | "original-only" | "partial" | "empty" | "filtered";
+
+const hasText = (value: string | undefined) => Boolean(value?.trim());
+
+export function outcomeOf(raw: GoodsRecognition, cleaned: GoodsRecognition | null): Outcome {
+    if (!cleaned) {
+        const said =
+            [raw.title, raw.titleOriginal, raw.character, raw.characterOriginal, raw.kind, raw.brand, raw.barcode].some(
+                hasText,
+            ) || Boolean(raw.alternatives?.length);
+        return said ? "filtered" : "empty";
+    }
+    if (cleaned.title || cleaned.character) return "named";
+    if (cleaned.titleOriginal || cleaned.characterOriginal) return "original-only";
+    return "partial";
+}
 
 export interface GoodsRecognitionDeps {
     /** 서버 환경변수 `GEMINI_API_KEY`. 없으면(미리보기·로컬) 503 으로 답한다 */
@@ -60,6 +87,14 @@ export async function handleGoodsRecognition(request: Request, { apiKey, fetchIm
     }
 
     const shaped = goodsRecognitionSchema.safeParse(answer);
-    if (!shaped.success) return noAnswer();
-    return ok(cleanGoodsRecognition(shaped.data) ?? {});
+    if (!shaped.success) {
+        console.info("[ai/goods-recognition] outcome=bad-shape");
+        return noAnswer();
+    }
+    const cleaned = cleanGoodsRecognition(shaped.data);
+    // 이름표와 개수만 — 사진·이름·원문은 남기지 않는다(R4)
+    console.info(
+        `[ai/goods-recognition] outcome=${outcomeOf(shaped.data, cleaned)} confidence=${cleaned?.confidence ?? "-"} alternatives=${cleaned?.alternatives?.length ?? 0}`,
+    );
+    return ok(cleaned ?? {});
 }

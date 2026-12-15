@@ -101,8 +101,17 @@ describe("물건 알아보기", () => {
         expect(await recognizeGoods(jpeg())).toEqual({ kind: "failed" });
     });
 
-    it("서버가 일본어를 그대로 돌려줘도 받지 않는다", async () => {
+    it("서버가 일본어를 그대로 돌려줘도 버리지 않고 원문으로 받는다 (#501)", async () => {
         respondWith(200, { success: true, data: { title: "ちいかわ", kind: "인형" } });
+
+        expect(await recognizeGoods(jpeg())).toEqual({
+            kind: "found",
+            found: { titleOriginal: "ちいかわ", kind: "인형" },
+        });
+    });
+
+    it("쓸 수 있는 것이 하나도 없는 답(한국어가 아닌 종류뿐)은 unknown 이다", async () => {
+        respondWith(200, { success: true, data: { kind: "ぬいぐるみ" } });
 
         expect(await recognizeGoods(jpeg())).toEqual({ kind: "unknown" });
     });

@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { GACHA_CATEGORIES } from "@/lib/ai/goodsRecognition";
+import { GACHA_CATEGORIES, GOODS_CATEGORIES } from "@/lib/ai/goodsRecognition";
 
 import {
+    CATEGORY_GROUPS,
     COMMON_CATEGORIES,
     LEGACY_CATEGORIES,
     MAX_RECOMMENDED_CATEGORIES,
     MAX_USED_CATEGORIES,
     OTHER_CATEGORY,
     categoryChips,
+    categorySections,
     isPlaceholderCategory,
     recommendedCategories,
     usedCategories,
@@ -129,5 +131,56 @@ describe("recommendedCategories", () => {
         expect(recommendedCategories({ otherCategories: ["인형"] })).toEqual(["인형"]);
         expect(recommendedCategories({})).toEqual([]);
         expect(recommendedCategories({ category: "  ", otherCategories: [] })).toEqual([]);
+    });
+});
+
+describe("CATEGORY_GROUPS (#501)", () => {
+    it("모든 굿즈 종류가 한 묶음에 한 번씩 들어간다 — 종류를 더하고 묶음에 넣지 않으면 여기서 걸린다", () => {
+        const all = CATEGORY_GROUPS.flatMap((group) => [...group.categories]);
+
+        expect([...all].sort()).toEqual([...GOODS_CATEGORIES].sort());
+        expect(new Set(all).size).toBe(all.length);
+    });
+
+    it("묶음의 이름은 겹치지 않고 비어 있지 않다", () => {
+        const titles = CATEGORY_GROUPS.map((group) => group.title);
+
+        expect(new Set(titles).size).toBe(titles.length);
+        for (const group of CATEGORY_GROUPS) expect(group.categories.length).toBeGreaterThan(0);
+    });
+
+    it("기본 칩(흔한 종류)은 모두 어느 묶음에든 있다", () => {
+        const all = CATEGORY_GROUPS.flatMap((group) => [...group.categories]) as string[];
+
+        for (const common of COMMON_CATEGORIES) expect(all).toContain(common);
+    });
+});
+
+describe("categorySections — '전체 보기' 창 (#501)", () => {
+    const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
+
+    it("묶음 차례대로 나오고 마지막이 '기타'다", () => {
+        const sections = categorySections([]);
+
+        expect(titles(sections)).toEqual([...CATEGORY_GROUPS.map((group) => group.title), "그 밖"]);
+        expect(sections.at(-1)?.categories).toEqual([OTHER_CATEGORY]);
+    });
+
+    it("전에 쓴 카테고리는 맨 위에 묶음보다 먼저 나온다", () => {
+        const sections = categorySections(["프라모델", "카드"]);
+
+        expect(sections[0]).toEqual({ title: "전에 쓴 것", categories: ["프라모델", "카드"] });
+        expect(sections).toHaveLength(CATEGORY_GROUPS.length + 2);
+    });
+
+    it("지금 고른 값이 어디에도 없으면(예전 선택지·AI 가 정한 종류) '지금 고른 것'을 맨 위에 둔다", () => {
+        expect(categorySections([], "전자기기")[0]).toEqual({ title: "지금 고른 것", categories: ["전자기기"] });
+        expect(categorySections(["프라모델"], "프라모델")[0].title).toBe("전에 쓴 것");
+    });
+
+    it("지금 고른 값이 묶음이나 '기타'에 있으면 따로 두지 않는다", () => {
+        for (const current of ["피규어", "포토카드", "기타", "", "  "]) {
+            expect(titles(categorySections([], current))).not.toContain("지금 고른 것");
+        }
     });
 });
