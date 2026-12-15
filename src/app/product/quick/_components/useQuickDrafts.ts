@@ -7,8 +7,9 @@ import { PHOTO_FILL_MESSAGES, recognizePhoto, type PhotoAnswer } from "@/lib/ai/
 import { isCutterReady } from "@/lib/cutout/engine";
 import type { InboxSnapshot } from "@/lib/db/hooks";
 import { modifyInboxItem, removeInboxItems, updateInboxItem, withBarcodeInfo, type InboxItem } from "@/lib/db/inbox";
-import { cutInboxPhoto, needsCut } from "@/lib/inbox/cutouts";
+import { cutAndCountInboxPhoto, needsCut } from "@/lib/inbox/cutouts";
 import { intakePhotos, readPendingIntake, subscribeIntake } from "@/lib/inbox/intake";
+import { replaceInboxItem } from "@/lib/inbox/split";
 import { findWarnings } from "@/lib/inbox/warnings";
 import { AI_PER_PRESS, QUICK_MAX } from "@/lib/quickAdd";
 
@@ -107,6 +108,9 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         };
     }, [checked]);
 
+    /** 오리면서 알아본, 한 사진에 물건이 여럿이라는 것(#495). 사진 id → 찾은 물건 수. 기기에는 적지 않는다 */
+    const [goods, setGoods] = useState<Record<string, number>>({});
+
     const [cutter, setCutter] = useState<CutterPhase>("checking");
     useEffect(() => {
         let alive = true;
@@ -125,12 +129,14 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
     useEffect(() => {
         if (!nextId || !nextPhoto) return;
         let alive = true;
-        cutInboxPhoto(nextPhoto)
-            .then((change) => {
+        cutAndCountInboxPhoto(nextPhoto)
+            .then(({ change, goods: count }) => {
                 // 그 사이에 뺀 항목이면 대기함은 아무것도 바꾸지 않는다
                 void updateInboxItem(nextId, change).catch(() => {});
-                if (alive)
+                if (alive) {
                     setDrafts((prev) => prev.map((each) => (each.id === nextId ? { ...each, ...change } : each)));
+                    if (count >= 2) setGoods((prev) => ({ ...prev, [nextId]: count }));
+                }
             })
             .catch(() => {
                 if (alive) setCutter("failed");
@@ -149,6 +155,25 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         setDrafts((prev) => prev.map((each) => (each.id === id ? { ...each, ...change } : each)));
         // 적지 못해도 화면의 값은 그대로 쓸 수 있다
         void updateInboxItem(id, change).catch(() => setUnsaved(true));
+    };
+
+    /**
+     * 한 사진을 물건마다의 사진들로 바꾼다(#495). 대기함에 먼저 적고(한 번의 쓰기), 성공하면 화면도 바꾼다.
+     * 적지 못하면 던진다 — 부르는 창이 알린다.
+     */
+    const splitDraft = async (source: Draft, items: Draft[]) => {
+        await replaceInboxItem(source.id, items);
+        setDrafts((prev) =>
+            merge(
+                prev.filter((each) => each.id !== source.id),
+                items,
+            ),
+        );
+        setGoods((prev) => {
+            const next = { ...prev };
+            delete next[source.id];
+            return next;
+        });
     };
 
     const remove = (ids: ReadonlySet<string>) => {
@@ -213,6 +238,8 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         addFiles,
         patch,
         remove,
+        splitDraft,
+        goods,
         ask,
         asking,
         askableCount: askable.length,

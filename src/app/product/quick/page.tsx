@@ -14,6 +14,7 @@ import { inboxRecords, needsName } from "@/lib/inbox/records";
 import { saveCoverCutout } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
 import { countProducts, createProduct } from "@/lib/db/products";
+import { GoodsSplitDialog } from "@/components/product/GoodsSplitDialog";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitDialog } from "@/components/product/ProductLimitDialog";
@@ -79,7 +80,11 @@ export default function QuickAddPage() {
         cutter,
         hasUncut,
         startCutting,
+        splitDraft,
+        goods,
     } = useQuickDrafts(stored);
+    /** 물건마다 나누는 창에 열려 있는 사진(#495) */
+    const [splitting, setSplitting] = useState<(typeof drafts)[number] | null>(null);
     const [price, setPrice] = useState("");
     const [purchasePlace, setPurchasePlace] = useState("");
     const [seriesName, setSeriesName] = useState("");
@@ -282,6 +287,17 @@ export default function QuickAddPage() {
                 }}
             />
 
+            <GoodsSplitDialog
+                draft={splitting}
+                // 원래 사진 한 장이 빠지고 고른 물건들이 들어간다
+                maxPick={room + 1}
+                onClose={() => setSplitting(null)}
+                onSplit={async (source, items) => {
+                    await splitDraft(source, items);
+                    setSplitting(null);
+                }}
+            />
+
             {result && (
                 <div ref={resultRef} className="scroll-mt-4">
                     <PullResultCard
@@ -298,7 +314,7 @@ export default function QuickAddPage() {
             <Section
                 title="사진"
                 description={
-                    `사진 한 장이 물건 하나예요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.` +
+                    `사진 한 장이 물건 하나예요. 한 장에 여러 개가 있으면 나눠 담을 수 있어요. ${QUICK_MAX}장까지 담아 두고 나중에 기록해도 돼요.` +
                     // 읽기 전에는 말하지 않는다 — 화면이 처음 그려질 때 로그인한 사람에게 안내가 번쩍이지 않게
                     (quota.ready && !quota.loggedIn ? " 로그인하지 않으면 사진 한 장은 5MB까지 담을 수 있어요." : "")
                 }
@@ -388,6 +404,11 @@ export default function QuickAddPage() {
                                 aiReady={aiAccess}
                                 commonPrice={price}
                                 warnings={warnings[draft.id]}
+                                goods={goods[draft.id]}
+                                // 오리는 도구가 준비된 기기에서만 — 도구를 받는 일은 아래의 '오려 보기'가 묻는다
+                                onSplit={
+                                    cutter === "on" && draft.keepPhoto !== false ? () => setSplitting(draft) : undefined
+                                }
                                 onChange={(change) => patch(draft.id, change)}
                                 onRemove={() => remove(new Set([draft.id]))}
                             />

@@ -158,7 +158,10 @@ export function findCandidates(soft: Mask, options: FindOptions = {}): Found {
 
 /** 번호표에서 후보마다 화소 수·상자·중심을 센다. 번호표에 있는 아이디마다 하나씩 */
 function describe(labels: Int32Array, width: number, height: number): Candidate[] {
-    const stats = new Map<number, { area: number; x0: number; y0: number; x1: number; y1: number; sumX: number; sumY: number }>();
+    const stats = new Map<
+        number,
+        { area: number; x0: number; y0: number; x1: number; y1: number; sumX: number; sumY: number }
+    >();
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const label = labels[y * width + x];
@@ -231,4 +234,75 @@ export function maskOfCandidate(found: Found, id: number): Mask {
     const mask = createMask(found.width, found.height);
     for (let i = 0; i < found.labels.length; i++) if (found.labels[i] === id) mask.data[i] = 1;
     return mask;
+}
+
+/** 앱(빠른 등록)이 쓰는 찾기 설정 — 작은 덩어리를 시험 화면보다 더 걸러, 물건 하나뿐인 사진에 여럿이라고 잘못 알리지 않게 한다 */
+export const GOODS_OPTIONS: FindOptions = { relShare: 0.1 };
+
+/** 사진 크기에 대한 0~1 사각형 */
+export interface Region {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+/** 후보를 담는 사각형. 둘레를 상자의 긴 변의 `pad` 만큼 넓히고 사진 안으로 맞춘다 */
+export function regionOf(found: Found, candidate: Candidate, pad = 0.08): Region {
+    const { box } = candidate;
+    const margin = Math.max(box.width, box.height) * pad;
+    const x0 = Math.max(0, box.x - margin);
+    const y0 = Math.max(0, box.y - margin);
+    const x1 = Math.min(found.width, box.x + box.width + margin);
+    const y1 = Math.min(found.height, box.y + box.height + margin);
+    return {
+        x: x0 / found.width,
+        y: y0 / found.height,
+        width: (x1 - x0) / found.width,
+        height: (y1 - y0) / found.height,
+    };
+}
+
+const smoothstep = (low: number, high: number, value: number) => {
+    const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
+    return t * t * (3 - 2 * t);
+};
+
+/**
+ * 후보 하나를 `region` 만큼 잘라 `width`×`height` 마스크로 늘린다. 후보를 센 칸은 거칠어서(긴 변 384),
+ * 번호표를 0/1 로 보고 둘레 네 칸을 섞은 뒤 가장자리를 다듬어 계단이 지지 않게 한다.
+ */
+export function regionMask(found: Found, id: number, region: Region, width: number, height: number): Mask {
+    const out = createMask(width, height);
+    const { labels, width: fw, height: fh } = found;
+    const at = (x: number, y: number) =>
+        labels[Math.min(fh - 1, Math.max(0, y)) * fw + Math.min(fw - 1, Math.max(0, x))] === id ? 1 : 0;
+    for (let y = 0; y < height; y++) {
+        const fy = (region.y + ((y + 0.5) / height) * region.height) * fh - 0.5;
+        const y0 = Math.floor(fy);
+        const ty = fy - y0;
+        for (let x = 0; x < width; x++) {
+            const fx = (region.x + ((x + 0.5) / width) * region.width) * fw - 0.5;
+            const x0 = Math.floor(fx);
+            const tx = fx - x0;
+            const top = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx;
+            const bottom = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
+            out.data[y * width + x] = smoothstep(0.3, 0.7, top * (1 - ty) + bottom * ty);
+        }
+    }
+    return out;
+}
+
+/** 두 마스크(같은 크기)의 물건인 곳이 얼마나 겹치는가(0~1, 합집합 대비 교집합) */
+export function overlapRatio(a: Mask, b: Mask, threshold = 0.5): number {
+    if (a.width !== b.width || a.height !== b.height) throw new Error("마스크 크기가 달라요");
+    let both = 0;
+    let either = 0;
+    for (let i = 0; i < a.data.length; i++) {
+        const inA = a.data[i] >= threshold;
+        const inB = b.data[i] >= threshold;
+        if (inA || inB) either += 1;
+        if (inA && inB) both += 1;
+    }
+    return either === 0 ? 0 : both / either;
 }

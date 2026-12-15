@@ -1,4 +1,4 @@
-import type { Candidate, Found } from "./candidates";
+import type { Candidate, Found } from "./goods";
 
 /*
  * 후보를 화면에 그리는 일(#483). 계산은 candidates.ts 가 하고, 여기서는 캔버스에 색을 입히거나 후보 하나를 오려 그리기만 한다.
