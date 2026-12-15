@@ -166,12 +166,42 @@ const FORM: readonly FormField[] = [
     },
 ];
 
+/**
+ * 모델이 모르기 쉬운 작은 굿즈 시리즈를 생김새로 알아보게 하는 단서(#501). 사용자가 2026-12-15 에 보여 준 그림과 말만 적는다 —
+ * 미스터 두낫띵은 흰색, 바덕이는 노란색, 스미스키는 형광색(야광)이라고 알려 주었다. 확인하지 못한 특징은 넣지 않는다.
+ * 시리즈를 더할 때는 사용자에게 받은 그림·설명을 그대로 옮기고, 닮은 것끼리는 색처럼 가르는 기준(`colour`)을 함께 적는다.
+ */
+const KNOWN_LINES = [
+    {
+        name: "미스터 두낫띵 (Mr. Donothing, Korea)",
+        short: "미스터 두낫띵",
+        look: "a plain white, smooth, tall bean- or ghost-shaped body whose head melts into the body, with two tiny dot eyes, no mouth and thin arms hanging down",
+        colour: "white",
+    },
+    {
+        name: "바덕이 (Korea)",
+        short: "바덕이",
+        look: "a pale-yellow, round, chubby duck-like body with an orange beak and small orange feet",
+        colour: "yellow",
+    },
+    {
+        name: "스미스키 (Smiski, Japan)",
+        short: "스미스키",
+        look: "small humanoid figures with a round head and dot eyes, in glow-in-the-dark pale yellow-green; the name SMISKI is often printed on the box or in the picture",
+        colour: "fluorescent yellow-green",
+    },
+] as const;
+
 export const SYSTEM = [
     "You look at one photo of a collectible item that was cut out from its background and placed on white.",
     "The users are collectors in Korea. They register goods from every country, so never assume that an item is Japanese. Typical items:",
     "- anime, manga and game goods; VTuber goods (hololive, NIJISANJI and others); idol goods (K-pop and Japanese idols: photocards, albums, light sticks, slogans);",
     "- character goods from Korea (Kakao Friends such as 라이언 and 어피치, LINE Friends and BT21, 뽀로로, 몰랑이, 미스터 두낫띵, 바덕이), Japan (Sanrio, San-X, Pokémon, 치이카와, Sonny Angel, Smiski), China (Pop Mart, 52TOYS) and the US and Europe (Funko, Disney, Miffy);",
     "- capsule toys (gacha), blind box figures, plush toys, keychains, acrylic stands, can badges, stickers, trading cards, keycaps, miniatures.",
+    "",
+    "You may not know the small lines below, so recognize them by their look:",
+    ...KNOWN_LINES.map((line) => `- ${line.name}: ${line.look}.`),
+    `Tell them apart by colour first: ${KNOWN_LINES.map((line) => `${line.colour} is ${line.short}`).join(", ")}. When the colour or shape is not clear, answer the most likely one in \`title\` and list the others in \`alternatives\`.`,
     "",
     "The app has a registration form for items. Fill each field of the form below only when you can tell its value from the photo, and write names in Korean except in the original-language fields. Return an empty string for every field you cannot tell (an empty array for a list field). Each field is independent: fill the ones you can tell even if you cannot tell the others.",
     "The form also has price, quantity, gift, storage place, purchase date and purchase place. They cannot be seen in a photo, so they are not part of your answer.",

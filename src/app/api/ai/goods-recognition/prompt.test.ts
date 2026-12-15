@@ -162,6 +162,24 @@ describe("물건 알아보기 프롬프트 (#378)", () => {
         expect(SYSTEM).toMatch(/shows only a person/);
     });
 
+    it("모델이 모르기 쉬운 작은 굿즈는 사용자가 보여 준 생김새로 알아보게 하고, 색으로 먼저 가르게 한다 (#501)", () => {
+        expect(SYSTEM).toMatch(/recognize them by their look/);
+        expect(SYSTEM).toMatch(
+            /^- 미스터 두낫띵 \(Mr\. Donothing, Korea\): a plain white, smooth, tall bean- or ghost-shaped body.*no mouth/m,
+        );
+        expect(SYSTEM).toMatch(/^- 바덕이 \(Korea\): a pale-yellow, round, chubby duck-like body with an orange beak/m);
+        expect(SYSTEM).toMatch(/^- 스미스키 \(Smiski, Japan\): .*glow-in-the-dark pale yellow-green/m);
+        expect(SYSTEM).toMatch(
+            /Tell them apart by colour first: white is 미스터 두낫띵, yellow is 바덕이, fluorescent yellow-green is 스미스키\./,
+        );
+        expect(SYSTEM).toMatch(/answer the most likely one in `title` and list the others in `alternatives`/);
+    });
+
+    it("굿즈 단서는 양식 설명보다 앞에 있다 — 무엇을 알아볼지 먼저 알려 준다 (#501)", () => {
+        expect(SYSTEM.indexOf("recognize them by their look")).toBeGreaterThan(SYSTEM.indexOf("Typical items"));
+        expect(SYSTEM.indexOf("recognize them by their look")).toBeLessThan(SYSTEM.indexOf("Form fields"));
+    });
+
     it("한 값은 50자까지 — 한국어로 옮기면 길어진다 (#501)", () => {
         expect(SYSTEM).toMatch(/Each value is at most 50 characters/);
     });
