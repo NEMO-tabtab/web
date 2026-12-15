@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { GACHA_CATEGORIES, goodsRecognitionSchema } from "@/lib/ai/goodsRecognition";
+import { GACHA_CATEGORIES, MAX_OTHER_KINDS, goodsRecognitionSchema } from "@/lib/ai/goodsRecognition";
 
 import { RESPONSE_SCHEMA, SYSTEM, USER_TEXT } from "./prompt";
 
@@ -12,11 +12,27 @@ describe("물건 알아보기 프롬프트 (#378)", () => {
         expect(RESPONSE_SCHEMA.required).toEqual(keys);
     });
 
-    it("모든 칸에 설명이 있다", () => {
-        for (const property of Object.values(RESPONSE_SCHEMA.properties)) {
-            expect(property).toMatchObject({ type: "string" });
+    it("모든 칸에 설명이 있다. 다른 후보만 문자열의 목록이고 나머지는 문자열이다", () => {
+        for (const [key, property] of Object.entries(RESPONSE_SCHEMA.properties)) {
+            expect(property).toMatchObject(
+                key === "otherKinds"
+                    ? { type: "array", items: { type: "string" }, maxItems: MAX_OTHER_KINDS }
+                    : { type: "string" },
+            );
             expect((property as { description: string }).description.length).toBeGreaterThan(20);
         }
+    });
+
+    it("다른 후보는 같은 목록에서만, 가장 알맞은 것을 되풀이하지 않고, 애매할 때만 고르게 한다 (#493)", () => {
+        const other = (RESPONSE_SCHEMA.properties.otherKinds as { description: string }).description;
+
+        expect(other).toMatch(/Choose only from the list of common gacha categories given for `kind`/);
+        expect(other).toMatch(/never repeat `kind`/);
+        expect(other).toMatch(/only when there is real doubt/);
+        expect(other).toMatch(/Return an empty array/);
+        expect(SYSTEM).toMatch(/an empty array for a list field/);
+        // 모르는 칸·물건이 아닌 사진은 빈 값으로 답하게 한다 — 목록 칸도 같다
+        expect(SYSTEM).toMatch(/return empty strings \(and an empty array\) for all fields/);
     });
 
     it("가챠 카테고리를 먼저 고르게 하고, 목록에 없으면 직접 정하되 '기타'는 막는다", () => {

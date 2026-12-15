@@ -64,6 +64,13 @@ import { useProductRoom } from "@/lib/quota/useProductRoom";
 import { track } from "@/lib/stats";
 import { editableName, nameOrUnnamed } from "@/lib/quickAdd";
 import { GACHA_LABEL, isGacha } from "@/lib/gacha";
+import {
+    OTHER_CATEGORY,
+    categoryChips,
+    isPlaceholderCategory,
+    recommendedCategories,
+    usedCategories,
+} from "@/lib/categories";
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
 import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
@@ -73,8 +80,6 @@ import { BarcodeShareDialog } from "./BarcodeShareDialog";
 import { EMPTY_LISTING, ListingField, type ListingDraft } from "./ListingField";
 import { OriginField } from "./OriginField";
 import { SeriesField } from "./SeriesField";
-
-const CATEGORIES = ["전자기기", "가구", "의류", "도서", "기타"];
 
 /**
  * 제품 상태는 이모지 없이 낱말만 쓴다 — 손그림 시스템의 색은 먹 하나뿐이라
@@ -125,7 +130,7 @@ const EMPTY_FORM: FormState = {
     price: "",
     count: "1",
     isGift: false,
-    category: "전자기기",
+    category: OTHER_CATEGORY,
     status: "GOOD",
     place: "",
     modelName: "",
@@ -278,10 +283,16 @@ export default function ProductForm(props: ProductFormProps) {
     });
     /** 이 화면에서 카테고리를 직접 골랐는가 — 고른 카테고리는 AI 가 바꾸지 않는다 */
     const categoryPicked = useRef(false);
+    /** AI 가 알려 준 카테고리(#493) — 가장 알맞은 것이 앞이다. 'AI 추천' 줄에 보여 주고, 누르면 그것으로 바꾼다 */
+    const [aiCategories, setAiCategories] = useState<string[]>([]);
+    /** 수정 화면을 열 때의 카테고리 — 다른 칩을 눌러도 선택지에서 사라지지 않게 한다 */
+    const initialCategory = props.mode === "edit" ? props.product.category : "";
 
     // 전에 적은 시리즈 — 칩으로 골라 다시 적지 않게 한다
     const allProducts = useProducts();
     const seriesSuggestions = useMemo(() => mySeries(allProducts ?? []), [allProducts]);
+    // 전에 쓴 카테고리 — AI 추천이었던 "카드" 등을 다음 등록에서도 바로 고르게 한다
+    const usedCategoryNames = useMemo(() => usedCategories(allProducts ?? []), [allProducts]);
     // 이름이 그대로일 때 이을 id 의 출처. 굿즈샵 기기를 고르면 그 시리즈로 바뀐다
     const knownCatalog = useRef<ProductCatalog | null>(
         props.mode === "edit" ? (props.product.catalog ?? null) : (props.fromWish?.catalog ?? null),
@@ -403,13 +414,13 @@ export default function ProductForm(props: ProductFormProps) {
             return;
         }
 
-        // 정해진 다섯 가지는 굿즈의 종류가 아니라서 AI 가 알아본 종류로 바꾼다. 직접 고른 것과 전에 넣은 종류는 둔다
-        const keepCategory = (form: FormState) =>
-            categoryPicked.current || !(CATEGORIES.includes(form.category) || !form.category.trim());
+        // 비었거나 '기타'·예전 선택지(전자기기 등)처럼 처음부터 들어 있던 값이면 AI 가 알아본 종류로 바꾼다. 직접 고른 것과 전에 정한 종류는 둔다
+        const keepCategory = (form: FormState) => categoryPicked.current || !isPlaceholderCategory(form.category);
         const { filled } = fillRegistration(formDataRef.current, answer.fill, {
             keepCategory: keepCategory(formDataRef.current),
         });
         setFormData((prev) => fillRegistration(prev, answer.fill, { keepCategory: keepCategory(prev) }).next);
+        setAiCategories(recommendedCategories(answer.fill));
         nameInputRef.current?.setCustomValidity("");
         // 브랜드·메모는 접힌 상세 정보 안에 있다 — 채웠으면 펼쳐서 보여 준다
         if (filled.includes("브랜드") || filled.includes("메모")) setShowMoreInfo(true);
@@ -427,6 +438,12 @@ export default function ProductForm(props: ProductFormProps) {
 
     const updateFormData = <K extends keyof FormState>(field: K, value: FormState[K]) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
+    };
+
+    /** 카테고리 칩과 'AI 추천' 칩이 함께 쓴다. 직접 고른 것은 이 뒤로 AI 가 바꾸지 않는다 */
+    const pickCategory = (category: string) => {
+        categoryPicked.current = true;
+        updateFormData("category", category);
     };
 
     /** 뽑은 곳을 고르면 그 단의 시리즈로 비어 있는 칸만 채운다 — 사용자가 적은 칸은 건드리지 않는다 */
@@ -774,23 +791,35 @@ export default function ProductForm(props: ProductFormProps) {
                             카테고리
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {/* 정해진 다섯 가지 밖의 카테고리(AI 가 채운 "인형" 등)도 고른 것으로 보이게 한다 */}
-                            {(CATEGORIES.includes(formData.category) || !formData.category.trim()
-                                ? CATEGORIES
-                                : [...CATEGORIES, formData.category]
-                            ).map((cat) => (
-                                <Chip
-                                    key={cat}
-                                    selected={formData.category === cat}
-                                    onClick={() => {
-                                        categoryPicked.current = true;
-                                        updateFormData("category", cat);
-                                    }}
-                                >
+                            {/* 흔한 종류 + 전에 쓴 것 + 지금 고른 것(예전 선택지·AI 가 정한 종류) + 기타 */}
+                            {categoryChips(formData.category, [...usedCategoryNames, initialCategory]).map((cat) => (
+                                <Chip key={cat} selected={formData.category === cat} onClick={() => pickCategory(cat)}>
                                     {cat}
                                 </Chip>
                             ))}
                         </div>
+                        {aiCategories.length > 0 && (
+                            <div className="mt-3" role="group" aria-labelledby="product-category-ai-label">
+                                <p
+                                    id="product-category-ai-label"
+                                    className="mb-2 block text-xs font-bold text-ink-soft"
+                                >
+                                    AI 추천
+                                </p>
+                                <div className="flex flex-wrap gap-2">
+                                    {aiCategories.map((cat) => (
+                                        // 값을 넣어 주는 추천 칩 — 꺼짐 색(모래)이 아니라 종이색이고, 고른 것만 먹으로 채운다
+                                        <Chip
+                                            key={cat}
+                                            selected={formData.category === cat ? true : undefined}
+                                            onClick={() => pickCategory(cat)}
+                                        >
+                                            {cat}
+                                        </Chip>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </Card>
 
@@ -986,6 +1015,7 @@ export default function ProductForm(props: ProductFormProps) {
                     onEdit={() => setCutoutMode("edit")}
                     // 기록에 바로 쓰지 않고 이 화면의 칸에 넣는다 — "수정 완료"를 눌러야 저장한다
                     onFill={(fill) => {
+                        setAiCategories(recommendedCategories(fill));
                         setFormData((prev) => ({
                             ...prev,
                             name: fill.name,
