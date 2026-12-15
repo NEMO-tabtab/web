@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Gaegu } from "next/font/google";
 
 import AppChrome from "./components/AppChrome";
+import ContentFrame from "./components/ContentFrame";
 import LaunchSplash from "./components/LaunchSplash";
 import ModelPrefetcher from "./components/ModelPrefetcher";
 import ProductUpload from "./components/ProductUpload";
@@ -70,7 +71,6 @@ export default function RootLayout({
                 <script dangerouslySetInnerHTML={{ __html: LAUNCH_BOOT_SCRIPT }} />
             </head>
             <body className="font-sans">
-
                 {/* 손그림 러프 라인 — SVG 변위 필터 정의 (캐릭터·아이콘이 참조) */}
                 <svg aria-hidden="true" width="0" height="0" className="absolute">
                     <filter id="rough-line" x="-8%" y="-8%" width="116%" height="116%">
@@ -108,7 +108,7 @@ export default function RootLayout({
                         <AppChrome>
                             <BottomNavigation />
                         </AppChrome>
-                        <div className="w-full min-w-0 flex-1 pb-16 sm:pb-0">{children}</div>
+                        <ContentFrame>{children}</ContentFrame>
                     </div>
                 </TintProvider>
                 <StoragePersist />

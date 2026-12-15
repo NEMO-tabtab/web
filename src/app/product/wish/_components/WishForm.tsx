@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { Button, Icon, Input, Text, Textarea } from "@/components/common";
+import { ActionBar, Button, Icon, Input, Text, Textarea } from "@/components/common";
 import { PriceInput } from "@/components/common/PriceInput";
 import { SeriesField } from "@/app/product/components/SeriesField";
 import { useSession } from "@/lib/auth/useSession";
@@ -34,13 +34,15 @@ export interface WishFormProps {
     submitLabel: string;
     /** `image` 는 그림을 바꿨을 때만 넘긴다(null = 뺐다) */
     onSubmit: (input: WishInput, image: Blob | null | undefined) => Promise<void>;
+    /** 고칠 때 저장 바 바로 위에 놓을 것(찜 지우기 등). 실수로 누르면 곤란한 것은 바 안이 아니라 여기에 둔다 */
+    aboveBar?: React.ReactNode;
 }
 
 /**
  * 찜을 담고 고치는 칸(#218). 새로 담을 때는 이름 칸만 보이고, 나머지는 펼쳐서 적는다 —
  * 가게에 서서도 몇 초 만에 담을 수 있어야 한다.
  */
-export function WishForm({ wish, submitLabel, onSubmit }: WishFormProps) {
+export function WishForm({ wish, submitLabel, onSubmit, aboveBar }: WishFormProps) {
     const loggedIn = useSession() !== null;
     const showLinkImage = useLinkImageOn();
     const products = useProducts();
@@ -256,10 +258,18 @@ export function WishForm({ wish, submitLabel, onSubmit }: WishFormProps) {
                 </Text>
             )}
 
-            <div className="flex items-center justify-between gap-3">
-                {wish ? (
-                    <span />
-                ) : (
+            {wish ? (
+                <>
+                    {aboveBar}
+                    {/* 길게 고치므로 저장은 화면 아래에 붙인다(#497). 목록 위에서 이름만 적어 담을 때는 아래 줄 그대로 */}
+                    <ActionBar>
+                        <Button type="submit" fullWidth size="lg" isLoading={saving} className="font-display text-lg">
+                            {submitLabel}
+                        </Button>
+                    </ActionBar>
+                </>
+            ) : (
+                <div className="flex items-center justify-between gap-3">
                     <Button
                         type="button"
                         variant="ghost"
@@ -269,11 +279,11 @@ export function WishForm({ wish, submitLabel, onSubmit }: WishFormProps) {
                     >
                         {open ? "접기" : "더 적기 (선택)"}
                     </Button>
-                )}
-                <Button type="submit" disabled={saving}>
-                    {submitLabel}
-                </Button>
-            </div>
+                    <Button type="submit" disabled={saving}>
+                        {submitLabel}
+                    </Button>
+                </div>
+            )}
         </form>
     );
 }

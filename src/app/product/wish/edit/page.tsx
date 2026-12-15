@@ -48,10 +48,12 @@ function EditWish() {
                             await updateWish(wish.id, input, image);
                             router.push(LIST);
                         }}
+                        aboveBar={
+                            <Button variant="ghost" fullWidth onClick={() => setConfirming(true)}>
+                                찜 지우기
+                            </Button>
+                        }
                     />
-                    <Button variant="ghost" fullWidth onClick={() => setConfirming(true)}>
-                        찜 지우기
-                    </Button>
                     <Modal
                         open={confirming}
                         onClose={() => setConfirming(false)}

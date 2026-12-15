@@ -127,8 +127,9 @@ export default function BarcodeScanner() {
 
     return (
         // 한 화면에 다 들어오게 높이를 화면에 맞춘다 — 카메라를 대고 있는데 화면이 위아래로 움직이면 쓰기 어렵다.
-        // 빼는 값은 루트 레이아웃이 하단 탭 바 자리로 비워 둔 4rem(좁은 화면)과 홈 표시줄 영역이다.
-        <PageShell className="flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] flex-col items-center gap-4 pb-4 sm:h-dvh">
+        // 이 화면은 하단 메뉴를 숨기는 몰입 화면이라 루트 레이아웃이 메뉴 자리를 비워 두지 않는다(#497). 화면 높이를 다 쓰고,
+        // 아래에 홈 표시줄 영역만 더한다. 스캔 버튼이 화면 맨 아래에 놓인다.
+        <PageShell className="flex h-dvh flex-col items-center gap-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <PageHeader
                 title="바코드 스캐너"
                 description="굿즈 바코드를 인식해 정보를 자동으로 채웁니다."

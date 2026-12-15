@@ -4,7 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Button, Card, Heading, Icon, Input, PageHeader, PageShell, Section, Text } from "@/components/common";
+import {
+    ActionBar,
+    Button,
+    Card,
+    Heading,
+    Icon,
+    Input,
+    PageHeader,
+    PageShell,
+    Section,
+    Text,
+} from "@/components/common";
 import { PriceInput } from "@/components/common/PriceInput";
 import { cn } from "@/lib/cn";
 import { useAiAccess } from "@/lib/ai/useAiAccess";
@@ -472,14 +483,14 @@ export default function QuickAddPage() {
                 )}
             </Card>
 
-            {error && (
-                <Text size="sm" tone="danger" weight="bold" role="alert">
-                    {error}
-                </Text>
-            )}
-
-            {/* 화면당 먹 채움 버튼은 하나 — 기록하기가 그 자리를 가져간다 */}
-            <div className="space-y-2 pt-2">
+            {/* 화면당 먹 채움 버튼은 하나 — 기록하기가 그 자리를 가져간다. 사진이 많아져도 늘 보이게 화면 아래에 붙이고,
+                버튼이 못 눌리는 까닭과 저장하지 못한 안내도 함께 보인다(#497) */}
+            <ActionBar>
+                {error && (
+                    <Text size="sm" tone="danger" weight="bold" role="alert">
+                        {error}
+                    </Text>
+                )}
                 {unnamedWithoutPhoto > 0 && (
                     <Text size="xs" tone="danger" role="alert">
                         사진을 남기지 않는 물건 {unnamedWithoutPhoto}개에 이름을 적어 주세요.
@@ -499,7 +510,7 @@ export default function QuickAddPage() {
                           ? `${savable}개 기록하기`
                           : "사진을 먼저 넣어 주세요"}
                 </Button>
-            </div>
+            </ActionBar>
         </PageShell>
     );
 }

@@ -6,6 +6,9 @@
  * 이들은 `@/components/common/Tabs` 처럼 직접 경로로 import 할 것.
  */
 
+export { ActionBar } from "./ActionBar";
+export type { ActionBarProps } from "./ActionBar";
+
 export { Badge, badgeSizes, badgeVariants } from "./Badge";
 export type { BadgeProps, BadgeVariant } from "./Badge";
 

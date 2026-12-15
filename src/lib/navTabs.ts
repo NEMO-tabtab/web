@@ -42,3 +42,11 @@ export function isTabActive(href: string, pathname: string): boolean {
     if (href === "/product") return pathname === "/product" || pathname === "/product/wish";
     return pathname.startsWith(href);
 }
+
+/**
+ * 이 화면 아래에 하단 메뉴 자리(좁은 화면에서 떠 있는 바)를 비워 두는가. 메뉴를 숨기는 몰입 화면에서는 비우지 않는다 —
+ * 비워 두면 화면 아래에 붙는 저장 바(ActionBar)가 화면 끝에 닿지 못하고 쓸모없는 빈 띠가 남는다(#497)
+ */
+export function reservesNavSpace(pathname: string): boolean {
+    return !isImmersive(pathname);
+}

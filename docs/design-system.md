@@ -84,6 +84,13 @@
 - 강도: 권장 / 확인: 리뷰(글꼴 파일과 라이선스는 자동 `fonts.test.ts`)
 - 예시: `src/components/common/Digits.tsx`가 칸을 만들고(`.font-display .digit`, `globals.css`), `Price`가 쓴다. 개구체는 `src/app/layout.tsx`에서 받고, 나눔스퀘어라운드는 앱에 담은 `public/fonts/nanum-square-round/`(SIL OFL, 라이선스 파일을 함께 둔다)를 `globals.css`의 `@font-face`가 부른다.
 
+**U11. 긴 화면의 저장 버튼은 화면 아래에 붙이고, 삭제는 그 위에 둔다**
+- 규칙: 스크롤해야 끝이 보이는 입력 화면(등록·수정·빠른 등록·찜 고치기)의 주 버튼 하나(먹 채움)는 `ActionBar`에 담아 화면 맨 아래에 붙인다. 바에는 그 버튼과 그 버튼이 왜 못 눌리는지·왜 저장하지 못했는지 알리는 글만 둔다. 삭제처럼 되돌리기 어려운 버튼은 바 위 본문에 두고 바에 넣지 않는다(실수로 누르기 쉽다). 바는 하단 메뉴를 숨기는 몰입 화면(`isImmersive`)에서만 쓴다 — 메뉴가 보이는 화면에서는 떠 있는 메뉴와 겹친다. 한두 칸짜리 짧은 폼, 모달·카드 안의 버튼은 붙이지 않는다. 바는 페이지(`PageShell`)나 폼의 맨 끝 자식으로 둔다.
+- 이유: P5. 칸이 많은 화면에서 저장 버튼이 맨 아래에 있으면 스크롤해야 보이고, 사진이 늘어나는 빠른 등록은 버튼이 점점 밀려 내려갔다(#497). 휴대폰은 엄지가 닿는 아래쪽에 두는 것이 가장 편하다.
+- 태블릿: `sm`(640px) 이상에서는 화면 전체 폭이 아니라 본문 폭(`max-w-3xl`) 안에서 위쪽 모서리가 둥근 종이 조각이 되고, 버튼은 `max-w-md`로 가운데에 모은다. 넓은 화면에서 버튼이 끝없이 길어지지 않게 하려는 것이다. 몰입 화면에는 왼쪽 메뉴도 없어 본문이 화면 가운데에 있다. 내용이 화면보다 짧아도 바는 내용 바로 밑이 아니라 화면 바닥에 있다(`fixed`).
+- 강도: 권장 / 확인: 리뷰(몰입 화면 판별은 `src/lib/navTabs.test.ts`)
+- 예시: `src/components/common/ActionBar.tsx`, `src/app/product/components/ProductForm.tsx`(삭제는 바 위), `src/app/product/quick/page.tsx`(오류 글이 바 안). 몰입 화면에서는 루트가 하단 메뉴 자리(`pb-16`)를 비우지 않는다(`src/app/components/ContentFrame.tsx`).
+
 ## 앱 색 (#153)
 
 등록한 물건 사진의 색으로 앱 일부를 물들입니다. 계산은 `src/lib/tint/`, 칠하는 곳은 `src/app/globals.css`의 "앱 색" 변수입니다.
