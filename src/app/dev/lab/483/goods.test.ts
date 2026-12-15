@@ -13,7 +13,7 @@ import {
     maskOfCandidate,
     readingOrder,
     removeCandidate,
-} from "./candidates";
+} from "@/lib/cutout/goods";
 import { SCENES, SCENE_HEIGHT, SCENE_WIDTH, autoCount, sceneById, sceneMask, type Shape } from "./sample";
 
 /** 사각형을 1로 채운 마스크 */
@@ -90,7 +90,8 @@ describe("findCandidates", () => {
     it("임계값을 올리면 흐린 부분이 빠진다", () => {
         const mask = withRects(100, 60, [[10, 10, 30, 30]]);
         // 가운데는 진하고 둘레는 흐린 물건
-        for (let y = 10; y < 40; y++) for (let x = 10; x < 40; x++) mask.data[y * 100 + x] = x < 15 || x >= 35 ? 0.6 : 1;
+        for (let y = 10; y < 40; y++)
+            for (let x = 10; x < 40; x++) mask.data[y * 100 + x] = x < 15 || x >= 35 ? 0.6 : 1;
         const loose = findCandidates(mask, { threshold: 0.5 }).candidates[0];
         const tight = findCandidates(mask, { threshold: 0.8 }).candidates[0];
         expect(tight.area).toBeLessThan(loose.area);

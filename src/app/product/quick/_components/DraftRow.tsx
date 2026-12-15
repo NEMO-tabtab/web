@@ -49,6 +49,10 @@ export interface DraftRowProps {
     commonPrice: string;
     /** 이미 있는 것 같다는 말(막지 않는다) */
     warnings?: string[];
+    /** 오리면서 알아본, 이 사진 안의 물건 수(둘 이상일 때만, #495) */
+    goods?: number;
+    /** 이 사진을 물건마다 나누는 창을 연다. 없으면 나눌 수 없는 사진이다(오리는 도구가 아직 없거나 사진을 남기지 않기로 함) */
+    onSplit?: () => void;
     onChange: (change: Partial<Draft>) => void;
     onRemove: () => void;
 }
@@ -61,6 +65,8 @@ export function DraftRow({
     aiReady = false,
     commonPrice,
     warnings,
+    goods,
+    onSplit,
     onChange,
     onRemove,
 }: DraftRowProps) {
@@ -105,15 +111,17 @@ export function DraftRow({
                             {warning}
                         </Text>
                     ))}
-                    <button
-                        type="button"
-                        className="text-xs text-ink-soft underline focus-visible:outline-3 focus-visible:outline-ink"
-                        aria-expanded={open}
-                        aria-label={`${number} 값·날짜`}
-                        onClick={() => setOpen((prev) => !prev)}
-                    >
-                        값·날짜
-                    </button>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <button
+                            type="button"
+                            className="text-xs text-ink-soft underline focus-visible:outline-3 focus-visible:outline-ink"
+                            aria-expanded={open}
+                            aria-label={`${number} 값·날짜`}
+                            onClick={() => setOpen((prev) => !prev)}
+                        >
+                            값·날짜
+                        </button>
+                    </div>
                 </div>
                 <Button
                     variant="ghost"
@@ -124,6 +132,22 @@ export function DraftRow({
                     onClick={onRemove}
                 />
             </div>
+            {onSplit && goods !== undefined && goods >= 2 && (
+                <div className="flex items-center justify-between gap-2 rounded-nemo bg-cream px-3 py-2">
+                    <Text size="xs" weight="bold" role="status" className="break-keep">
+                        이 사진에서 물건 {goods}개를 찾았어요
+                    </Text>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        className="shrink-0"
+                        aria-label={`${number} 골라서 나누기`}
+                        onClick={onSplit}
+                    >
+                        골라서 나누기
+                    </Button>
+                </div>
+            )}
             {open && (
                 <div className="space-y-2 rounded-nemo bg-cream px-3 py-3">
                     <div className="grid grid-cols-2 gap-2">
@@ -149,6 +173,23 @@ export function DraftRow({
                     <Text size="xs" tone="muted">
                         주문 화면처럼 이름·주소가 보이는 사진은 남기지 않을 수 있어요.
                     </Text>
+                    {/* 물건이 여럿 보이면 위에서 알린다. 못 알아본 사진은 여기서 손으로 연다 */}
+                    {onSplit && (
+                        <div className="flex items-center justify-between gap-2">
+                            <Text size="xs" tone="muted" className="break-keep">
+                                한 사진에 물건이 여럿이면 나눠 담을 수 있어요.
+                            </Text>
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                className="shrink-0"
+                                aria-label={`${number} 여러 개 나누기`}
+                                onClick={onSplit}
+                            >
+                                여러 개 나누기
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
         </li>

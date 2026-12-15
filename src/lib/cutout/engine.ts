@@ -1,6 +1,7 @@
 import { isAssetCached } from "@/lib/models/prefetch";
 import { assetBytes, findAsset } from "@/lib/models/registry";
 
+import { GOODS_OPTIONS, findCandidates, type Found } from "./goods";
 import { componentsAt, coverage, keepSoft, normalizeRange, resizeMask, type Mask } from "./mask";
 import { loadToCanvas, maskToPng } from "./render";
 
@@ -184,6 +185,15 @@ export function saliencyOf(source: HTMLCanvasElement): Promise<Mask> {
     });
 }
 
+/** 모델이 본 지도에서 오린 모양을 만든다. 쓸 만하지 않으면 null */
+async function cutoutFromSoft(soft: Mask, startedAt: number): Promise<AutoCutout | null> {
+    // 가장 큰 덩어리 둘레만 남겨 부스러기를 치운다. 가장자리의 부드러움은 그대로 둔다
+    const mask = keepSoft(soft, componentsAt(soft, []));
+    const share = coverage(mask);
+    if (!isUsableCutout(share)) return null;
+    return { mask, png: await maskToPng(mask), coverage: share, runMs: Math.round(performance.now() - startedAt) };
+}
+
 /**
  * 사진에서 물건을 자동으로 오린다. 준비되지 않았으면 먼저 준비한다(prepareCutter).
  * 쓸 만하지 않으면(isUsableCutout) null — 이때는 아무것도 저장하지 않는다.
@@ -193,11 +203,27 @@ export function autoCutout(photo: Blob): Promise<AutoCutout | null> {
         await prepareCutter();
         const startedAt = performance.now();
         const source = await loadToCanvas(photo);
+        return cutoutFromSoft(await runSaliency(source), startedAt);
+    });
+}
+
+export interface CutoutAndGoods {
+    /** 가장 두드러진 물건을 오린 모양. 쓸 만하지 않으면 null */
+    cutout: AutoCutout | null;
+    /** 같은 지도에서 찾은 물건 후보들(#495) */
+    found: Found;
+}
+
+/**
+ * `autoCutout` 과 같은 한 번의 모델 실행으로 사진 안의 물건 후보도 함께 찾는다 — 사진 한 장에 물건이 여럿인지 알리려고
+ * 모델을 한 번 더 돌리지 않게.
+ */
+export function autoCutoutAndGoods(photo: Blob): Promise<CutoutAndGoods> {
+    return enqueue(async () => {
+        await prepareCutter();
+        const startedAt = performance.now();
+        const source = await loadToCanvas(photo);
         const soft = await runSaliency(source);
-        // 가장 큰 덩어리 둘레만 남겨 부스러기를 치운다. 가장자리의 부드러움은 그대로 둔다
-        const mask = keepSoft(soft, componentsAt(soft, []));
-        const share = coverage(mask);
-        if (!isUsableCutout(share)) return null;
-        return { mask, png: await maskToPng(mask), coverage: share, runMs: Math.round(performance.now() - startedAt) };
+        return { cutout: await cutoutFromSoft(soft, startedAt), found: findCandidates(soft, GOODS_OPTIONS) };
     });
 }
