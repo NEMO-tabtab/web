@@ -42,8 +42,9 @@ export function RecentStack({ products, rest }: RecentStackProps) {
                 aria-roledescription="carousel"
                 aria-label="최근 등록한 물건"
                 tabIndex={0}
-                // 손가락이 가로로 움직이면 우리가 받고, 세로는 화면 스크롤에 맡긴다
-                className="relative touch-pan-y overflow-hidden rounded-nemo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                // 손가락이 가로로 움직이면 우리가 받고, 세로는 화면 스크롤에 맡긴다.
+                // isolate — 카드의 쌓임 순서(z-index 최대 300)를 이 상자 안에 가둔다. 빼면 카드가 하단 메뉴(z-40) 위에 그려져 메뉴가 눌리지 않는다(#528)
+                className="relative isolate touch-pan-y overflow-hidden rounded-nemo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 style={{ height: STAGE_HEIGHT }}
                 {...handlers}
             >

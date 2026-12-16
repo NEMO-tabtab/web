@@ -92,6 +92,12 @@
 - 강도: 권장 / 확인: 리뷰(몰입 화면 판별은 `src/lib/navTabs.test.ts`)
 - 예시: `src/components/common/ActionBar.tsx`, `src/app/product/components/ProductForm.tsx`(삭제는 바 위), `src/app/product/quick/page.tsx`(오류 글이 바 안). 몰입 화면에서는 루트가 하단 메뉴 자리(`pb-16`)를 비우지 않는다(`src/app/components/ContentFrame.tsx`).
 
+**U12. 본문 안에서 쓰는 쌓임 순서는 그 묶음 안에 가둔다**
+- 규칙: 화면 위에 떠 있는 것의 순서는 정해 둔 값만 쓴다 — 저장 바 `z-30`, 하단 메뉴 `z-40`, 모달 `z-50`, 알림 `z-[60]`, 저장 반응 `z-[70]`. 본문 안에서 무엇이 위에 놓이는지를 정하려고 `z-index`를 쓰는 묶음(쌓인 카드, 겹치는 핀 등)은 묶음의 바깥 상자에 `isolate`를 걸어, 그 값이 묶음 밖과 견주어지지 않게 한다.
+- 이유: P5. 묶음 안의 값이 화면 전체에서 견주어지면 본문이 하단 메뉴나 저장 바 위에 그려져 눌리지 않는다. 홈의 쌓인 카드가 하단 메뉴를 가려 굿즈·등록·지도 칸이 눌리지 않은 적이 있다(#528).
+- 강도: 권장 / 확인: 자동(`src/lib/pager/stack.test.ts`가 쌓인 카드의 무대에 `isolate`가 있는지 확인한다) + 리뷰. 화면을 고친 PR은 하단 메뉴·저장 바와 겹치는 스크롤 위치에서 메뉴가 눌리는지도 확인한다.
+- 예시: `src/components/home/RecentStack.tsx`의 무대.
+
 ## 앱 색 (#153)
 
 등록한 물건 사진의 색으로 앱 일부를 물들입니다. 계산은 `src/lib/tint/`, 칠하는 곳은 `src/app/globals.css`의 "앱 색" 변수입니다.

@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { STAGE_HEIGHT, cardSize, pagePx, poseToCss, stackPose } from "./stack";
@@ -102,5 +105,40 @@ describe("poseToCss", () => {
 
     it("보이지 않는 자세는 숨긴다", () => {
         expect(poseToCss({ ...pose, visible: false }, 0).visibility).toBe("hidden");
+    });
+});
+
+/*
+ * 카드의 z-index 는 무대 안에서만 통해야 한다(#528, 디자인 규칙 U12).
+ * 무대가 가두지 않으면 카드가 하단 메뉴 위에 그려져 메뉴가 눌리지 않는다 — 화면을 띄워 보지 않고는 놓치기 쉬워 소스로 지킨다.
+ */
+describe("카드의 쌓임 순서를 무대 안에 가둔다 (#528)", () => {
+    const root = join(process.cwd(), "src");
+    const read = (path: string) => readFileSync(path, "utf8");
+
+    /** 소스 파일을 모은다(시험 파일과 `._` 리소스 포크는 뺀다) */
+    function sourceFiles(dir: string, found: string[] = []): string[] {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            if (entry.name.startsWith("._") || entry.name === "node_modules") continue;
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) sourceFiles(path, found);
+            else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) found.push(path);
+        }
+        return found;
+    }
+
+    it("카드의 z-index 는 하단 메뉴(z-40)보다 크다 — 그래서 무대가 가둬야 한다", () => {
+        expect(read(join(root, "components/common/BottomNavigation.tsx"))).toMatch(/\bz-40\b/);
+        for (const d of [-1, 0, 1, 2, 3]) expect(stackPose(d, PHONE).zIndex, `d=${d}`).toBeGreaterThan(40);
+    });
+
+    it("쌓인 카드를 그리는 화면은 무대에 isolate 를 건다", () => {
+        const screens = sourceFiles(root).filter((path) => /from "@\/lib\/pager\/useStackPager"/.test(read(path)));
+        expect(screens.length).toBeGreaterThan(0);
+        for (const path of screens) {
+            const stage = read(path).match(/ref=\{stageRef\}[\s\S]*?className="([^"]*)"/);
+            const classes = (stage?.[1] ?? "").split(/\s+/);
+            expect(classes, `${path}: 무대(ref={stageRef})에 isolate 가 없다`).toContain("isolate");
+        }
     });
 });
