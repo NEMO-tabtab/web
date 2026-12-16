@@ -6,6 +6,12 @@
  * 여기서는 읽은 값만 옮긴다 — "이 기기는 이래서 안 된다" 같은 판단은 하지 않는다.
  */
 
+/** 렌즈 하나(영상 입력 하나) — 이름과 기기 번호 */
+export interface LensEntry {
+    deviceId: string;
+    label: string;
+}
+
 export interface CameraSnapshot {
     /** 카메라 이름 (예: "camera2 0, facing back") */
     label: string;
@@ -17,8 +23,14 @@ export interface CameraSnapshot {
     capabilities: Record<string, unknown>;
     /** `getSupportedConstraints()` */
     supported: Record<string, unknown>;
-    /** 이 기기가 알려 준 카메라 이름들 — 권한을 받기 전에는 이름이 비어 있다 */
-    devices: string[];
+    /** 이 기기가 알려 준 카메라 목록 — 권한을 받기 전에는 이름과 기기 번호가 비어 있다 */
+    devices: LensEntry[];
+    /** 지금 열려 있는 렌즈의 기기 번호. 알려 주지 않으면 비워 둔다 */
+    activeDeviceId?: string;
+    /** 스캐너가 이 기기에서 기억해 둔 렌즈(`lens.ts`). 없으면 null */
+    remembered?: LensEntry | null;
+    /** '주 카메라 우선'이 켜져 있는가(`PREFER_MAIN_CAMERA`) */
+    preferMain?: boolean;
     userAgent: string;
     /** 브라우저가 알려 준 기기 모델·OS 버전. 알려 주지 않으면 비어 있다 */
     hints?: { model?: string; platformVersion?: string };
@@ -34,6 +46,14 @@ export interface ReportRow {
 }
 
 const UNKNOWN = "알려 주지 않음";
+
+/** 기기 번호는 긴 해시라 앞 여섯 글자만 보여 준다. 모르면 "?" */
+export const shortId = (deviceId: string) => (deviceId ? deviceId.slice(0, 6) : "?");
+
+/** 이름만으로 뒷면 카메라인지 본다. 권한을 받기 전(이름이 빈 경우)이나 이름에 방향이 없으면 false */
+export const isBackLabel = (label: string) => /back|rear|environment|후면/i.test(label);
+
+const lensText = (lens: LensEntry) => `${lens.label || "(이름 없음)"} [${shortId(lens.deviceId)}]`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
@@ -67,16 +87,30 @@ export function describeCamera(snapshot: CameraSnapshot): ReportRow[] {
     const { settings, capabilities, supported } = snapshot;
     const rows: ReportRow[] = [];
 
-    const backCount = snapshot.devices.filter((name) => /back|rear|environment|후면/i.test(name)).length;
+    const backCount = snapshot.devices.filter((device) => isBackLabel(device.label)).length;
     rows.push({
         label: "렌즈",
-        value: snapshot.label || "이름 없음",
+        value: `${snapshot.label || "이름 없음"}${snapshot.activeDeviceId ? ` [${shortId(snapshot.activeDeviceId)}]` : ""}`,
         note: backCount > 1 ? `뒤쪽 카메라가 ${backCount}개라 앱이 어느 렌즈를 열었는지 이름으로 봐야 해요` : undefined,
     });
     rows.push({
         label: "카메라 목록",
-        value: snapshot.devices.length > 0 ? snapshot.devices.join(" / ") : UNKNOWN,
+        value:
+            snapshot.devices.length > 0
+                ? snapshot.devices
+                      .map(
+                          (device) =>
+                              `${lensText(device)}${snapshot.activeDeviceId && device.deviceId === snapshot.activeDeviceId ? " ← 열림" : ""}`,
+                      )
+                      .join(" / ")
+                : UNKNOWN,
     });
+    if (snapshot.preferMain !== undefined) {
+        rows.push({
+            label: "주 카메라 우선",
+            value: `${snapshot.preferMain ? "켜짐" : "꺼짐"} / 기억해 둔 렌즈: ${snapshot.remembered ? lensText(snapshot.remembered) : "없음"}`,
+        });
+    }
 
     const width = toNumber(settings.width);
     const height = toNumber(settings.height);
@@ -135,9 +169,41 @@ export function describeCamera(snapshot: CameraSnapshot): ReportRow[] {
     return rows;
 }
 
-/** 사람이 복사해서 붙여 넣을 글. `tests` 는 화면에서 눌러 본 것의 기록 */
-export function formatReport(rows: ReportRow[], tests: string[] = []): string {
+/** 렌즈 하나를 열어 봤을 때의 값 — 렌즈를 바꿔 가며 견주려고 렌즈마다 한 줄로 남긴다 */
+export interface LensRecord {
+    label: string;
+    shortId: string;
+    size: string;
+    focusModes: string;
+    focusNow: string;
+    focusDistance: string;
+    zoom: string;
+    zoomNow: string;
+}
+
+export function lensRecordFrom(snapshot: CameraSnapshot): LensRecord {
+    const modes = textList(snapshot.capabilities.focusMode);
+    return {
+        label: snapshot.label || "이름 없음",
+        shortId: shortId(snapshot.activeDeviceId ?? ""),
+        size: `${snapshot.video.width}×${snapshot.video.height}`,
+        focusModes: modes && modes.length > 0 ? modes.join(",") : UNKNOWN,
+        focusNow: currentText(snapshot.settings.focusMode),
+        focusDistance: rangeText(snapshot.capabilities.focusDistance) ?? UNKNOWN,
+        zoom: rangeText(snapshot.capabilities.zoom) ?? UNKNOWN,
+        zoomNow: currentText(snapshot.settings.zoom),
+    };
+}
+
+/** 렌즈별 비교를 한 렌즈에 한 줄로. `best` 는 그 렌즈를 연 뒤의 선명도 최고(아직 못 쟀으면 없음) */
+export function formatLensLine(record: LensRecord, best: number | undefined): string {
+    return `${record.label} [${record.shortId}] ${record.size} | 초점 가능 ${record.focusModes}, 지금 ${record.focusNow} | 초점 거리 ${record.focusDistance} | 확대 ${record.zoom}, 지금 ${record.zoomNow} | 선명도 최고 ${best ?? "—"}`;
+}
+
+/** 사람이 복사해서 붙여 넣을 글. `lenses` 는 렌즈별 비교, `tests` 는 화면에서 눌러 본 것의 기록 */
+export function formatReport(rows: ReportRow[], tests: string[] = [], lenses: string[] = []): string {
     const lines = rows.map((row) => `${row.label}: ${row.value}${row.note ? `  ← ${row.note}` : ""}`);
+    if (lenses.length > 0) lines.push("", "렌즈별 비교", ...lenses.map((line) => `- ${line}`));
     if (tests.length > 0) lines.push("", "눌러 본 것", ...tests.map((line) => `- ${line}`));
     return lines.join("\n");
 }

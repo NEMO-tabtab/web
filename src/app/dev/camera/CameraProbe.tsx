@@ -2,21 +2,30 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Button, Card, PageHeader, PageShell, Section, Text } from "@/components/common";
-import { openCamera, type Camera } from "@/lib/barcode/camera";
+import { Badge, Button, Card, PageHeader, PageShell, Section, Text } from "@/components/common";
+import { listVideoInputs, openCamera, type Camera } from "@/lib/barcode/camera";
 import {
     describeCamera,
+    formatLensLine,
     formatReport,
+    isBackLabel,
+    lensRecordFrom,
     sharpnessScore,
+    shortId,
     type CameraSnapshot,
+    type LensEntry,
+    type LensRecord,
     type ReportRow,
 } from "@/lib/barcode/cameraReport";
 import { toLuminance } from "@/lib/barcode/decoder";
+import { PREFER_MAIN_CAMERA, forgetLens, readRememberedLens } from "@/lib/barcode/lens";
+import { describeLensChoice, openScannerCamera } from "@/lib/barcode/scannerCamera";
 
 /*
- * 바코드 스캐너가 쓰는 카메라 열기(`openCamera`)를 그대로 써서 카메라를 켜고, 휴대폰이 알려 주는 기능과 지금 설정,
- * 화면 한가운데의 선명도를 보여 준다(#507). 초점이 안 맞는다는 말을 들었을 때 "카메라가 초점 요청을 받는지,
- * 확대가 실제로 걸리는지, 어느 렌즈가 열렸는지"를 짐작이 아니라 값으로 보려는 화면이다.
+ * 바코드 스캐너가 쓰는 카메라 열기(`openCamera`, `openScannerCamera`)를 그대로 써서 카메라를 켜고, 휴대폰이 알려 주는
+ * 기능과 지금 설정, 화면 한가운데의 선명도를 보여 준다(#507). 초점이 안 맞는다는 말을 들었을 때 "카메라가 초점 요청을
+ * 받는지, 확대가 실제로 걸리는지, 어느 렌즈가 열렸는지"를 짐작이 아니라 값으로 보려는 화면이다.
+ * 뒷면 렌즈가 여럿이면 렌즈를 하나씩 열어 가며 같은 물건의 선명도를 견줄 수 있다.
  */
 
 /** 선명도를 재는 한가운데 조각의 한 변(영상 픽셀). 줄이지 않고 그대로 재야 막대 가장자리가 살아 있다 */
@@ -24,8 +33,13 @@ const SAMPLE_SIDE = 320;
 const SAMPLE_EVERY_MS = 250;
 /** 최근 이만큼의 점수 가운데 가장 큰 값을 '최근 최고'로 본다(약 10초) */
 const WINDOW = 40;
+/** 열려 있던 카메라를 끈 뒤 다음 렌즈를 열기 전에 기다리는 시간(ms). 휴대폰은 카메라 둘을 한꺼번에 열지 못하고 놓는 데 시간이 걸린다 */
+const RELEASE_MS = 300;
 
 type Phase = "idle" | "starting" | "on";
+
+/** 카메라를 어떻게 여는가 — 브라우저가 고르게 / 이 렌즈로 / 스캐너와 같은 방식(주 카메라 우선) */
+type OpenHow = { kind: "browser" } | { kind: "lens"; deviceId: string } | { kind: "scanner" };
 
 type UaHints = { model?: string; platformVersion?: string };
 
@@ -39,15 +53,6 @@ function trackOf(video: HTMLVideoElement | null): MediaStreamTrack | null {
     return typeof MediaStream !== "undefined" && stream instanceof MediaStream
         ? (stream.getVideoTracks()[0] ?? null)
         : null;
-}
-
-async function readDevices(): Promise<string[]> {
-    try {
-        const all = await navigator.mediaDevices.enumerateDevices();
-        return all.filter((device) => device.kind === "videoinput").map((device) => device.label || "(이름 없음)");
-    } catch {
-        return [];
-    }
 }
 
 async function readHints(): Promise<UaHints> {
@@ -69,6 +74,9 @@ async function readHints(): Promise<UaHints> {
 const requestedZoomOf = (camera: Camera): number | undefined =>
     camera.zoomLevels.length > 1 ? (camera.zoomLevels.includes(2) ? 2 : camera.zoomLevels[0]) : undefined;
 
+const failureText = (failure: unknown) =>
+    failure instanceof Error ? `${failure.name}: ${failure.message}` : "카메라를 열지 못했어요.";
+
 export default function CameraProbe() {
     const videoRef = useRef<HTMLVideoElement>(null);
     const cameraRef = useRef<Camera | null>(null);
@@ -77,6 +85,8 @@ export default function CameraProbe() {
     const runRef = useRef(0);
     /** 마지막으로 요청한 확대 — 처음에는 앱이 카메라를 열면서 요청한 값, 그 뒤에는 이 화면에서 누른 값 */
     const requestedZoomRef = useRef<number | undefined>(undefined);
+    /** 지금 열린 렌즈를 가리키는 열쇠(기기 번호, 없으면 이름) — 선명도 최고를 그 렌즈에 쌓으려고 */
+    const activeKeyRef = useRef<string | null>(null);
 
     const [phase, setPhase] = useState<Phase>("idle");
     const [error, setError] = useState<string | null>(null);
@@ -90,6 +100,15 @@ export default function CameraProbe() {
     /** 카메라가 알려 준 기능 — 화면을 그릴 때 카메라를 읽지 않으려고 켤 때·다시 읽을 때 담아 둔다 */
     const [capabilities, setCapabilities] = useState<Record<string, unknown>>({});
     const [canTorch, setCanTorch] = useState(false);
+    /** 이 기기의 카메라 목록과 지금 열린 렌즈, 스캐너가 기억해 둔 렌즈 */
+    const [devices, setDevices] = useState<LensEntry[]>([]);
+    const [activeDeviceId, setActiveDeviceId] = useState("");
+    const [remembered, setRemembered] = useState<LensEntry | null>(null);
+    /** 렌즈를 바꿔 가며 열어 본 값과 렌즈마다 선명도 최고 — 열쇠는 `activeKeyRef` */
+    const [lensRecords, setLensRecords] = useState<Record<string, LensRecord>>({});
+    const [lensBest, setLensBest] = useState<Record<string, number>>({});
+    /** 지금 열린 렌즈의 열쇠(`activeKeyRef` 와 같은 값) — 화면에 '열림' 표시를 하려고 */
+    const [activeKey, setActiveKey] = useState<string | null>(null);
 
     const log = useCallback((line: string) => setTests((current) => [...current, line]), []);
 
@@ -98,18 +117,32 @@ export default function CameraProbe() {
         const camera = cameraRef.current;
         const track = trackOf(video);
         if (!video || !camera || !track) return;
+        const settings = asRecord(track.getSettings?.());
+        const activeId = camera.deviceId || (typeof settings.deviceId === "string" ? settings.deviceId : "");
+        const list = await listVideoInputs();
+        const saved = readRememberedLens();
         const snapshot: CameraSnapshot = {
             label: track.label,
             video: { width: video.videoWidth, height: video.videoHeight },
-            settings: asRecord(track.getSettings?.()),
+            settings,
             capabilities: asRecord(track.getCapabilities?.()),
             supported: asRecord(navigator.mediaDevices.getSupportedConstraints?.()),
-            devices: await readDevices(),
+            devices: list,
+            activeDeviceId: activeId,
+            remembered: saved,
+            preferMain: PREFER_MAIN_CAMERA,
             userAgent: navigator.userAgent,
             hints: await readHints(),
             requestedZoom: requestedZoomRef.current,
         };
+        const key = activeId || track.label || "?";
+        activeKeyRef.current = key;
+        setActiveKey(key);
         setCapabilities(snapshot.capabilities);
+        setDevices(list);
+        setActiveDeviceId(activeId);
+        setRemembered(saved);
+        setLensRecords((current) => ({ ...current, [key]: lensRecordFrom(snapshot) }));
         setRows(describeCamera(snapshot));
     }, []);
 
@@ -117,6 +150,8 @@ export default function CameraProbe() {
         runRef.current += 1;
         cameraRef.current?.stop();
         cameraRef.current = null;
+        activeKeyRef.current = null;
+        setActiveKey(null);
         scoresRef.current = [];
         setScore(null);
         setPeak(0);
@@ -124,36 +159,81 @@ export default function CameraProbe() {
         setCanTorch(false);
         setCapabilities({});
         setRows([]);
+        setDevices([]);
+        setActiveDeviceId("");
         setPhase("idle");
     }, []);
 
-    const start = useCallback(async () => {
-        const video = videoRef.current;
-        if (!video || cameraRef.current) return;
-        const run = (runRef.current += 1);
-        setError(null);
-        setTests([]);
-        setCopied(false);
-        setPhase("starting");
-        try {
-            const camera = await openCamera(video);
-            if (run !== runRef.current) {
-                camera.stop();
-                return;
+    /** 카메라를 연다. 열려 있던 카메라가 있으면 먼저 끈다 — 렌즈를 바꿔 열 때도 같다 */
+    const openWith = useCallback(
+        async (how: OpenHow) => {
+            const video = videoRef.current;
+            if (!video) return;
+            const run = (runRef.current += 1);
+            const hadCamera = cameraRef.current !== null;
+            cameraRef.current?.stop();
+            cameraRef.current = null;
+            activeKeyRef.current = null;
+            setActiveKey(null);
+            scoresRef.current = [];
+            setScore(null);
+            setPeak(0);
+            setTorchOn(false);
+            setError(null);
+            setPhase("starting");
+            if (hadCamera) await wait(RELEASE_MS);
+            try {
+                let camera: Camera;
+                let note: string;
+                if (how.kind === "scanner") {
+                    const opened = await openScannerCamera(video);
+                    camera = opened.camera;
+                    note = `스캐너 방식으로 열었어요 → ${describeLensChoice(camera, opened.choice)} [${shortId(camera.deviceId)}]`;
+                } else if (how.kind === "lens") {
+                    camera = await openCamera(video, { deviceId: how.deviceId });
+                    note = `렌즈를 골라 열었어요 → ${camera.label || "이름 없음"} [${shortId(camera.deviceId)}]`;
+                } else {
+                    camera = await openCamera(video);
+                    note = `브라우저가 고른 렌즈로 열었어요 → ${camera.label || "이름 없음"} [${shortId(camera.deviceId)}]`;
+                }
+                if (run !== runRef.current) {
+                    camera.stop();
+                    return;
+                }
+                cameraRef.current = camera;
+                requestedZoomRef.current = requestedZoomOf(camera);
+                setCanTorch(camera.canTorch);
+                setPhase("on");
+                log(note);
+                await read();
+                const range = asRecord(asRecord(trackOf(video)?.getCapabilities?.()).focusDistance);
+                setManualDistance(typeof range.min === "number" ? range.min : null);
+            } catch (failure) {
+                if (run !== runRef.current) return;
+                const where = how.kind === "lens" ? `렌즈 [${shortId(how.deviceId)}] 열기 실패` : "카메라 열기 실패";
+                setError(`${failureText(failure)} — 카메라가 꺼졌어요. 위 버튼으로 다시 켜 보세요.`);
+                log(`${where}: ${failureText(failure)}`);
+                setPhase("idle");
             }
-            cameraRef.current = camera;
-            requestedZoomRef.current = requestedZoomOf(camera);
-            setCanTorch(camera.canTorch);
-            setPhase("on");
-            await read();
-            const range = asRecord(asRecord(trackOf(video)?.getCapabilities?.()).focusDistance);
-            setManualDistance(typeof range.min === "number" ? range.min : null);
-        } catch (failure) {
-            if (run !== runRef.current) return;
-            setError(failure instanceof Error ? `${failure.name}: ${failure.message}` : "카메라를 열지 못했어요.");
-            setPhase("idle");
-        }
-    }, [read]);
+        },
+        [log, read],
+    );
+
+    const start = useCallback(
+        async (how: OpenHow) => {
+            setCopied(false);
+            await openWith(how);
+        },
+        [openWith],
+    );
+
+    /** 눌러 본 것과 렌즈별 비교를 비운다 — 렌즈를 바꿔 가며 견주는 동안은 계속 쌓인다 */
+    const clearRecords = useCallback(() => {
+        setTests([]);
+        setLensRecords({});
+        setLensBest({});
+        setCopied(false);
+    }, []);
 
     // 한가운데 조각의 선명도를 일정한 간격으로 잰다
     useEffect(() => {
@@ -183,6 +263,8 @@ export default function CameraProbe() {
             scoresRef.current = [...scoresRef.current.slice(-(WINDOW - 1)), value];
             setScore(value);
             setPeak(Math.max(...scoresRef.current));
+            const key = activeKeyRef.current;
+            if (key) setLensBest((current) => ({ ...current, [key]: Math.max(current[key] ?? 0, value) }));
         }, SAMPLE_EVERY_MS);
         return () => clearInterval(timer);
     }, [phase]);
@@ -198,6 +280,11 @@ export default function CameraProbe() {
             stop();
         };
     }, [stop]);
+
+    // 처음 열 때 스캐너가 기억해 둔 렌즈를 보여 준다(카메라를 켜기 전에도)
+    useEffect(() => {
+        setRemembered(readRememberedLens());
+    }, []);
 
     /** 최근 몇 번의 점수 가운데 가장 큰 값 — 순간적으로 흔들린 한 장에 휘둘리지 않게 */
     const recent = (count = 3) => Math.max(0, ...scoresRef.current.slice(-count));
@@ -282,7 +369,14 @@ export default function CameraProbe() {
         await read();
     };
 
-    const report = formatReport(rows, tests);
+    const forgetRemembered = () => {
+        forgetLens();
+        setRemembered(null);
+        log("스캐너가 기억해 둔 렌즈를 지웠어요");
+    };
+
+    const lensLines = Object.entries(lensRecords).map(([key, record]) => formatLensLine(record, lensBest[key]));
+    const report = formatReport(rows, tests, lensLines);
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(report);
@@ -311,6 +405,12 @@ export default function CameraProbe() {
     );
     const barPercent = score !== null && peak > 0 ? Math.round((score / peak) * 100) : 0;
     const on = phase === "on";
+    const busy = phase === "starting";
+
+    // 뒷면 카메라만 보여 준다. 이름으로 앞뒤를 가를 수 없는 기기(데스크톱 등)는 모두 보여 준다
+    const backs = devices.filter((device) => isBackLabel(device.label));
+    const listed = backs.length > 0 ? backs : devices;
+    const records = Object.entries(lensRecords);
 
     return (
         <PageShell className="space-y-8">
@@ -344,16 +444,94 @@ export default function CameraProbe() {
                             {error}
                         </Text>
                     )}
-                    <div className="flex gap-2">
-                        <Button size="sm" onClick={() => void start()} disabled={phase !== "idle"}>
-                            {phase === "starting" ? "켜는 중…" : "카메라 켜기"}
+                    <div className="flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => void start({ kind: "browser" })} disabled={busy || on}>
+                            {busy ? "켜는 중…" : "카메라 켜기"}
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => void start({ kind: "scanner" })}
+                            disabled={busy}
+                        >
+                            스캐너 방식으로 켜기
                         </Button>
                         <Button size="sm" variant="outline" onClick={stop} disabled={phase === "idle"}>
                             끄기
                         </Button>
                     </div>
+                    <Text size="xs" tone="muted">
+                        ‘카메라 켜기’는 브라우저가 렌즈를 고르게 해요(예전 스캐너와 같아요). ‘스캐너 방식으로 켜기’는
+                        지금 스캔 화면이 하는 대로 열어요(주 카메라 우선 {PREFER_MAIN_CAMERA ? "켜짐" : "꺼짐"}).
+                    </Text>
                 </Card>
             </Section>
+
+            {on && (
+                <Section
+                    title="렌즈 목록"
+                    description="뒷면 카메라를 하나씩 열어 가며 어느 렌즈가 가까이서도 초점이 맞는지 봐요."
+                >
+                    <Card padding="sm" className="space-y-3">
+                        {listed.length === 0 ? (
+                            <Text size="xs" tone="muted">
+                                이 기기가 카메라 목록을 알려 주지 않아요.
+                            </Text>
+                        ) : (
+                            <ul className="space-y-2">
+                                {listed.map((device) => {
+                                    const active = device.deviceId !== "" && device.deviceId === activeDeviceId;
+                                    return (
+                                        <li
+                                            key={device.deviceId || device.label}
+                                            className="flex items-center justify-between gap-2"
+                                        >
+                                            <span className="min-w-0">
+                                                <span className="block break-words text-sm font-bold">
+                                                    {device.label || "(이름 없음)"}
+                                                </span>
+                                                <span className="block font-sans text-xs text-ink-soft">
+                                                    기기 번호 {shortId(device.deviceId)}
+                                                </span>
+                                            </span>
+                                            {active ? (
+                                                <Badge variant="ink">열림</Badge>
+                                            ) : (
+                                                <Button
+                                                    size="sm"
+                                                    variant="secondary"
+                                                    disabled={busy || device.deviceId === ""}
+                                                    onClick={() =>
+                                                        void openWith({ kind: "lens", deviceId: device.deviceId })
+                                                    }
+                                                >
+                                                    이 렌즈로 열기
+                                                </Button>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                        {backs.length === 0 && devices.length > 0 && (
+                            <Text size="xs" tone="muted">
+                                이름으로 뒷면을 가를 수 없어서 모두 보여 줬어요.
+                            </Text>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Text size="xs" tone="muted" className="min-w-0 flex-1">
+                                스캐너가 기억해 둔 렌즈:{" "}
+                                {remembered
+                                    ? `${remembered.label || "(이름 없음)"} [${shortId(remembered.deviceId)}]`
+                                    : "없음"}
+                            </Text>
+                            <Button size="sm" variant="outline" disabled={!remembered} onClick={forgetRemembered}>
+                                기억 지우기
+                            </Button>
+                        </div>
+                    </Card>
+                </Section>
+            )}
 
             <Section
                 title="선명도"
@@ -373,7 +551,37 @@ export default function CameraProbe() {
                 </Card>
             </Section>
 
-            <Section title="눌러 보기" description="누를 때마다 아래 '눌러 본 것'에 결과가 쌓여요.">
+            {records.length > 0 && (
+                <Section
+                    title="렌즈별 비교"
+                    description="같은 물건을 같은 거리(한 뼘 안쪽)에서 비추며 렌즈를 차례로 열어 보세요. 가까이서도 선명도가 높게 나오는 렌즈가 가까이서 초점이 맞는 렌즈예요."
+                >
+                    <div className="space-y-3">
+                        {records.map(([key, record]) => (
+                            <Card key={key} padding="sm" className="space-y-1">
+                                <p className="flex items-center justify-between gap-2 text-sm font-bold">
+                                    <span className="min-w-0 break-words">
+                                        {record.label} [{record.shortId}]
+                                    </span>
+                                    {key === activeKey && on && <Badge variant="ink">열림</Badge>}
+                                </p>
+                                <p className="font-sans text-xs tabular-nums text-ink-soft">
+                                    영상 {record.size} · 초점 가능 {record.focusModes} (지금 {record.focusNow}) · 초점
+                                    거리 {record.focusDistance} · 확대 {record.zoom} (지금 {record.zoomNow})
+                                </p>
+                                <p className="font-sans text-sm font-bold tabular-nums">
+                                    선명도 최고 {lensBest[key] ?? "—"}
+                                </p>
+                            </Card>
+                        ))}
+                    </div>
+                </Section>
+            )}
+
+            <Section
+                title="눌러 보기"
+                description="누를 때마다 아래 '눌러 본 것'에 결과가 쌓여요. 렌즈를 바꿔도 이어서 쌓여요."
+            >
                 <Card padding="sm" className="space-y-3">
                     <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" disabled={!on} onClick={() => void refocusOnce()}>
@@ -468,8 +676,11 @@ export default function CameraProbe() {
                         className="w-full rounded-nemo border-2 border-ink bg-paper p-3 font-mono text-xs"
                     />
                     <div className="flex items-center gap-2">
-                        <Button size="sm" disabled={rows.length === 0} onClick={() => void copy()}>
+                        <Button size="sm" disabled={report === ""} onClick={() => void copy()}>
                             복사
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={clearRecords}>
+                            기록 지우기
                         </Button>
                         {copied && (
                             <Text size="xs" role="status">

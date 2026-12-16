@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { openCamera, type Camera } from "./camera";
+import { DEV_TOOLS_ALWAYS_ON, isDevToolsUnlocked } from "@/lib/devTools";
+
+import { type Camera } from "./camera";
 import { createBarcodeDecoder, type BarcodeDecoder } from "./decoder";
 import { createFocusAssist, tapToFrame, type FocusAssist } from "./focus";
 import { CAMERA_PROBLEM_MESSAGES, cameraProblem, createScanConfirmer, guideSourceRect } from "./scan";
+import { describeLensChoice, openScannerCamera, type LensChoice } from "./scannerCamera";
 
 /*
  * 카메라를 켜서 바코드 한 개를 읽을 때까지의 일을 맡는 훅 — 스캔 화면(`/barcode`)과
@@ -62,6 +65,8 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
     const [torch, setTorch] = useState(false);
     const [zoom, setZoom] = useState(1);
     const [focusRing, setFocusRing] = useState<FocusRing | null>(null);
+    /** 어느 렌즈가 어떻게 열렸는지 — 개발자 메뉴를 연 기기에서만 채운다(#507) */
+    const [lensNote, setLensNote] = useState<string | null>(null);
     /** 이번 스캔의 초점 도우미 — 초점을 다시 맞출 수 없는 카메라에서는 만들지 않는다 */
     const assistRef = useRef<FocusAssist | null>(null);
     const ringTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,6 +90,7 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         ringTimerRef.current = null;
         assistRef.current = null;
         setFocusRing(null);
+        setLensNote(null);
         cameraRef.current?.stop();
         cameraRef.current = null;
         setTorch(false);
@@ -101,13 +107,15 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         setPhase("starting");
 
         let camera: Camera;
+        let choice: LensChoice;
         try {
             // 카메라와 해독기를 함께 준비한다. 해독기는 한 번 만들면 계속 쓴다
             const [opened, decoder] = await Promise.all([
-                openCamera(video),
+                openScannerCamera(video),
                 decoderRef.current ?? createBarcodeDecoder(),
             ]);
-            camera = opened;
+            camera = opened.camera;
+            choice = opened.choice;
             decoderRef.current = decoder;
         } catch (error) {
             if (run !== runRef.current) return;
@@ -123,6 +131,7 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         }
 
         cameraRef.current = camera;
+        setLensNote(DEV_TOOLS_ALWAYS_ON || isDevToolsUnlocked() ? describeLensChoice(camera, choice) : null);
         assistRef.current = camera.canRefocus ? createFocusAssist(camera, Date.now()) : null;
         setControls({ canTorch: camera.canTorch, zoomLevels: camera.zoomLevels, canRefocus: camera.canRefocus });
         setZoom(camera.zoom);
@@ -225,5 +234,19 @@ export function useBarcodeCamera({ onScanned, onStart }: UseBarcodeCameraOptions
         ringTimerRef.current = setTimeout(() => setFocusRing(null), FOCUS_RING_MS);
     }, []);
 
-    return { videoRef, phase, problem, controls, torch, zoom, focusRing, start, stop, toggleTorch, cycleZoom, focusAt };
+    return {
+        videoRef,
+        phase,
+        problem,
+        controls,
+        torch,
+        zoom,
+        focusRing,
+        lensNote,
+        start,
+        stop,
+        toggleTorch,
+        cycleZoom,
+        focusAt,
+    };
 }

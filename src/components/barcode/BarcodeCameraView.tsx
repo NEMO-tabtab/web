@@ -31,6 +31,8 @@ export interface BarcodeCameraViewProps {
     onFocusTap?: (point: { x: number; y: number }) => void;
     /** 눌러서 초점을 맞춘 자리. 있으면 그 자리에 고리를 그린다 */
     focusRing?: FocusRing | null;
+    /** 어느 렌즈가 열렸는지 적는 한 줄(개발자 메뉴를 연 기기에서만 온다, #507). 없으면 아무것도 그리지 않는다 */
+    lensNote?: string | null;
     className?: string;
 }
 
@@ -51,6 +53,7 @@ export function BarcodeCameraView({
     onCycleZoom,
     onFocusTap,
     focusRing,
+    lensNote,
     className,
 }: BarcodeCameraViewProps) {
     const isScanning = phase === "scanning";
@@ -80,6 +83,12 @@ export function BarcodeCameraView({
                 <Icon name={isBusy ? "spinner" : "barcode"} className={cn(isBusy && "animate-spin")} />
                 {scanned && !isBusy ? "인식 성공!" : SCAN_STATUS[phase]}
             </p>
+
+            {lensNote && (
+                <p className="pointer-events-none absolute left-3 top-11 max-w-[90%] truncate rounded-full bg-paper/90 px-2.5 py-0.5 font-sans text-[10px] font-bold text-ink">
+                    {lensNote}
+                </p>
+            )}
 
             {/* 가이드 프레임 — 어두운 면 위이므로 이 안쪽 선만 흰색을 쓴다 */}
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { describeCamera, formatReport, sharpnessScore, type CameraSnapshot } from "./cameraReport";
+import {
+    describeCamera,
+    formatLensLine,
+    formatReport,
+    isBackLabel,
+    lensRecordFrom,
+    shortId,
+    sharpnessScore,
+    type CameraSnapshot,
+} from "./cameraReport";
 
 /** 막대 무늬 — 한 막대의 폭을 `bar` 픽셀로 */
 function stripes(width: number, height: number, bar: number): Uint8ClampedArray {
@@ -69,7 +78,14 @@ const FULL: CameraSnapshot = {
         torch: true,
     },
     supported: { pointsOfInterest: true },
-    devices: ["camera2 0, facing back", "camera2 1, facing front", "camera2 2, facing back"],
+    devices: [
+        { deviceId: "a1b2c3d4e5", label: "camera2 0, facing back" },
+        { deviceId: "f6a7b8c9d0", label: "camera2 1, facing front" },
+        { deviceId: "0a1b2c3d4e", label: "camera2 2, facing back" },
+    ],
+    activeDeviceId: "a1b2c3d4e5",
+    remembered: null,
+    preferMain: true,
     userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile Safari/537.36",
     hints: { model: "SM-S901N", platformVersion: "14.0.0" },
     requestedZoom: 2,
@@ -91,7 +107,7 @@ const row = (rows: ReturnType<typeof describeCamera>, label: string) => rows.fin
 describe("카메라 정보 풀이", () => {
     it("카메라가 알려 준 값을 그대로 옮긴다", () => {
         const rows = describeCamera(FULL);
-        expect(row(rows, "렌즈")?.value).toBe("camera2 0, facing back");
+        expect(row(rows, "렌즈")?.value).toBe("camera2 0, facing back [a1b2c3]");
         expect(row(rows, "영상 크기")?.value).toBe("1080×1920 (카메라 설정 1920×1080, 30fps)");
         expect(row(rows, "초점 모드")?.value).toBe("가능: manual, single-shot, continuous / 지금: continuous");
         expect(row(rows, "초점 거리(m)")?.value).toBe("범위: 0.1~4.5 / 지금: 알려 주지 않음");
@@ -101,9 +117,69 @@ describe("카메라 정보 풀이", () => {
         expect(row(rows, "기기")?.value).toBe("SM-S901N, OS 14.0.0");
     });
 
+    it("카메라 목록에 이름과 짧은 기기 번호를 적고 열린 렌즈에 표시한다", () => {
+        const rows = describeCamera(FULL);
+        expect(row(rows, "카메라 목록")?.value).toBe(
+            "camera2 0, facing back [a1b2c3] ← 열림 / camera2 1, facing front [f6a7b8] / camera2 2, facing back [0a1b2c]",
+        );
+        // 열린 렌즈를 모르면 표시하지 않는다
+        const unknownActive = { ...FULL, activeDeviceId: undefined };
+        expect(row(describeCamera(unknownActive), "카메라 목록")?.value).not.toContain("열림");
+        expect(row(describeCamera(unknownActive), "렌즈")?.value).toBe("camera2 0, facing back");
+    });
+
+    it("주 카메라 우선이 켜졌는지와 기억해 둔 렌즈를 적는다", () => {
+        expect(row(describeCamera(FULL), "주 카메라 우선")?.value).toBe("켜짐 / 기억해 둔 렌즈: 없음");
+        const remembered = {
+            ...FULL,
+            preferMain: false,
+            remembered: { deviceId: "a1b2c3d4e5", label: "camera2 0, facing back" },
+        };
+        expect(row(describeCamera(remembered), "주 카메라 우선")?.value).toBe(
+            "꺼짐 / 기억해 둔 렌즈: camera2 0, facing back [a1b2c3]",
+        );
+        // 켜짐 여부를 모르는 스냅샷에는 이 줄이 없다
+        expect(row(describeCamera(BARE), "주 카메라 우선")).toBeUndefined();
+    });
+
+    it("이름으로 뒷면 카메라를 가르고, 기기 번호는 앞 여섯 글자만 보여 준다", () => {
+        expect(isBackLabel("camera2 2, facing back")).toBe(true);
+        expect(isBackLabel("Back Camera")).toBe(true);
+        expect(isBackLabel("camera2 1, facing front")).toBe(false);
+        expect(isBackLabel("fake_device_0")).toBe(false);
+        expect(isBackLabel("")).toBe(false);
+        expect(shortId("0123456789abcdef")).toBe("012345");
+        expect(shortId("")).toBe("?");
+    });
+
+    it("렌즈마다 열어 본 값을 한 줄로 남겨 견줄 수 있다", () => {
+        const record = lensRecordFrom(FULL);
+        expect(record).toEqual({
+            label: "camera2 0, facing back",
+            shortId: "a1b2c3",
+            size: "1080×1920",
+            focusModes: "manual,single-shot,continuous",
+            focusNow: "continuous",
+            focusDistance: "0.1~4.5",
+            zoom: "1~8",
+            zoomNow: "2",
+        });
+        expect(formatLensLine(record, 312)).toBe(
+            "camera2 0, facing back [a1b2c3] 1080×1920 | 초점 가능 manual,single-shot,continuous, 지금 continuous | 초점 거리 0.1~4.5 | 확대 1~8, 지금 2 | 선명도 최고 312",
+        );
+        expect(formatLensLine(record, undefined)).toContain("선명도 최고 —");
+        // 아무것도 알려 주지 않는 카메라도 던지지 않는다
+        expect(lensRecordFrom(BARE)).toMatchObject({
+            label: "이름 없음",
+            shortId: "?",
+            focusModes: "알려 주지 않음",
+            zoom: "알려 주지 않음",
+        });
+    });
+
     it("뒤쪽 카메라가 여럿이면 어느 렌즈를 열었는지 이름으로 보라고 알린다", () => {
         expect(row(describeCamera(FULL), "렌즈")?.note).toContain("2개");
-        const single = { ...FULL, devices: ["camera2 0, facing back", "camera2 1, facing front"] };
+        const single = { ...FULL, devices: FULL.devices.slice(0, 2) };
         expect(row(describeCamera(single), "렌즈")?.note).toBeUndefined();
     });
 
@@ -156,10 +232,13 @@ describe("카메라 정보 풀이", () => {
         ]);
         const lines = text.split("\n");
         expect(lines[0]).toBe(
-            "렌즈: camera2 0, facing back  ← 뒤쪽 카메라가 2개라 앱이 어느 렌즈를 열었는지 이름으로 봐야 해요",
+            "렌즈: camera2 0, facing back [a1b2c3]  ← 뒤쪽 카메라가 2개라 앱이 어느 렌즈를 열었는지 이름으로 봐야 해요",
         );
         expect(text).toContain("확대(배): 범위: 1~8 / 지금: 1  ← 요청한 확대는 2배인데 카메라 설정은 1배예요");
         expect(text.endsWith("눌러 본 것\n- 초점 한 번 맞추기 → 선명도 20 → 85")).toBe(true);
         expect(formatReport([{ label: "a", value: "b" }])).toBe("a: b");
+        // 렌즈별 비교는 눌러 본 것보다 앞에 온다
+        const both = formatReport([{ label: "a", value: "b" }], ["눌렀다"], ["렌즈 한 줄"]);
+        expect(both).toBe("a: b\n\n렌즈별 비교\n- 렌즈 한 줄\n\n눌러 본 것\n- 눌렀다");
     });
 });

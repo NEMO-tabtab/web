@@ -47,6 +47,7 @@ function ScanPanel({ onScanned, problemHint }: Pick<BarcodeScanDialogProps, "onS
                 onCycleZoom={() => void camera.cycleZoom()}
                 onFocusTap={camera.focusAt}
                 focusRing={camera.focusRing}
+                lensNote={camera.lensNote}
             />
             {camera.phase === "idle" && (
                 <Button fullWidth shape="pill" onClick={() => void camera.start()}>

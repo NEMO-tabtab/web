@@ -29,6 +29,10 @@ type CameraConstraint = MediaTrackConstraintSet & {
 };
 
 export interface Camera {
+    /** 열린 렌즈의 이름(예: "camera2 0, facing back"). 알려 주지 않으면 빈 글자 */
+    label: string;
+    /** 열린 렌즈의 기기 번호. 알려 주지 않으면 빈 글자 */
+    deviceId: string;
     /** 손전등을 켤 수 있는 기기인가 */
     canTorch: boolean;
     /** 확대 단계 — 확대를 못 하는 기기면 [1] 하나뿐이다 */
@@ -46,6 +50,11 @@ export interface Camera {
     stop: () => void;
 }
 
+export interface OpenCameraOptions {
+    /** 이 렌즈(기기 번호)로 연다. 주지 않으면 브라우저가 뒷면 카메라 가운데 하나를 고른다(#507) */
+    deviceId?: string;
+}
+
 const PREFERRED_ZOOM = 2;
 /** 초점을 한 번 맞추는 데 주는 시간(ms). 그 뒤에 '계속 초점 맞추기'로 돌아간다 */
 const FOCUS_SETTLE_MS = 600;
@@ -60,13 +69,15 @@ function unsupported(): Error {
     return error;
 }
 
-export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
+export async function openCamera(video: HTMLVideoElement, options: OpenCameraOptions = {}): Promise<Camera> {
     // http 주소이거나 오래된 브라우저면 mediaDevices 자체가 없다
     if (!navigator.mediaDevices?.getUserMedia) throw unsupported();
 
     const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
+            // 렌즈를 정해 주면 그 렌즈로만 연다(없거나 못 열면 거절된다). 나머지 제약은 같다
+            ...(options.deviceId ? { deviceId: { exact: options.deviceId } } : {}),
             facingMode: { ideal: "environment" },
             width: { ideal: 1920 },
             height: { ideal: 1080 },
@@ -153,6 +164,8 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
     }
 
     return {
+        label: track.label ?? "",
+        deviceId: track.getSettings?.().deviceId ?? "",
         canTorch: capabilities.torch === true,
         zoomLevels,
         zoom,
@@ -163,4 +176,19 @@ export async function openCamera(video: HTMLVideoElement): Promise<Camera> {
         focusAt: (point) => refocus(point),
         stop,
     };
+}
+
+/**
+ * 이 기기의 카메라(영상 입력) 목록. 카메라 권한을 받기 전에는 이름과 기기 번호가 비어 있으니, 한 번 연 뒤에 부른다.
+ * 읽지 못하면 빈 목록.
+ */
+export async function listVideoInputs(): Promise<{ deviceId: string; label: string }[]> {
+    try {
+        const all = await navigator.mediaDevices.enumerateDevices();
+        return all
+            .filter((device) => device.kind === "videoinput")
+            .map((device) => ({ deviceId: device.deviceId, label: device.label }));
+    } catch {
+        return [];
+    }
 }
