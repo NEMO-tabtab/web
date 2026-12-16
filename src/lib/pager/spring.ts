@@ -1,5 +1,5 @@
 /*
- * 넘김의 '쫀득함'을 만드는 계산(#484). 화면 없이 확인할 수 있는 것만 여기에 둔다.
+ * 넘김의 '쫀득함'을 만드는 계산(#484, 앱에는 #526). 화면 없이 확인할 수 있는 것만 여기에 둔다.
  * 위치는 '몇 번째 카드인가'를 뜻하는 실수다(0 = 첫 카드, 1.5 = 둘째와 셋째 사이). 속도는 초당 카드 수다.
  */
 
@@ -29,12 +29,11 @@ export function springFor(chew: number): Spring {
     return { stiffness, damping: 2 * ratio * Math.sqrt(stiffness), ratio, jelly: t };
 }
 
-/** 자주 쓰는 세 값 */
-export const CHEW_PRESETS = [
-    { id: "firm", title: "단단", chew: 0 },
-    { id: "chewy", title: "쫀득", chew: 55 },
-    { id: "soft", title: "말랑", chew: 90 },
-] as const;
+/**
+ * 홈 '최근 등록'의 쫀득함. 시험 화면(#484)에서 이 값일 때 튕김 23%·늘어남 5%로 보였고, 2026-12-16에 이 값으로 정했다.
+ * 튕김은 `1 - ratio`, 늘어남은 `jelly` 의 14%(`stretchOf` 의 한계)를 퍼센트로 나타낸 것이다.
+ */
+export const RECENT_CHEW = 35;
 
 /** 한 프레임을 건너뛰어도 튀지 않게, 느린 프레임은 이만큼까지만 센다(초) */
 const MAX_FRAME = 1 / 20;

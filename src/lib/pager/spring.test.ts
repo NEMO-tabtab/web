@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { CHEW_PRESETS, blendVelocity, dragPosition, isSettled, rubberBand, settleTarget, springFor, stepSpring, stretchOf } from "./spring";
+import {
+    RECENT_CHEW,
+    blendVelocity,
+    dragPosition,
+    isSettled,
+    rubberBand,
+    settleTarget,
+    springFor,
+    stepSpring,
+    stretchOf,
+} from "./spring";
+
+/** 시험 화면(#484)에서 견주던 세 값. 앱은 쓰지 않지만 계산이 이 범위에서 알맞게 움직이는지 본다 */
+const CHEW = [
+    { id: "firm", chew: 0 },
+    { id: "chewy", chew: 55 },
+    { id: "soft", chew: 90 },
+] as const;
 
 /** 목표에 붙을 때까지 돌려 지나간 최대치와 걸린 시간을 잰다 */
 function run(chew: number, from: number, target: number, vel = 0) {
@@ -33,17 +50,27 @@ describe("springFor", () => {
     });
 
     it("단단은 목표를 지나치지 않고, 쫀득·말랑은 지나쳤다가 돌아온다", () => {
-        expect(run(CHEW_PRESETS[0].chew, 0, 1).peak).toBeLessThanOrEqual(1.001);
-        expect(run(CHEW_PRESETS[1].chew, 0, 1).peak).toBeGreaterThan(1.02);
-        expect(run(CHEW_PRESETS[2].chew, 0, 1).peak).toBeGreaterThan(run(CHEW_PRESETS[1].chew, 0, 1).peak);
+        expect(run(CHEW[0].chew, 0, 1).peak).toBeLessThanOrEqual(1.001);
+        expect(run(CHEW[1].chew, 0, 1).peak).toBeGreaterThan(1.02);
+        expect(run(CHEW[2].chew, 0, 1).peak).toBeGreaterThan(run(CHEW[1].chew, 0, 1).peak);
     });
 
     it("어느 쫀득함이든 몇 초 안에 목표에 붙는다", () => {
-        for (const preset of CHEW_PRESETS) {
+        for (const preset of CHEW) {
             const { time, motion } = run(preset.chew, 0, 1);
             expect(time, preset.id).toBeLessThan(2.5);
             expect(Math.abs(motion.pos - 1)).toBeLessThan(0.001);
         }
+    });
+
+    it("홈 최근 등록의 값은 튕김 23%·늘어남 5%이고, 지나쳤다 돌아오되 몇 초 안에 붙는다(#484)", () => {
+        const spring = springFor(RECENT_CHEW);
+        expect(Math.round((1 - spring.ratio) * 100)).toBe(23);
+        expect(Math.round(spring.jelly * 14)).toBe(5);
+        const { time, peak, motion } = run(RECENT_CHEW, 0, 1);
+        expect(peak).toBeGreaterThan(1.001);
+        expect(time).toBeLessThan(2.5);
+        expect(Math.abs(motion.pos - 1)).toBeLessThan(0.001);
     });
 });
 
