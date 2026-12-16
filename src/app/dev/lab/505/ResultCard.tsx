@@ -1,18 +1,13 @@
 "use client";
 
 import { Badge, Card } from "@/components/common";
-import { Nemo } from "@/components/nemo/Nemo";
-import { NemoCapsule } from "@/components/nemo/NemoCapsule";
 
-import { itemOf, type ItemArt } from "./items";
+import { itemOf, itemTitle, type LabItem } from "./items";
+import { KeyringArt } from "./KeyringArt";
 
-/** 도감 그림 — 앱에 이미 있는 네모와 동글의 그림이다 */
-export function ItemArtView({ art, size }: { art: ItemArt; size: number }) {
-    return art.kind === "nemo" ? (
-        <Nemo pose={art.pose} expression={art.expression} size={size} />
-    ) : (
-        <NemoCapsule expression={art.expression} size={size} />
-    );
+/** 도감 카드 그림 — 시·도 이름 키링이다 */
+export function ItemArtView({ item, size, title }: { item: LabItem; size: number; title?: string }) {
+    return <KeyringArt short={item.short} plate={item.plate} size={size} title={title} />;
 }
 
 /** 크레딧으로 뽑은 것 */
@@ -42,10 +37,10 @@ export function ResultCard({ result, kinds, total }: { result: Result; kinds: nu
             </span>
             <div className="flex items-center gap-4">
                 <span className="shrink-0">
-                    <ItemArtView art={item.art} size={112} />
+                    <ItemArtView item={item} size={112} />
                 </span>
                 <div className="min-w-0 space-y-1.5">
-                    <p className="break-keep font-display text-xl leading-snug">{item.title}</p>
+                    <p className="break-keep font-display text-xl leading-snug">{itemTitle(item)}</p>
                     <div className="flex flex-wrap items-center gap-2">
                         {result.isNew ? (
                             <Badge variant="ink" size="sm" className="stamp-in">

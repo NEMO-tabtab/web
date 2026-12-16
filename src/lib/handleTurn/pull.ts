@@ -8,14 +8,16 @@
  * 손잡이 계산(turn.ts)·소리·진동과 달리, 여기에는 화면도 저장도 없다.
  */
 
-/** 한 번 뽑는 데 드는 크레딧의 시험용 값. 실제 값은 정해지지 않았다 */
-export const DEFAULT_COST = 1;
+/** 한 번 뽑는 데 드는 크레딧(2026-12-16 사용자가 정함: 2개) */
+export const DEFAULT_COST = 2;
 /** 시험 화면에서 견주어 보는 값 */
-export const COST_CHOICES = [1, 3, 5] as const;
-/** 가챠를 하나 모을 때(물건을 하나 기록할 때) 받는 크레딧의 시험용 값. 실제 값은 정해지지 않았다 */
+export const COST_CHOICES = [1, 2, 3, 5] as const;
+/** 가챠를 하나 모을 때(물건을 하나 기록할 때) 받는 크레딧(2026-12-16 사용자가 정함: 1개) */
 export const DEFAULT_EARN = 1;
 /** 시험 화면에서 견주어 보는 값 */
 export const EARN_CHOICES = [1, 2, 3] as const;
+/** 하루에 받을 수 있는 크레딧의 상한(2026-12-16 사용자가 정함: 10개) */
+export const DAILY_EARN_CAP = 10;
 /** 모의 잔액의 위쪽 끝 */
 export const MAX_BALANCE = 999;
 
@@ -49,6 +51,53 @@ export function spend(balance: number, cost: number): { ok: true; balance: numbe
 export function earn(balance: number, amount: number): number {
     const next = (Number.isFinite(balance) ? balance : 0) + (Number.isFinite(amount) ? amount : 0);
     return Math.min(MAX_BALANCE, Math.max(0, Math.floor(next)));
+}
+
+/** 오늘 받은 크레딧: 어느 날(기기 날짜, YYYY-MM-DD)에 얼마를 받았는가 */
+export interface EarnedToday {
+    day: string;
+    amount: number;
+}
+
+/** 기기 날짜를 'YYYY-MM-DD'로 적는다(한국 시간이 아니라 이 기기의 시계다 — 실제 하루의 기준은 서버가 정한다) */
+export function dayKey(date: Date): string {
+    const two = (value: number) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** 오늘 이미 받은 양. 기록이 없거나 다른 날의 것이면 0 */
+export function earnedOn(record: EarnedToday | null, day: string): number {
+    return record !== null && record.day === day && Number.isFinite(record.amount) && record.amount > 0
+        ? Math.floor(record.amount)
+        : 0;
+}
+
+/**
+ * 가챠를 하나 모아 크레딧을 받는다. 하루에 받을 수 있는 양(`cap`, 0 이하면 한도 없음)을 넘는 만큼은 받지 못한다.
+ * `granted` 가 받은 양이고, 한도에 막혀 `amount` 보다 적으면 `capped` 다.
+ */
+export function earnWithCap(input: {
+    balance: number;
+    record: EarnedToday | null;
+    day: string;
+    amount: number;
+    cap: number;
+}): { balance: number; record: EarnedToday; granted: number; capped: boolean } {
+    const { balance, record, day, amount, cap } = input;
+    const already = earnedOn(record, day);
+    const room = cap > 0 ? Math.max(0, cap - already) : Number.POSITIVE_INFINITY;
+    const wanted = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : 0;
+    const allowed = Math.min(wanted, room);
+    const next = earn(balance, allowed);
+    // 잔액의 위쪽 끝에 막혀 덜 늘 수도 있으니 실제로 늘어난 만큼만 받은 것으로 센다
+    const granted = next - (Number.isFinite(balance) ? balance : 0);
+    return {
+        balance: next,
+        record: { day, amount: already + granted },
+        granted,
+        // 하루 한도에 막혔는가(잔액의 위쪽 끝에 막힌 것은 아니다)
+        capped: allowed < wanted,
+    };
 }
 
 /** 이 잔액을 받아들일 수 있는 값인가(저장소에서 읽을 때) */
@@ -90,25 +139,26 @@ export function drawFrom(pool: readonly PoolEntry[], random: () => number): Pool
 }
 
 /**
- * 화면에 보여 줄 확률(%). 소수 첫째 자리까지이고 합이 정확히 100이다(가장 큰 나머지부터 0.1씩 나눠 준다).
+ * 화면에 보여 줄 확률(%). 소수 둘째 자리까지이고 합이 정확히 100이다(가장 큰 나머지부터 0.01씩 나눠 준다).
+ * 모두 같은 확률이어도 나누어떨어지지 않으면(예: 세 가지) 몇 개가 0.01 더 크게 나온다.
  * 뽑기에는 확률을 보여 주는 것이 기본이다 — 실제로 쓸 때는 확률 표시 규정을 확인해야 한다(확인하지 않았다).
  */
 export function oddsOf(pool: readonly PoolEntry[]): { id: string; percent: number }[] {
     const entries = pool.filter((entry) => entry.weight > 0);
     const total = entries.reduce((sum, entry) => sum + entry.weight, 0);
     if (total <= 0) return [];
-    const exact = entries.map((entry) => (entry.weight / total) * 1000);
-    const tenths = exact.map(Math.floor);
-    let left = 1000 - tenths.reduce((sum, value) => sum + value, 0);
+    const exact = entries.map((entry) => (entry.weight / total) * 10000);
+    const parts = exact.map(Math.floor);
+    let left = 10000 - parts.reduce((sum, value) => sum + value, 0);
     const order = exact
         .map((value, index) => ({ index, rest: value - Math.floor(value) }))
         .sort((a, b) => b.rest - a.rest || a.index - b.index);
     for (const { index } of order) {
         if (left <= 0) break;
-        tenths[index] += 1;
+        parts[index] += 1;
         left -= 1;
     }
-    return entries.map((entry, index) => ({ id: entry.id, percent: tenths[index] / 10 }));
+    return entries.map((entry, index) => ({ id: entry.id, percent: parts[index] / 100 }));
 }
 
 /**

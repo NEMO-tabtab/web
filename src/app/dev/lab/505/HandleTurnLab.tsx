@@ -6,11 +6,15 @@ import { Button, Checkbox, Chip, PageHeader, PageShell, Section, Text } from "@/
 import { AUTO_DROP_DELAY } from "@/lib/handleTurn/beats";
 import {
     COST_CHOICES,
+    DAILY_EARN_CAP,
     EARN_CHOICES,
     checkGate,
     collectedKinds,
+    dayKey,
     drawFrom,
     earn,
+    earnWithCap,
+    earnedOn,
     expectedPullsToComplete,
     receive,
     spend,
@@ -24,7 +28,7 @@ import { CollectionPanel } from "./CollectionPanel";
 import { HandTurnMachine, type MachineEvent, type MachineHandle } from "./HandTurnMachine";
 import { ITEMS, ITEM_IDS } from "./items";
 import { OddsPanel } from "./OddsPanel";
-import { ResultCard, type Result } from "./ResultCard";
+import { ItemArtView, ResultCard, type Result } from "./ResultCard";
 import { SettingsPanel } from "./SettingsPanel";
 import {
     SIZE_CHOICES,
@@ -149,13 +153,26 @@ export default function HandleTurnLab() {
 
     /** 가챠를 하나 모았다고 치고 크레딧을 받는다(진짜 앱에서는 물건을 하나 기록할 때 서버가 준다) */
     const collect = () => {
-        const amount = savedRef.current.prefs.earn;
+        const current = savedRef.current;
+        const got = earnWithCap({
+            balance: current.balance,
+            record: current.earned,
+            day: dayKey(new Date()),
+            amount: current.prefs.earn,
+            cap: current.prefs.capOn ? DAILY_EARN_CAP : 0,
+        });
+        // 가챠를 모은 것은 세고, 크레딧만 하루 한도에 막힌다
         setSaved((previous) => ({
             ...previous,
-            balance: earn(previous.balance, previous.prefs.earn),
+            balance: got.balance,
+            earned: got.record,
             gachas: Math.min(99999, previous.gachas + 1),
         }));
-        setNotice(`크레딧을 ${amount}개 받았어요`);
+        setNotice(
+            got.granted > 0
+                ? `크레딧을 ${got.granted}개 받았어요${got.capped ? " (오늘 한도까지)" : ""}`
+                : "오늘 받을 수 있는 크레딧은 다 받았어요",
+        );
         if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
         noticeTimer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
     };
@@ -282,13 +299,15 @@ export default function HandleTurnLab() {
     const recent = [...saved.runs].reverse().slice(0, 8);
     const experiment = EXPERIMENTS.find((each) => each.issue === 505);
     const expectedPulls = expectedPullsToComplete(ITEMS.length);
+    const earnedToday = earnedOn(saved.earned, dayKey(new Date()));
+    const creditsToComplete = expectedPulls * prefs.cost;
 
     return (
         <PageShell className="space-y-6" data-reduced={reduced ? "yes" : "no"}>
             <style>{LAB_CSS}</style>
             <PageHeader
                 title="시험: 가챠에 들러 도감 채우기"
-                description="가챠를 하나 모을 때마다 크레딧을 받고, 크레딧을 넣어 손잡이를 손가락으로 돌리면 '네모 도감' 카드가 나와요. 크레딧은 모의 값이라 진짜 크레딧과 상관없어요."
+                description="가챠를 하나 모을 때마다 크레딧을 받고, 크레딧을 넣어 손잡이를 손가락으로 돌리면 '네모 도감'(시·도 이름 키링) 카드가 나와요. 크레딧은 모의 값이라 진짜 크레딧과 상관없어요."
                 backHref="/dev/lab"
             />
 
@@ -314,6 +333,19 @@ export default function HandleTurnLab() {
                                 </Button>
                                 <span aria-live="polite" className="text-right text-xs text-ink-soft">
                                     {notice ?? `모은 가챠 ${saved.gachas}개 (모의)`}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 text-xs text-ink-soft">
+                                <span>
+                                    오늘 받은 크레딧{" "}
+                                    <span className="font-sans font-bold tabular-nums">{earnedToday}</span>
+                                    {prefs.capOn ? (
+                                        <>
+                                            /<span className="font-sans tabular-nums">{DAILY_EARN_CAP}</span>
+                                        </>
+                                    ) : (
+                                        " (한도 끔)"
+                                    )}
                                 </span>
                             </div>
                         </div>
@@ -517,7 +549,15 @@ export default function HandleTurnLab() {
                             >
                                 도감과 모은 가챠 지우기
                             </Chip>
+                            <Chip onClick={() => setSaved((previous) => ({ ...previous, earned: null }))}>
+                                오늘 받은 크레딧 지우기
+                            </Chip>
                         </div>
+                        <Checkbox
+                            label={`하루 한도(${DAILY_EARN_CAP}개) 적용하기 (끄면 한도 없이 받아 봐요)`}
+                            checked={prefs.capOn}
+                            onChange={(event) => patchPrefs({ capOn: event.target.checked })}
+                        />
                         <Checkbox
                             label="로그인한 사람처럼 보기 (끄면 크레딧을 쓸 수 없어요)"
                             checked={prefs.signedIn}
@@ -526,16 +566,43 @@ export default function HandleTurnLab() {
                         <Text size="xs" tone="muted">
                             같은 확률로 {ITEMS.length}가지가 나오고 중복이 있으면, 다 모으려면 평균{" "}
                             <span className="font-sans font-bold tabular-nums">{expectedPulls.toFixed(1)}</span>번을
-                            뽑아야 해요. 한 번에 {prefs.cost}개, 가챠 하나에 {prefs.earn}개면 가챠를 약{" "}
+                            뽑아야 해요. 한 번에 {prefs.cost}개, 가챠 하나에 {prefs.earn}개면 크레딧이 약{" "}
+                            <span className="font-sans font-bold tabular-nums">{Math.ceil(creditsToComplete)}</span>
+                            개, 가챠를 약{" "}
                             <span className="font-sans font-bold tabular-nums">
-                                {Math.ceil((expectedPulls * prefs.cost) / prefs.earn)}
+                                {Math.ceil(creditsToComplete / prefs.earn)}
                             </span>
-                            개 모아야 하는 셈이에요(운에 따라 크게 달라요).
+                            개 모아야 하는 셈이에요
+                            {prefs.capOn && (
+                                <>
+                                    . 하루에 {DAILY_EARN_CAP}개까지만 받으면 빨라야 약{" "}
+                                    <span className="font-sans font-bold tabular-nums">
+                                        {Math.ceil(creditsToComplete / DAILY_EARN_CAP)}
+                                    </span>
+                                    일이 걸려요
+                                </>
+                            )}
+                            (운에 따라 크게 달라요).
                         </Text>
                         <Text size="xs" tone="muted">
                             진짜 크레딧은 서버가 갖고 있고 앱이 보낸 숫자로 바꾸지 않아요. 이 숫자는 이 기기의
                             시험용이에요.
                         </Text>
+                        <div className="space-y-1.5">
+                            <Text size="xs" weight="bold">
+                                키링 열여섯 가지 미리 보기
+                            </Text>
+                            <ul className="grid grid-cols-4 gap-2" aria-label="키링 미리 보기">
+                                {ITEMS.map((item) => (
+                                    <li key={item.id} className="flex flex-col items-center gap-0.5">
+                                        <ItemArtView item={item} size={64} />
+                                        <span className="text-center text-[10px] leading-tight text-ink-soft">
+                                            {item.region}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     </div>
                 </details>
             </Section>

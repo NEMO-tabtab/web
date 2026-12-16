@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import {
     COST_CHOICES,
+    DAILY_EARN_CAP,
     DEFAULT_COST,
     DEFAULT_EARN,
     EARN_CHOICES,
     MAX_BALANCE,
     checkGate,
     collectedKinds,
+    dayKey,
     drawFrom,
     earn,
+    earnWithCap,
+    earnedOn,
     expectedPullsToComplete,
     makeRandom,
     oddsOf,
@@ -70,6 +74,84 @@ describe("동전을 넣을 수 있는가", () => {
         expect(COST_CHOICES).toContain(DEFAULT_COST);
         expect(EARN_CHOICES).toContain(DEFAULT_EARN);
     });
+
+    it("사용자가 정한 값이다 — 가챠 하나에 1크레딧, 한 번 뽑는 데 2크레딧, 하루에 받는 것은 10크레딧까지", () => {
+        expect(DEFAULT_EARN).toBe(1);
+        expect(DEFAULT_COST).toBe(2);
+        expect(DAILY_EARN_CAP).toBe(10);
+    });
+});
+
+describe("하루에 받을 수 있는 크레딧", () => {
+    const today = "2026-12-16";
+
+    it("기기 날짜를 YYYY-MM-DD로 적는다", () => {
+        expect(dayKey(new Date(2026, 11, 16, 23, 59, 59))).toBe("2026-12-16");
+        expect(dayKey(new Date(2026, 0, 5, 0, 0, 0))).toBe("2026-01-05");
+    });
+
+    it("오늘 받은 양은 같은 날의 기록만 센다", () => {
+        expect(earnedOn({ day: today, amount: 7 }, today)).toBe(7);
+        expect(earnedOn({ day: "2026-12-15", amount: 7 }, today)).toBe(0);
+        expect(earnedOn(null, today)).toBe(0);
+        expect(earnedOn({ day: today, amount: -3 }, today)).toBe(0);
+        expect(earnedOn({ day: today, amount: Number.NaN }, today)).toBe(0);
+    });
+
+    it("처음 받으면 받은 양이 기록된다", () => {
+        const got = earnWithCap({ balance: 4, record: null, day: today, amount: 1, cap: DAILY_EARN_CAP });
+        expect(got).toEqual({ balance: 5, record: { day: today, amount: 1 }, granted: 1, capped: false });
+    });
+
+    it("열 개까지는 받고, 그 뒤로는 받지 못한다", () => {
+        let balance = 0;
+        let record: { day: string; amount: number } | null = null;
+        const granted: number[] = [];
+        for (let i = 0; i < 12; i++) {
+            const got = earnWithCap({ balance, record, day: today, amount: 1, cap: DAILY_EARN_CAP });
+            balance = got.balance;
+            record = got.record;
+            granted.push(got.granted);
+        }
+        expect(granted).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0]);
+        expect(balance).toBe(10);
+        expect(record).toEqual({ day: today, amount: 10 });
+    });
+
+    it("한도에 걸치면 남은 만큼만 받고 한도에 막혔다고 알린다", () => {
+        const got = earnWithCap({ balance: 3, record: { day: today, amount: 9 }, day: today, amount: 3, cap: 10 });
+        expect(got).toEqual({ balance: 4, record: { day: today, amount: 10 }, granted: 1, capped: true });
+        const none = earnWithCap({ balance: 3, record: { day: today, amount: 10 }, day: today, amount: 1, cap: 10 });
+        expect(none).toEqual({ balance: 3, record: { day: today, amount: 10 }, granted: 0, capped: true });
+    });
+
+    it("날짜가 바뀌면 다시 받는다", () => {
+        const got = earnWithCap({
+            balance: 3,
+            record: { day: "2026-12-15", amount: 10 },
+            day: today,
+            amount: 1,
+            cap: 10,
+        });
+        expect(got).toEqual({ balance: 4, record: { day: today, amount: 1 }, granted: 1, capped: false });
+    });
+
+    it("한도를 0으로 두면 한도 없이 받는다(시험용)", () => {
+        const got = earnWithCap({ balance: 0, record: { day: today, amount: 500 }, day: today, amount: 3, cap: 0 });
+        expect(got).toMatchObject({ balance: 3, granted: 3, capped: false });
+    });
+
+    it("이상한 양은 받지 않는다 — 한도에 막힌 것도 아니다", () => {
+        for (const amount of [0, -2, Number.NaN]) {
+            const got = earnWithCap({ balance: 2, record: null, day: today, amount, cap: 10 });
+            expect(got, String(amount)).toMatchObject({ balance: 2, granted: 0, capped: false });
+        }
+    });
+
+    it("잔액의 위쪽 끝에 막혀 덜 늘면 늘어난 만큼만 받은 것으로 센다(한도에 막힌 것은 아니다)", () => {
+        const got = earnWithCap({ balance: MAX_BALANCE - 1, record: null, day: today, amount: 3, cap: 10 });
+        expect(got).toEqual({ balance: MAX_BALANCE, record: { day: today, amount: 1 }, granted: 1, capped: false });
+    });
 });
 
 describe("모의 잔액", () => {
@@ -106,14 +188,14 @@ describe("무엇이 나오는가", () => {
         expect(odds.reduce((sum, entry) => sum + entry.percent, 0)).toBeCloseTo(100, 9);
     });
 
-    it("나누어떨어지지 않아도 합이 100이다(나머지는 큰 쪽부터 0.1씩)", () => {
+    it("나누어떨어지지 않아도 합이 100이다(나머지는 큰 쪽부터 0.01씩)", () => {
         const odds = oddsOf([
             { id: "x", weight: 1 },
             { id: "y", weight: 1 },
             { id: "z", weight: 1 },
         ]);
-        expect(odds.map((entry) => entry.percent)).toEqual([33.4, 33.3, 33.3]);
-        expect(odds.reduce((sum, entry) => Math.round((sum + entry.percent) * 10) / 10, 0)).toBe(100);
+        expect(odds.map((entry) => entry.percent)).toEqual([33.34, 33.33, 33.33]);
+        expect(odds.reduce((sum, entry) => Math.round((sum + entry.percent) * 100) / 100, 0)).toBe(100);
     });
 
     it("가중치가 0 이하인 것은 나오지 않고 확률표에도 없다", () => {
@@ -161,6 +243,13 @@ describe("네모 도감 — 모두 같은 확률이고 중복이 있다", () => 
         expect(odds.reduce((sum, entry) => sum + entry.percent, 0)).toBe(100);
     });
 
+    it("열여섯 가지(시·도 키링)면 각각 6.25%이고 합이 100이다", () => {
+        const sixteen: PoolEntry[] = Array.from({ length: 16 }, (_, index) => ({ id: `item-${index}`, weight: 1 }));
+        const odds = oddsOf(sixteen);
+        expect(odds.map((entry) => entry.percent)).toEqual(Array(16).fill(6.25));
+        expect(odds.reduce((sum, entry) => sum + entry.percent, 0)).toBe(100);
+    });
+
     it("앞에 나온 것과 상관없이 뽑는다 — 같은 것이 연달아 나올 수 있다", () => {
         // 난수가 같은 자리를 가리키면 같은 것이 몇 번이든 나온다(뽑은 것을 빼지 않는다)
         const ids = Array.from({ length: 5 }, () => drawFrom(EQUAL, () => 0.3).id);
@@ -193,6 +282,7 @@ describe("네모 도감 — 모두 같은 확률이고 중복이 있다", () => 
         expect(expectedPullsToComplete(2)).toBeCloseTo(3, 9);
         expect(expectedPullsToComplete(8)).toBeCloseTo(21.742857, 5);
         expect(expectedPullsToComplete(12)).toBeCloseTo(37.2385, 3);
+        expect(expectedPullsToComplete(16)).toBeCloseTo(54.0917, 3);
         expect(expectedPullsToComplete(0)).toBe(0);
         expect(expectedPullsToComplete(-3)).toBe(0);
         expect(expectedPullsToComplete(2.5)).toBe(0);

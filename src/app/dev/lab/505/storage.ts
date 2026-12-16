@@ -5,6 +5,7 @@ import {
     EARN_CHOICES,
     parseBalance,
     parseOwned,
+    type EarnedToday,
     type Owned,
 } from "@/lib/handleTurn/pull";
 import {
@@ -49,6 +50,8 @@ export interface Prefs {
     cost: number;
     /** 가챠를 하나 모을 때(물건을 하나 기록할 때) 받는 크레딧 */
     earn: number;
+    /** 하루에 받을 수 있는 크레딧에 상한(10개)을 두는가. 끄면 한도 없이 받아 보는 시험용이다 */
+    capOn: boolean;
     /** 로그인한 사람처럼 보기(모의) */
     signedIn: boolean;
 }
@@ -73,6 +76,8 @@ export interface Saved {
     balance: number;
     /** 모은 가챠의 수(모의) — 누른 횟수다. 진짜 앱에서는 기록한 물건 수에서 온다 */
     gachas: number;
+    /** 오늘 받은 크레딧(기기 날짜 기준, 모의). 하루 한도를 셈하는 데 쓴다 */
+    earned: EarnedToday | null;
     /** 네모 도감: 카드 이름 → 개수 */
     owned: Owned;
     pulls: number;
@@ -80,7 +85,8 @@ export interface Saved {
 }
 
 export const MAX_RUNS = 30;
-export const START_BALANCE = 3;
+/** 처음 잔액 — 한 번 뽑는 데 2개가 드니 두 번 뽑을 수 있다 */
+export const START_BALANCE = 4;
 
 export const DEFAULT_PREFS: Prefs = {
     sound: false,
@@ -93,11 +99,20 @@ export const DEFAULT_PREFS: Prefs = {
     size: 300,
     cost: DEFAULT_COST,
     earn: DEFAULT_EARN,
+    capOn: true,
     signedIn: true,
 };
 
 export function defaultSaved(): Saved {
-    return { prefs: { ...DEFAULT_PREFS }, balance: START_BALANCE, gachas: 0, owned: {}, pulls: 0, runs: [] };
+    return {
+        prefs: { ...DEFAULT_PREFS },
+        balance: START_BALANCE,
+        gachas: 0,
+        earned: null,
+        owned: {},
+        pulls: 0,
+        runs: [],
+    };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -125,8 +140,17 @@ export function parsePrefs(value: unknown): Prefs {
         ),
         cost: pick(source.cost, COST_CHOICES, DEFAULT_PREFS.cost as (typeof COST_CHOICES)[number]),
         earn: pick(source.earn, EARN_CHOICES, DEFAULT_PREFS.earn as (typeof EARN_CHOICES)[number]),
+        capOn: flag(source.capOn, DEFAULT_PREFS.capOn),
         signedIn: flag(source.signedIn, DEFAULT_PREFS.signedIn),
     };
+}
+
+function parseEarned(value: unknown): EarnedToday | null {
+    if (!isRecord(value)) return null;
+    const { day, amount } = value;
+    if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+    if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0 || amount > 99999) return null;
+    return { day, amount };
 }
 
 function parseRun(value: unknown): Run | null {
@@ -156,6 +180,7 @@ export function parseSaved(raw: string | null): Saved {
         prefs: parsePrefs(value.prefs),
         balance: parseBalance(value.balance, START_BALANCE),
         gachas: count(value.gachas),
+        earned: parseEarned(value.earned),
         owned: parseOwned(value.owned, ITEM_IDS),
         pulls: count(value.pulls),
         runs: (Array.isArray(value.runs) ? value.runs : [])

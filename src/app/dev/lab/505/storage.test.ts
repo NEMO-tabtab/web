@@ -40,13 +40,17 @@ describe("저장된 설정 읽기", () => {
         expect(first.prefs.signedIn).toBe(true);
         expect(first.balance).toBe(START_BALANCE);
         expect(first.gachas).toBe(0);
+        expect(first.earned).toBeNull();
+        expect(first.prefs.capOn).toBe(true);
+        expect(first.prefs.cost).toBe(2);
+        expect(first.prefs.earn).toBe(1);
         expect(first.owned).toEqual({});
     });
 
     it("처음 값은 매번 새로 만들어진다(바꿔도 다음에 영향이 없다)", () => {
         const a = defaultSaved();
         a.prefs.sound = true;
-        a.owned.wave = 3;
+        a.owned.seoul = 3;
         expect(defaultSaved().prefs.sound).toBe(false);
         expect(defaultSaved().owned).toEqual({});
     });
@@ -55,6 +59,7 @@ describe("저장된 설정 읽기", () => {
         const prefs = parsePrefs({
             flow: "나쁜",
             earn: 9,
+            capOn: "켜짐",
             sound: "켜짐",
             voice: "piano",
             volume: "huge",
@@ -81,6 +86,7 @@ describe("저장된 설정 읽기", () => {
             size: 380,
             cost: 5,
             earn: 3,
+            capOn: false,
             signedIn: false,
         });
         expect(prefs).toEqual({
@@ -94,16 +100,18 @@ describe("저장된 설정 읽기", () => {
             size: 380,
             cost: 5,
             earn: 3,
+            capOn: false,
             signedIn: false,
         });
     });
 
-    it("잔액·모은 가챠·모은 카드·뽑은 횟수도 다듬는다", () => {
+    it("잔액·모은 가챠·오늘 받은 크레딧·모은 카드·뽑은 횟수도 다듬는다", () => {
         const saved = parseSaved(
             JSON.stringify({
                 balance: -4,
                 gachas: -2,
-                owned: { wave: 2, nope: 9, store: 0 },
+                earned: { day: "어제", amount: 3 },
+                owned: { seoul: 2, nope: 9, busan: 0 },
                 pulls: 1.5,
                 prefs: null,
                 runs: 7,
@@ -111,7 +119,8 @@ describe("저장된 설정 읽기", () => {
         );
         expect(saved.balance).toBe(START_BALANCE);
         expect(saved.gachas).toBe(0);
-        expect(saved.owned).toEqual({ wave: 2 });
+        expect(saved.earned).toBeNull();
+        expect(saved.owned).toEqual({ seoul: 2 });
         expect(saved.pulls).toBe(0);
         expect(saved.runs).toEqual([]);
         expect(saved.prefs).toEqual(DEFAULT_PREFS);
@@ -122,7 +131,8 @@ describe("저장된 설정 읽기", () => {
             prefs: { ...DEFAULT_PREFS, sound: true, voice: "wood", size: 380 },
             balance: 12,
             gachas: 7,
-            owned: { wave: 2, friend: 1 },
+            earned: { day: "2026-12-16", amount: 4 },
+            owned: { seoul: 2, jeju: 1 },
             pulls: 5,
             runs: [run({ at: 1 }), run({ at: 2, mode: "skip", ms: 0 })],
         };
@@ -136,7 +146,7 @@ describe("옛 저장 읽기", () => {
             version: 1,
             prefs: { flow: "register", sound: true, voice: "wood", volume: "medium", cost: 3 },
             balance: 4,
-            owned: { wave: 1 },
+            owned: { seoul: 1 },
             pulls: 2,
             runs: [
                 {
@@ -158,7 +168,7 @@ describe("옛 저장 읽기", () => {
         expect(Object.keys(saved.prefs)).not.toContain("flow");
         expect(saved.balance).toBe(4);
         expect(saved.gachas).toBe(0);
-        expect(saved.owned).toEqual({ wave: 1 });
+        expect(saved.owned).toEqual({ seoul: 1 });
         expect(saved.runs).toHaveLength(1);
         expect(Object.keys(saved.runs[0])).not.toContain("flow");
     });

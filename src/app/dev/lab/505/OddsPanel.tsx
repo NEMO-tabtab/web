@@ -17,12 +17,12 @@ export function OddsPanel({ cost }: { cost: number }) {
             title="나올 확률"
             description={`한 번 뽑을 때마다 아래 ${ITEMS.length}가지 중 하나가 같은 확률로 나와요. 이미 가진 것이 또 나올 수 있어요.`}
         >
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm" aria-label="나올 확률">
+            <ul className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px]" aria-label="나올 확률">
                 {odds.map((entry) => {
                     const item = ITEMS.find((each) => each.id === entry.id)!;
                     return (
-                        <li key={entry.id} className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 truncate">{item.title}</span>
+                        <li key={entry.id} className="flex items-start justify-between gap-2">
+                            <span className="min-w-0 break-keep">{item.region}</span>
                             <span className="shrink-0 font-sans font-bold tabular-nums">{entry.percent}%</span>
                         </li>
                     );
