@@ -103,7 +103,7 @@ describe("알아보기", () => {
         expect((await res.json()).data).toEqual({ title: "치이카와", kind: "키링" });
     });
 
-    it("AI 가 모르면 실패가 아니라 빈 답이다", async () => {
+    it("AI 가 모두 비우면 실패가 아니라 빈 답이다. 종류만 알아도 그것은 받는다 (#501)", async () => {
         const unknown = await handleGoodsRecognition(post({ image: JPEG }), {
             apiKey: KEY,
             fetchImpl: gemini({ title: "", character: "", kind: "" }),
@@ -115,7 +115,7 @@ describe("알아보기", () => {
 
         expect(unknown.status).toBe(200);
         expect((await unknown.json()).data).toEqual({});
-        expect((await kindOnly.json()).data).toEqual({});
+        expect((await kindOnly.json()).data).toEqual({ kind: "피규어" });
     });
 
     it("양식의 나머지 칸도 같은 규칙으로 거른다 — 맞는 값은 남고, 틀린 바코드·상태는 버린다 (#378)", async () => {
@@ -151,7 +151,11 @@ describe("알아보기", () => {
         const properties = sent.generationConfig.responseJsonSchema.properties;
         expect(Object.keys(properties)).toEqual([
             "title",
+            "titleOriginal",
             "character",
+            "characterOriginal",
+            "alternatives",
+            "confidence",
             "kind",
             "otherKinds",
             "brand",
@@ -159,7 +163,14 @@ describe("알아보기", () => {
             "status",
         ]);
         expect(properties.otherKinds).toMatchObject({ type: "array", items: { type: "string" }, maxItems: 2 });
+        // 닮은 후보는 작품·캐릭터·만든 곳을 묶은 객체의 목록이다(#501)
+        expect(properties.alternatives).toMatchObject({
+            type: "array",
+            maxItems: 2,
+            items: { type: "object", required: ["title", "character", "brand"] },
+        });
         expect(properties.kind.description).toContain("피규어");
+        expect(properties.kind.description).toContain("포토카드");
         expect(sent.systemInstruction.parts[0].text).toContain("아크릴 키링");
     });
 
@@ -184,12 +195,109 @@ describe("알아보기", () => {
         expect((await res.json()).data).toEqual(FOUND);
     });
 
-    it("일본어로 답한 칸은 버린다", async () => {
+    it("일본어로 답한 이름은 버리지 않고 원문 칸으로 옮기고, 일본어 종류는 버린다 (#501)", async () => {
         const fetchImpl = gemini({ title: "ちいかわ", character: "하치와레", kind: "ぬいぐるみ" });
 
         const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
 
-        expect((await res.json()).data).toEqual({ character: "하치와레" });
+        expect((await res.json()).data).toEqual({ titleOriginal: "ちいかわ", character: "하치와레" });
+    });
+
+    it("한국어 이름과 원문, 닮은 후보, 확신 정도를 함께 답한다 (#501)", async () => {
+        const answer = {
+            title: "스미스키",
+            titleOriginal: "スミスキ",
+            character: "",
+            characterOriginal: "",
+            alternatives: [
+                { title: "미스터 두낫띵", character: "", brand: "" },
+                { title: "스미스키", character: "", brand: "" },
+            ],
+            confidence: "low",
+            kind: "피규어",
+        };
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini(answer) });
+
+        expect((await res.json()).data).toEqual({
+            title: "스미스키",
+            titleOriginal: "スミスキ",
+            alternatives: [{ title: "미스터 두낫띵" }],
+            confidence: "low",
+            kind: "피규어",
+        });
+    });
+
+    it("닮은 후보의 모양이 틀려도 알아본 나머지는 잃지 않는다 (#501)", async () => {
+        const fetchImpl = gemini({ ...FOUND, alternatives: "스미스키" });
+
+        const res = await handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl });
+
+        expect(res.status).toBe(200);
+        expect((await res.json()).data).toEqual(FOUND);
+    });
+});
+
+describe("이유 이름표 (#501)", () => {
+    const spy = () => vi.spyOn(console, "info").mockImplementation(() => {});
+    const logged = (info: ReturnType<typeof spy>) => info.mock.calls.map((call) => call.join(" ")).join("\n");
+
+    const ask = (answer: unknown) =>
+        handleGoodsRecognition(post({ image: JPEG }), { apiKey: KEY, fetchImpl: gemini(answer) });
+
+    it("이름을 알아봤으면 named, 확신 정도와 후보 개수만 남긴다", async () => {
+        const info = spy();
+
+        await ask({ ...FOUND, confidence: "high", alternatives: [{ title: "스미스키", character: "", brand: "" }] });
+
+        expect(logged(info)).toBe("[ai/goods-recognition] outcome=named confidence=high alternatives=1");
+    });
+
+    it("원문만 읽었으면 original-only, 종류만 알면 partial, 모두 비우면 empty", async () => {
+        const info = spy();
+
+        await ask({ title: "ちいかわ" });
+        await ask({ kind: "피규어" });
+        await ask({ title: "", character: "", kind: "" });
+
+        expect(logged(info)).toContain("outcome=original-only");
+        expect(logged(info)).toContain("outcome=partial");
+        expect(logged(info)).toContain("outcome=empty");
+    });
+
+    it("답은 했는데 거르는 쪽이 모두 버렸으면 filtered — 거르는 규칙을 다시 볼 때의 신호다", async () => {
+        const info = spy();
+
+        await ask({ kind: "ぬいぐるみ", barcode: "4901234567895" });
+
+        expect(logged(info)).toContain("outcome=filtered");
+    });
+
+    it("형식이 틀린 답은 bad-shape", async () => {
+        const info = spy();
+
+        const res = await ask("하치와레");
+
+        expect(res.status).toBe(502);
+        expect(logged(info)).toBe("[ai/goods-recognition] outcome=bad-shape");
+    });
+
+    it("사진·이름·원문 같은 내용은 로그에 남기지 않는다 (R4)", async () => {
+        const info = spy();
+
+        await ask({
+            title: "치이카와",
+            titleOriginal: "ちいかわ",
+            character: "하치와레",
+            kind: "인형",
+            brand: "반다이",
+            barcode: "4901234567894",
+        });
+
+        const text = logged(info);
+        for (const secret of ["치이카와", "ちいかわ", "하치와레", "인형", "반다이", "4901234567894", JPEG]) {
+            expect(text).not.toContain(secret);
+        }
     });
 });
 

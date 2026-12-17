@@ -30,7 +30,15 @@ import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitDialog } from "@/components/product/ProductLimitDialog";
 import { ProductLimitNotice } from "@/components/product/ProductLimitNotice";
 import { SaveNod } from "@/components/product/SaveNod";
-import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "@/lib/ai/photoFill";
+import type { GoodsAlternativeFill } from "@/lib/ai/goodsRecognition";
+import {
+    PHOTO_FILL_MESSAGES,
+    applyAlternative,
+    filledMessage,
+    fillRegistration,
+    recognizePhoto,
+    type AppliedFill,
+} from "@/lib/ai/photoFill";
 import { cutOutLater } from "@/lib/cutout/covers";
 import { fillEmptyFields, lookupBarcode, shouldOfferContribution, type BarcodeContribution } from "@/lib/api/barcode";
 import { API_CONFIGURED } from "@/lib/api/client";
@@ -78,6 +86,7 @@ import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
 import { showToast } from "@/lib/toast";
 
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
+import { CategorySheet } from "./CategorySheet";
 import { EMPTY_LISTING, ListingField, type ListingDraft } from "./ListingField";
 import { OriginField } from "./OriginField";
 import { SeriesField } from "./SeriesField";
@@ -286,6 +295,14 @@ export default function ProductForm(props: ProductFormProps) {
     const categoryPicked = useRef(false);
     /** AI 가 알려 준 카테고리(#493) — 가장 알맞은 것이 앞이다. 'AI 추천' 줄에 보여 주고, 누르면 그것으로 바꾼다 */
     const [aiCategories, setAiCategories] = useState<string[]>([]);
+    /** 카테고리 '전체 보기' 창이 열려 있는가(#501) */
+    const [categorySheetOpen, setCategorySheetOpen] = useState(false);
+    /** '혹시 이건가요?'에 나오는 후보(#501) — 가장 알맞은 것이 맨 앞이고, 후보가 없으면 빈 목록이다 */
+    const [nameChoices, setNameChoices] = useState<GoodsAlternativeFill[]>([]);
+    /** 지금 칸에 들어 있는 후보의 자리. -1 이면 AI 가 이름을 채우지 않았다 */
+    const [chosenChoice, setChosenChoice] = useState(-1);
+    /** AI 가 칸에 쓴 값 — 후보를 바꿀 때 앞서 쓴 것만 지우고 사용자가 적은 것은 둔다 */
+    const appliedFill = useRef<AppliedFill | null>(null);
     /** 수정 화면을 열 때의 카테고리 — 다른 칩을 눌러도 선택지에서 사라지지 않게 한다 */
     const initialCategory = props.mode === "edit" ? props.product.category : "";
 
@@ -417,11 +434,16 @@ export default function ProductForm(props: ProductFormProps) {
 
         // 비었거나 '기타'·예전 선택지(전자기기 등)처럼 처음부터 들어 있던 값이면 AI 가 알아본 종류로 바꾼다. 직접 고른 것과 전에 정한 종류는 둔다
         const keepCategory = (form: FormState) => categoryPicked.current || !isPlaceholderCategory(form.category);
-        const { filled } = fillRegistration(formDataRef.current, answer.fill, {
+        const { filled, applied } = fillRegistration(formDataRef.current, answer.fill, {
             keepCategory: keepCategory(formDataRef.current),
         });
         setFormData((prev) => fillRegistration(prev, answer.fill, { keepCategory: keepCategory(prev) }).next);
         setAiCategories(recommendedCategories(answer.fill));
+        // 닮은 후보(#501) — AI 가 이름을 채웠다면 가장 알맞은 것(맨 앞)이 들어 있고, 아니면 모두 '혹시 이건가요?'로 보인다
+        const choices = answer.fill.candidates ?? [];
+        appliedFill.current = applied;
+        setNameChoices(choices);
+        setChosenChoice(applied.name && choices.length > 0 ? 0 : -1);
         nameInputRef.current?.setCustomValidity("");
         // 브랜드·메모는 접힌 상세 정보 안에 있다 — 채웠으면 펼쳐서 보여 준다
         if (filled.includes("브랜드") || filled.includes("메모")) setShowMoreInfo(true);
@@ -439,6 +461,22 @@ export default function ProductForm(props: ProductFormProps) {
 
     const updateFormData = <K extends keyof FormState>(field: K, value: FormState[K]) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
+    };
+
+    /**
+     * '혹시 이건가요?'에서 후보를 눌렀다(#501). 이름은 그 후보로 바꾸고, 메모·브랜드는 앞서 AI 가 쓴 것만 바꾼다.
+     * 브랜드·메모는 접힌 상세 정보 안에 있다 — 바뀌었으면 펼쳐서 보여 준다.
+     */
+    const pickNameChoice = (index: number) => {
+        const choice = nameChoices[index];
+        if (!choice) return;
+        const current = formDataRef.current;
+        const { next, applied } = applyAlternative(current, choice, appliedFill.current);
+        appliedFill.current = applied;
+        setChosenChoice(index);
+        setFormData(next);
+        nameInputRef.current?.setCustomValidity("");
+        if (next.memo !== current.memo || next.brandName !== current.brandName) setShowMoreInfo(true);
     };
 
     /** 카테고리 칩과 'AI 추천' 칩이 함께 쓴다. 직접 고른 것은 이 뒤로 AI 가 바꾸지 않는다 */
@@ -748,6 +786,24 @@ export default function ProductForm(props: ProductFormProps) {
                         }}
                     />
 
+                    {nameChoices.some((_, index) => index !== chosenChoice) && (
+                        <div role="group" aria-labelledby="product-name-choices-label" className="-mt-2">
+                            <p id="product-name-choices-label" className="mb-2 block text-xs font-bold text-ink-soft">
+                                혹시 이건가요?
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                {nameChoices.map((choice, index) =>
+                                    index === chosenChoice ? null : (
+                                        // 값을 넣어 주는 추천 칩 — 꺼짐 색(모래)이 아니라 종이색이다
+                                        <Chip key={`${index}-${choice.label}`} onClick={() => pickNameChoice(index)}>
+                                            {choice.label}
+                                        </Chip>
+                                    ),
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     {/* 가격은 9자리까지 적으므로 수량(네 자리)보다 칸을 두 배로 준다 — 가장 좁은 화면에서도 다 보인다(#397) */}
                     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
                         <PriceInput
@@ -792,12 +848,19 @@ export default function ProductForm(props: ProductFormProps) {
                             카테고리
                         </p>
                         <div className="flex flex-wrap gap-2">
-                            {/* 흔한 종류 + 전에 쓴 것 + 지금 고른 것(예전 선택지·AI 가 정한 종류) + 기타 */}
-                            {categoryChips(formData.category, [...usedCategoryNames, initialCategory]).map((cat) => (
+                            {/* 흔한 종류 + 지금 고른 것(예전 선택지·AI 가 정한 종류) + 기타. 나머지는 '전체 보기' 창에서 고른다(#501) */}
+                            {categoryChips(formData.category, [initialCategory]).map((cat) => (
                                 <Chip key={cat} selected={formData.category === cat} onClick={() => pickCategory(cat)}>
                                     {cat}
                                 </Chip>
                             ))}
+                            <Chip
+                                aria-pressed={undefined}
+                                aria-haspopup="dialog"
+                                onClick={() => setCategorySheetOpen(true)}
+                            >
+                                전체 보기
+                            </Chip>
                         </div>
                         {aiCategories.length > 0 && (
                             <div className="mt-3" role="group" aria-labelledby="product-category-ai-label">
@@ -980,6 +1043,14 @@ export default function ProductForm(props: ProductFormProps) {
                 </ActionBar>
             </form>
 
+            <CategorySheet
+                open={categorySheetOpen}
+                onClose={() => setCategorySheetOpen(false)}
+                current={formData.category}
+                used={usedCategoryNames}
+                onPick={pickCategory}
+            />
+
             <Modal
                 open={confirmDelete}
                 onClose={() => setConfirmDelete(false)}
@@ -1019,6 +1090,10 @@ export default function ProductForm(props: ProductFormProps) {
                     // 기록에 바로 쓰지 않고 이 화면의 칸에 넣는다 — "수정 완료"를 눌러야 저장한다
                     onFill={(fill) => {
                         setAiCategories(recommendedCategories(fill));
+                        // 이 길은 이름·브랜드를 덮어쓴다 — 쓴 값을 적어 두어 '혹시 이건가요?'로 바꿀 수 있게 한다(#501)
+                        appliedFill.current = { name: fill.name, memoLine: fill.memoLine, brandName: fill.brandName };
+                        setNameChoices(fill.candidates ?? []);
+                        setChosenChoice(fill.candidates?.length ? 0 : -1);
                         setFormData((prev) => ({
                             ...prev,
                             name: fill.name,

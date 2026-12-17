@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api/client";
 import { GOODS_IMAGE_MAX_CHARS } from "./goodsRecognition";
 import { LAB_COMPARE_PATH, labCompareSchema, type LabResult } from "./labCompare";
 
-/** 서버가 모델을 동시에 부르고 가장 늦은 한 모델을 20초까지 기다리므로 그보다 조금 길게 */
+/** 서버가 모델×안내문을 동시에 부르고 가장 늦은 하나를 20초까지 기다리므로 그보다 조금 길게 */
 const TIMEOUT_MS = 28_000;
 
 async function toBase64(blob: Blob): Promise<string> {
@@ -18,8 +18,15 @@ async function toBase64(blob: Blob): Promise<string> {
     return btoa(binary);
 }
 
-/** 같은 그림을 두 모델에 보내 답을 나란히 받는다. 받지 못하면 null */
-export async function compareModels(image: Blob): Promise<LabResult[] | null> {
+export interface CompareOptions {
+    /** 비교할 모델. 없으면 서버가 목록의 모두를 쓴다 */
+    models?: readonly string[];
+    /** 비교할 안내문. 없으면 서버가 앱이 지금 쓰는 안내문 하나를 쓴다 */
+    prompts?: readonly string[];
+}
+
+/** 같은 그림을 고른 모델·안내문에 보내 답을 나란히 받는다. 받지 못하면 null */
+export async function compareModels(image: Blob, options: CompareOptions = {}): Promise<LabResult[] | null> {
     try {
         const data = await toBase64(image);
         if (data.length > GOODS_IMAGE_MAX_CHARS) return null;
@@ -27,7 +34,11 @@ export async function compareModels(image: Blob): Promise<LabResult[] | null> {
             {
                 method: "POST",
                 path: LAB_COMPARE_PATH,
-                json: { image: data },
+                json: {
+                    image: data,
+                    ...(options.models && { models: options.models }),
+                    ...(options.prompts && { prompts: options.prompts }),
+                },
                 baseUrl: window.location.origin,
                 timeoutMs: TIMEOUT_MS,
             },

@@ -208,24 +208,39 @@ export function StickerSheet({
                     <div className="space-y-2 rounded-nemo border border-line px-3 py-3">
                         {asking.kind === "found" ? (
                             <>
-                                <InfoRow label="작품" value={asking.found.title ?? UNSURE} />
-                                <InfoRow label="캐릭터" value={asking.found.character ?? UNSURE} />
+                                <InfoRow
+                                    label="작품"
+                                    value={asking.found.title ?? asking.found.titleOriginal ?? UNSURE}
+                                />
+                                <InfoRow
+                                    label="캐릭터"
+                                    value={asking.found.character ?? asking.found.characterOriginal ?? UNSURE}
+                                />
                                 <InfoRow label="종류" value={asking.found.kind ?? UNSURE} />
                                 {asking.found.brand && <InfoRow label="만든 곳" value={asking.found.brand} />}
-                                <Text size="xs" tone="muted">
-                                    AI의 답이라 틀릴 수 있어요. 맞으면 등록 칸에 채우세요. 이름은 「{fill?.name}」
-                                    {fill?.category && `, 카테고리는 「${fill.category}」`}
-                                    {fill?.brandName && `, 브랜드는 「${fill.brandName}」`}
-                                    {fill?.memoLine && ", 작품·캐릭터는 메모에 적어요"}.
-                                </Text>
+                                {fill?.name ? (
+                                    <Text size="xs" tone="muted">
+                                        AI의 답이라 틀릴 수 있어요. 맞으면 등록 칸에 채우세요. 이름은 「{fill.name}」
+                                        {fill.category && `, 카테고리는 「${fill.category}」`}
+                                        {fill.brandName && `, 브랜드는 「${fill.brandName}」`}
+                                        {fill.memoLine && ", 작품·캐릭터(와 원문)는 메모에 적어요"}.
+                                    </Text>
+                                ) : (
+                                    // 이름을 만들 작품·캐릭터를 알아보지 못했다(#501) — 이 창은 이름이 있어야 채운다
+                                    <Text size="xs" tone="muted">
+                                        이름은 알아보지 못했어요. 직접 적어 주세요.
+                                    </Text>
+                                )}
                                 {asking.used ? (
                                     <Text size="xs" role="status">
                                         {filledNote}
                                     </Text>
                                 ) : (
-                                    <Button variant="secondary" size="sm" onClick={() => void applyFill()}>
-                                        등록 칸에 채우기
-                                    </Button>
+                                    fill?.name && (
+                                        <Button variant="secondary" size="sm" onClick={() => void applyFill()}>
+                                            등록 칸에 채우기
+                                        </Button>
+                                    )
                                 )}
                             </>
                         ) : !aiAccess ? (

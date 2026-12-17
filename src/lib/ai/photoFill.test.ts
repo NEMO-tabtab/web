@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { hasAiAccess } from "./access";
 import type { GoodsAnswer } from "./client";
-import { PHOTO_FILL_MESSAGES, filledMessage, fillRegistration, recognizePhoto } from "./photoFill";
+import { goodsRegistration } from "./goodsRecognition";
+import { PHOTO_FILL_MESSAGES, applyAlternative, filledMessage, fillRegistration, recognizePhoto } from "./photoFill";
 
 // 로그인 확인은 기본으로 통과시킨다. 로그인하지 않은 경우는 아래에서 따로 본다
 vi.mock("./access", () => ({ hasAiAccess: vi.fn(() => true) }));
@@ -106,6 +107,12 @@ describe("fillRegistration", () => {
                 price: "3000",
             },
             filled: ["이름", "카테고리", "브랜드", "메모"],
+            // 실제로 쓴 값 — 후보를 바꿀 때 지울 것을 안다(#501). 카테고리는 지우지 않는 칸이라 들어 있지 않다
+            applied: {
+                name: "치이카와 하치와레 인형",
+                brandName: "반다이",
+                memoLine: "작품: 치이카와 / 캐릭터: 하치와레",
+            },
         });
     });
 
@@ -130,14 +137,29 @@ describe("fillRegistration", () => {
     it("두 번 채워도 늘지 않는다", () => {
         const once = fillRegistration(EMPTY, FILL).next;
 
-        expect(fillRegistration(once, FILL)).toEqual({ next: once, filled: [] });
+        expect(fillRegistration(once, FILL)).toEqual({ next: once, filled: [], applied: {} });
     });
 
     it("AI 가 모르는 칸은 건드리지 않는다", () => {
         expect(fillRegistration(EMPTY, { name: "하치와레" })).toEqual({
             next: { ...EMPTY, name: "하치와레" },
             filled: ["이름"],
+            applied: { name: "하치와레" },
         });
+    });
+
+    it("쓰지 않은 값은 applied 에 없다 — 사용자가 적은 이름·브랜드와, 이미 들어 있는 메모 줄", () => {
+        const current = { ...EMPTY, name: "내가 적은 이름", brandName: "내 브랜드", memo: FILL.memoLine };
+
+        expect(fillRegistration(current, FILL).applied).toEqual({});
+    });
+
+    it("원문 줄이 붙은 두 줄짜리 메모도 한 번만 더한다 (#501)", () => {
+        const fill = { ...FILL, memoLine: "작품: 치이카와 / 캐릭터: 하치와레\n원문: ちいかわ / ハチワレ" };
+        const once = fillRegistration(EMPTY, fill).next;
+
+        expect(once.memo).toBe("작품: 치이카와 / 캐릭터: 하치와레\n원문: ちいかわ / ハチワレ");
+        expect(fillRegistration(once, fill).next.memo).toBe(once.memo);
     });
 });
 
@@ -188,7 +210,94 @@ describe("fillRegistration — 바코드·상태 (#378)", () => {
     it("두 번 채워도 늘지 않는다", () => {
         const once = fillRegistration(FORM, FILL).next;
 
-        expect(fillRegistration(once, FILL)).toEqual({ next: once, filled: [] });
+        expect(fillRegistration(once, FILL)).toEqual({ next: once, filled: [], applied: {} });
+    });
+});
+
+describe("applyAlternative — '혹시 이건가요?' (#501)", () => {
+    const SMISKI = goodsRegistration({
+        title: "스미스키",
+        character: "요가",
+        kind: "피규어",
+        brand: "드림즈",
+        alternatives: [{ title: "미스터 두낫띵", brand: "두낫띵" }],
+    });
+    const [smiski, donothing] = SMISKI.candidates!;
+    const EMPTY = { name: "", category: "기타", brandName: "", memo: "" };
+
+    /** AI 가 채운 상태 — 가장 알맞은 후보(스미스키)가 들어 있다 */
+    const filledByAi = () => fillRegistration(EMPTY, SMISKI, {});
+
+    it("다른 후보를 누르면 이름·메모·브랜드가 그 후보로 바뀐다", () => {
+        const { next, applied } = filledByAi();
+
+        const switched = applyAlternative(next, donothing, applied);
+
+        expect(switched.next).toEqual({
+            name: "미스터 두낫띵 피규어",
+            category: "피규어", // AI 가 채운 카테고리 — 후보를 눌러도 그대로다
+            brandName: "두낫띵",
+            memo: "작품: 미스터 두낫띵",
+        });
+        expect(switched.applied).toEqual({
+            name: "미스터 두낫띵 피규어",
+            memoLine: "작품: 미스터 두낫띵",
+            brandName: "두낫띵",
+        });
+    });
+
+    it("앞서 AI 가 더한 메모 줄만 빼고 사용자가 적은 메모는 둔다", () => {
+        const { next, applied } = filledByAi();
+        const typed = { ...next, memo: `생일에 받았다\n${next.memo}\n서랍 두 번째 칸` };
+
+        const switched = applyAlternative(typed, donothing, applied).next;
+
+        expect(switched.memo).toBe("생일에 받았다\n서랍 두 번째 칸\n작품: 미스터 두낫띵");
+    });
+
+    it("눌렀다가 되돌릴 수 있다 — 처음 가장 알맞았던 후보로 다시 바뀐다", () => {
+        const first = filledByAi();
+        const there = applyAlternative(first.next, donothing, first.applied);
+
+        const back = applyAlternative(there.next, smiski, there.applied);
+
+        expect(back.next).toEqual(first.next);
+    });
+
+    it("사용자가 이름을 고쳐 적었어도 눌렀으면 그 후보의 이름으로 바꾼다 — 누른 것이 사용자의 뜻이다", () => {
+        const { next, applied } = filledByAi();
+
+        const switched = applyAlternative({ ...next, name: "내가 고친 이름" }, donothing, applied);
+
+        expect(switched.next.name).toBe("미스터 두낫띵 피규어");
+    });
+
+    it("사용자가 적은 브랜드는 바꾸지 않는다. AI 가 쓴 브랜드는 후보의 것으로 바꾸고, 후보에 브랜드가 없으면 지운다", () => {
+        const { next, applied } = filledByAi();
+        const own = applyAlternative({ ...next, brandName: "내 브랜드" }, donothing, applied);
+        const noBrand = applyAlternative(next, { ...donothing, brandName: undefined }, applied);
+
+        expect(own.next.brandName).toBe("내 브랜드");
+        expect(noBrand.next.brandName).toBe("");
+    });
+
+    it("AI 가 아무것도 쓰지 않았어도(이름이 이미 있었다) 후보를 눌러 채울 수 있다", () => {
+        const current = { ...EMPTY, name: "내 스미스키", memo: "첫 뽑기" };
+
+        const { next } = applyAlternative(current, smiski, null);
+
+        expect(next).toEqual({
+            name: "스미스키 요가 피규어",
+            category: "기타",
+            brandName: "드림즈",
+            memo: "첫 뽑기\n작품: 스미스키 / 캐릭터: 요가",
+        });
+    });
+
+    it("카테고리는 건드리지 않는다", () => {
+        const { next, applied } = filledByAi();
+
+        expect(applyAlternative({ ...next, category: "인형" }, donothing, applied).next.category).toBe("인형");
     });
 });
 
@@ -199,6 +308,29 @@ describe("화면에 적는 말", () => {
         );
         expect(filledMessage({ character: "하치와레" }, [])).toBe(
             "AI가 본 것: 하치와레. 이미 적은 칸은 바꾸지 않았어요.",
+        );
+    });
+
+    it("이름을 알아보지 못했으면 그렇게 알린다. 원문만 읽었으면 메모에 적었다고 알린다 (#501)", () => {
+        expect(filledMessage({ kind: "피규어" }, ["카테고리"])).toBe(
+            "AI가 본 것: 피규어. 카테고리 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요. 이름은 알아보지 못했어요.",
+        );
+        expect(filledMessage({ titleOriginal: "ちいかわ", kind: "인형" }, ["카테고리", "메모"])).toBe(
+            "AI가 본 것: ちいかわ · 인형. 카테고리, 메모 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요. 한국어 이름은 알아보지 못했어요. 읽은 원문은 메모에 적었어요.",
+        );
+    });
+
+    it("확신하지 못하거나 닮은 후보가 있으면 알린다 (#501)", () => {
+        const found = { title: "스미스키", confidence: "low", alternatives: [{ title: "미스터 두낫띵" }] };
+
+        expect(filledMessage(found, ["이름"])).toBe(
+            "AI가 본 것: 스미스키. 이름 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요. 확신하지 못해요. 아래 '혹시 이건가요?'도 봐 주세요.",
+        );
+    });
+
+    it("본 것을 한 줄로 적을 수 없으면 확실히 알아본 것이 없다고 적는다", () => {
+        expect(filledMessage({ alternatives: [{ title: "스미스키" }] }, [])).toBe(
+            "확실히 알아본 것은 없어요. 이미 적은 칸은 바꾸지 않았어요. 이름은 알아보지 못했어요. 아래 '혹시 이건가요?'도 봐 주세요.",
         );
     });
 

@@ -15,7 +15,9 @@ import { recognizeGoods, type GoodsAnswer } from "./client";
 import {
     GOODS_IMAGE_EDGE,
     goodsRegistration,
+    hasGoodsName,
     seenLine,
+    type GoodsAlternativeFill,
     type GoodsRecognition,
     type GoodsRegistration,
 } from "./goodsRecognition";
@@ -85,20 +87,32 @@ export interface FillOptions {
 }
 
 /**
+ * AI 가 칸에 실제로 쓴 값(#501). '혹시 이건가요?'로 다른 후보를 고를 때, 앞서 AI 가 쓴 것만 지우고
+ * 사용자가 적은 것은 그대로 두려고 기억해 둔다.
+ */
+export interface AppliedFill {
+    name?: string;
+    memoLine?: string;
+    brandName?: string;
+}
+
+/**
  * 알아본 것으로 등록 칸을 채운다. 사용자가 적은 칸은 건드리지 않는다 — 제품명·브랜드는 비어 있을 때만,
  * 메모는 지우지 않고 끝에 한 줄을 더한다. 카테고리는 빈 칸이 없어서(늘 하나가 골라져 있다) `keepCategory` 로 가린다.
- * `filled` 는 채운 칸의 이름이다 — 화면이 무엇을 채웠는지 알린다.
+ * `filled` 는 채운 칸의 이름이고, `applied` 는 그 칸에 쓴 값이다 — 화면이 무엇을 채웠는지 알리고, 후보를 바꿀 때 지울 것을 안다.
  */
 export function fillRegistration<T extends RegistrationFields>(
     current: T,
     fill: GoodsRegistration,
     { keepCategory = false }: FillOptions = {},
-): { next: T; filled: string[] } {
+): { next: T; filled: string[]; applied: AppliedFill } {
     const patch: Partial<RegistrationFields> = {};
     const filled: string[] = [];
+    const applied: AppliedFill = {};
 
     if (fill.name && !current.name.trim()) {
         patch.name = fill.name;
+        applied.name = fill.name;
         filled.push("이름");
     }
     if (fill.category && !keepCategory && fill.category !== current.category) {
@@ -107,6 +121,7 @@ export function fillRegistration<T extends RegistrationFields>(
     }
     if (fill.brandName && !current.brandName.trim()) {
         patch.brandName = fill.brandName;
+        applied.brandName = fill.brandName;
         filled.push("브랜드");
     }
     // 이 칸이 없는 곳(undefined)에는 쓰지 않고, 사용자가 적은 칸은 바꾸지 않는다
@@ -122,11 +137,56 @@ export function fillRegistration<T extends RegistrationFields>(
         const memo = addMemoLine(current.memo, fill.memoLine);
         if (memo !== current.memo) {
             patch.memo = memo;
+            applied.memoLine = fill.memoLine;
             filled.push("메모");
         }
     }
 
-    return { next: { ...current, ...patch }, filled };
+    return { next: { ...current, ...patch }, filled, applied };
+}
+
+/** 메모에서 앞서 AI 가 더한 글만 뺀다. 그 글이 없으면 그대로 둔다 */
+function removeMemoText(memo: string, text: string): string {
+    if (!text || !memo.includes(text)) return memo;
+    return memo
+        .replace(text, "")
+        .replace(/\n{2,}/g, "\n")
+        .trim();
+}
+
+/**
+ * '혹시 이건가요?'에서 후보를 눌렀을 때(#501). 누른 것이 사용자의 뜻이라 이름은 늘 바꾼다. 메모는 앞서 AI 가 더한 글만 빼고
+ * 새 글을 더하며, 브랜드는 비어 있거나 AI 가 쓴 것일 때만 바꾼다 — 사용자가 적은 글은 그대로 둔다.
+ * `applied` 는 이번에 쓴 값이다. 다음에 다른 후보를 누를 때 `previous` 로 넘긴다.
+ */
+export function applyAlternative<T extends RegistrationFields>(
+    current: T,
+    alt: GoodsAlternativeFill,
+    previous: AppliedFill | null,
+): { next: T; applied: AppliedFill } {
+    const patch: Partial<RegistrationFields> = {};
+    const applied: AppliedFill = {};
+
+    if (alt.name) {
+        patch.name = alt.name;
+        applied.name = alt.name;
+    }
+
+    let memo = previous?.memoLine ? removeMemoText(current.memo, previous.memoLine) : current.memo;
+    if (alt.memoLine) {
+        memo = addMemoLine(memo, alt.memoLine);
+        applied.memoLine = alt.memoLine;
+    }
+    if (memo !== current.memo) patch.memo = memo;
+
+    const brandIsAis = !current.brandName.trim() || current.brandName === previous?.brandName;
+    if (brandIsAis) {
+        const brand = alt.brandName ?? "";
+        if (brand !== current.brandName) patch.brandName = brand;
+        if (brand) applied.brandName = brand;
+    }
+
+    return { next: { ...current, ...patch }, applied };
 }
 
 /** 알아보지 못했을 때 화면에 적는 말 */
@@ -137,10 +197,25 @@ export const PHOTO_FILL_MESSAGES = {
     login: "로그인하면 AI가 사진을 보고 채워 줘요.",
 } as const satisfies Record<Exclude<PhotoAnswer["kind"], "found">, string>;
 
-/** 알아본 뒤 화면에 적는 말 — 무엇을 봤고 어느 칸을 채웠는지 */
+/**
+ * 알아본 뒤 화면에 적는 말 — 무엇을 봤고 어느 칸을 채웠는지. 이름을 알아보지 못했거나(#501), 확신하지 못하거나,
+ * 닮은 후보가 있으면 그것도 알린다.
+ */
 export function filledMessage(found: GoodsRecognition, filled: string[]): string {
-    const seen = `AI가 본 것: ${seenLine(found)}.`;
-    return filled.length > 0
-        ? `${seen} ${filled.join(", ")} 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요.`
-        : `${seen} 이미 적은 칸은 바꾸지 않았어요.`;
+    const seen = seenLine(found);
+    const head = seen ? `AI가 본 것: ${seen}.` : "확실히 알아본 것은 없어요.";
+    const base =
+        filled.length > 0
+            ? `${head} ${filled.join(", ")} 칸을 채웠어요. 틀릴 수 있으니 확인해 주세요.`
+            : `${head} 이미 적은 칸은 바꾸지 않았어요.`;
+    const hasOriginal = Boolean(found.titleOriginal || found.characterOriginal);
+    const notes = [
+        !hasGoodsName(found) &&
+            (hasOriginal
+                ? "한국어 이름은 알아보지 못했어요. 읽은 원문은 메모에 적었어요."
+                : "이름은 알아보지 못했어요."),
+        found.confidence === "low" && "확신하지 못해요.",
+        found.alternatives?.length && "아래 '혹시 이건가요?'도 봐 주세요.",
+    ].filter(Boolean);
+    return notes.length > 0 ? `${base} ${notes.join(" ")}` : base;
 }
