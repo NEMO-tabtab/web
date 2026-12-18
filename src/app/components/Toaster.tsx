@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { TOAST_EVENT, TOAST_MS } from "@/lib/toast";
+import { TOAST_EVENT, toastDuration } from "@/lib/toast";
 
 /**
  * `showToast` 로 보낸 짧은 알림을 화면 아래에 띄운다. 아래에서 톡 올라왔다가 사라진다.
@@ -16,8 +16,10 @@ export default function Toaster() {
         let key = 0;
         const show = (event: Event) => {
             window.clearTimeout(timer);
-            setToast({ message: (event as CustomEvent<string>).detail, key: ++key });
-            timer = window.setTimeout(() => setToast(null), TOAST_MS);
+            const message = (event as CustomEvent<string>).detail;
+            setToast({ message, key: ++key });
+            // 긴 말은 읽을 수 있게 더 오래 둔다(#99)
+            timer = window.setTimeout(() => setToast(null), toastDuration(message));
         };
         window.addEventListener(TOAST_EVENT, show);
         return () => {
