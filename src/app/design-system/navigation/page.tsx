@@ -171,7 +171,7 @@ export default function NavigationPage() {
                         </li>
                         <li>
                             <Text size="sm" tone="muted">
-                                분석(<ClassName>/analysis</ClassName>)은 칸이 아니라 홈의 자산 카드 오른쪽 위 &apos;분석
+                                분석(<ClassName>/analysis</ClassName>)은 칸이 아니라 홈의 인사 카드 오른쪽 위 &apos;분석
                                 &gt;&apos; 링크로 들어가는 안쪽 화면입니다. 뒤로 가기 화살표가 있고, 어느 칸도 켜지지
                                 않습니다.
                             </Text>

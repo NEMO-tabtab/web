@@ -46,8 +46,8 @@ export default function LayoutPage() {
             <DocSection title="PageHeader" description="제목 + 설명 + (선택) 뒤로가기 + (선택) 우측 액션.">
                 <ExamplePreview className="block" caption="title · description · action">
                     <AppPageHeader
-                        title="자산 분석"
-                        description="나의 자산 가치 변동을 확인하세요."
+                        title="모은 굿즈 분석"
+                        description="합계 금액과 종류별 비중을 봐요."
                         action={
                             <Button variant="secondary" size="sm">
                                 내보내기

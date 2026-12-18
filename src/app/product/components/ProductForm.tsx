@@ -585,7 +585,7 @@ export default function ProductForm(props: ProductFormProps) {
 
     const pageTitle = mode === "add" ? "굿즈 등록" : "굿즈 수정";
     const pageDescription =
-        mode === "add" ? "소중한 물건을 등록하고 가치를 기록해보세요." : "굿즈 정보를 수정하고 최신 상태를 유지하세요.";
+        mode === "add" ? "사진이나 이름 하나만 있어도 기록할 수 있어요." : "고친 뒤 아래의 '수정 완료'를 눌러 주세요.";
     const submitButtonText = mode === "add" ? "등록 완료" : "수정 완료";
     // 뽑은 곳이나 시리즈를 적으면 '가챠' 딱지가 바로 보인다 — 저장하기 전의 입력으로도 같은 판정을 한다(#400)
     const gacha = isGacha({ origin: formData.origin, catalog: toCatalog(formData.seriesName, formData.variantName) });
@@ -737,7 +737,7 @@ export default function ProductForm(props: ProductFormProps) {
                     <Input
                         ref={nameInputRef}
                         label="이름"
-                        placeholder="예: 맥북 프로 16인치"
+                        placeholder="예: 고양이 키링"
                         hint="사진이 있으면 나중에 적어도 돼요."
                         // 이름을 안 적고 저장한 물건을 열면 바로 적게 한다
                         autoFocus={mode === "edit" && formData.name === ""}
