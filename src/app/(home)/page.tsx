@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { Badge, Chip, EmptyState, Icon, PageShell, Section } from "@/components/common";
+import { Badge, Chip, Icon, PageShell, Section } from "@/components/common";
 import { Tabs } from "@/components/common/Tabs";
 import { NemoFace } from "@/components/NemoFace";
 import { NemoLogo } from "@/components/NemoLogo";
@@ -105,7 +105,10 @@ export default function Home() {
                             <NemoFace size={76} />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <p className="pr-12 font-display text-[17px] leading-snug">
+                            {/* 오른쪽 위 '분석'이 있을 때만 그 자리를 비운다. 낱말 가운데에서 줄이 바뀌지 않게 한다(#530) */}
+                            <p
+                                className={`break-keep font-display text-[17px] leading-snug ${totalCount > 0 ? "pr-12" : ""}`}
+                            >
                                 {totalCount === 0 ? "아직 기록한 물건이 없어요" : "오늘은 뭘 기록할까요?"}
                             </p>
                             {totalCount === 0 && (
@@ -120,7 +123,8 @@ export default function Home() {
                         </div>
                     </section>
 
-                    {products.length > 0 ? (
+                    {/* 물건이 없으면 아래는 비운다 — 빈 화면 안내는 위 인사 카드가 겸한다. 안내와 캐릭터를 한 번만 보인다(#530, U8) */}
+                    {products.length > 0 && (
                         <>
                             {/* 분포 — 기준 축을 바꿔가며 어디에 무엇이 모여 있는지 본다 */}
                             <section className="space-y-3">
@@ -160,12 +164,6 @@ export default function Home() {
                                 <RecentStack products={recent} rest={restProducts} />
                             </Section>
                         </>
-                    ) : (
-                        // 등록 버튼은 위 인사 카드와 하단 메뉴의 '등록' 칸에 있다 — 여기서는 문장으로만 안내한다
-                        <EmptyState
-                            title="아직 등록한 물건이 없어요"
-                            description="위의 '+ 물건 등록' 을 눌러 첫 물건을 기록해 보세요."
-                        />
                     )}
                 </div>
             )}
