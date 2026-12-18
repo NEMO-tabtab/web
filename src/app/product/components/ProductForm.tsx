@@ -76,6 +76,7 @@ import {
 import { mySeries, toCatalog } from "@/lib/series";
 import type { Series } from "@/lib/shops/schema";
 import { BarcodeScanDialog } from "@/components/barcode/BarcodeScanDialog";
+import { saveFailureMessage } from "@/lib/saveFailure";
 import { showToast } from "@/lib/toast";
 
 import { BarcodeShareDialog } from "./BarcodeShareDialog";
@@ -252,6 +253,8 @@ export default function ProductForm(props: ProductFormProps) {
     );
     const [showMoreInfo, setShowMoreInfo] = useState(() => hasDetails(formData));
     const [isSaving, setIsSaving] = useState(false);
+    /** 저장하지 못했을 때 저장 바에 보이는 말. 다시 누르면 지운다(#99) */
+    const [saveError, setSaveError] = useState<string | null>(null);
     // 로그인하지 않으면 10개까지만 담는다(#311). 한도에 닿으면 저장 버튼은 그대로 두고, 눌렀을 때 창이 뜬다(#482):
     // 처음에는 고마움과 함께 30개로 늘려 주고, 30개를 다 담았으면 로그인을 권한다
     const quota = useProductRoom();
@@ -500,6 +503,7 @@ export default function ProductForm(props: ProductFormProps) {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (savingRef.current) return;
+        setSaveError(null);
 
         // 사진이 있으면 이름은 나중에 적어도 된다(#199). 이름도 사진도 없는 기록만 막는다
         if (!formData.name.trim() && photos.length === 0) {
@@ -565,7 +569,8 @@ export default function ProductForm(props: ProductFormProps) {
                 return;
             }
             console.error(`${mode === "add" ? "등록" : "수정"} 실패:`, error);
-            alert(`굿즈 ${mode === "add" ? "등록" : "수정"}에 실패했습니다.`);
+            // 브라우저의 기본 경고창 대신 저장 바에 까닭과 다음에 할 일을 적는다. 적어 둔 값은 그대로 남는다(#99)
+            setSaveError(saveFailureMessage(mode, error));
             savingRef.current = false;
             setIsSaving(false);
         }
@@ -581,7 +586,8 @@ export default function ProductForm(props: ProductFormProps) {
             showToast("지웠어요");
         } catch (error) {
             console.error("삭제 실패:", error);
-            alert("굿즈 삭제에 실패했습니다.");
+            // 이미 목록으로 떠난 뒤다 — 그 화면에 알림으로 띄운다(#99)
+            showToast(saveFailureMessage("delete", error));
         }
     };
 
@@ -972,6 +978,11 @@ export default function ProductForm(props: ProductFormProps) {
 
                 {/* 화면당 먹 채움 버튼은 하나 — 제출이 그 자리를 가져간다. 길게 적어도 늘 보이게 화면 아래에 붙인다(#497) */}
                 <ActionBar>
+                    {saveError && (
+                        <Text size="sm" tone="danger" weight="bold" role="alert">
+                            {saveError}
+                        </Text>
+                    )}
                     <Button
                         type="submit"
                         fullWidth
