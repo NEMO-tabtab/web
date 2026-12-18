@@ -4,20 +4,24 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /*
- * 화면에 보이는 말에 '제품'이 남지 않게 지킨다(#440).
- * 2026-12-09 사용자가 화면의 '제품'을 '굿즈'로 바꾸기로 정했다. 코드 이름(`product`)과 주소(`/product`)는 그대로 둔다.
+ * 화면에 보이는 말에 쓰지 않기로 한 낱말이 남지 않게 지킨다.
+ * - '제품'(#440): 2026-12-09 사용자가 화면의 '제품'을 '굿즈'로 바꾸기로 정했다. 코드 이름(`product`)과 주소(`/product`)는 그대로 둔다.
+ * - '자산', '맥북'(#531): 가진 물건의 값어치를 관리하는 앱이던 때의 말과 예시다. 지금은 가챠·굿즈를 모으는 앱이다.
  *
  * 소스에서 주석이 아닌 줄만 훑는다. 허용한 곳(ALLOWED) 말고는 걸리면 실패한다.
  * 개발자 시험 화면(src/app/dev)과 시험 파일은 사용자에게 보이지 않아 훑지 않는다.
  */
 
-const WORD = "제품";
+/** 쓰지 않는 낱말과, 걸렸을 때 보여 줄 안내 */
+const WORDS: Record<string, string> = {
+    제품: "화면에 보이는 '제품'은 '굿즈'로 씁니다(#440)",
+    자산: "'자산'은 쓰지 않습니다. '굿즈', '금액'처럼 풀어 씁니다(#531)",
+    맥북: "예시는 굿즈로 듭니다(#531)",
+};
 
 /** 허용하는 파일 — 이유를 함께 적는다. 이 목록은 늘리지 않고 줄이는 쪽으로만 쓴다 */
 const ALLOWED: Record<string, string> = {
-    // 하단 메뉴의 이름은 PR #429 가 한 곳(navTabs)으로 모으며 '굿즈'로 바꾼다. 그 PR 이 머지되면 두 줄을 지운다
-    "src/components/common/BottomNavigation.tsx": "하단 메뉴 이름(#429에서 바뀜)",
-    "src/app/design-system/navigation/page.tsx": "하단 메뉴 예시(#429에서 바뀜)",
+    "src/lib/api/mock.ts": "실제 서버가 돌려준 값을 옮긴 시험용 표본이다 — 화면 문구가 아니다",
 };
 
 const SKIP_DIRS = new Set(["node_modules", "dev"]);
@@ -46,16 +50,16 @@ function withoutComments(line: string): string {
         .replace(/\s\/\/\s.*$/, "");
 }
 
-describe("화면 문구의 말 (#440)", () => {
+describe("화면 문구의 말 (#440, #531)", () => {
     it("주석은 보지 않고 코드 줄만 본다", () => {
         expect(withoutComments(" * 제품 한 건")).toBe("");
         expect(withoutComments("// 제품 탭")).toBe("");
         expect(withoutComments("{/* 제품 정보 */}")).toBe("");
-        expect(withoutComments('const a = "굿즈"; // 제품')).not.toContain(WORD);
-        expect(withoutComments('label="제품명"')).toContain(WORD);
+        expect(withoutComments('const a = "굿즈"; // 제품')).not.toContain("제품");
+        expect(withoutComments('label="제품명"')).toContain("제품");
     });
 
-    it("화면에 보이는 말에 '제품'이 없다 — 굿즈로 쓴다", () => {
+    it.each(Object.entries(WORDS))("화면에 보이는 말에 '%s'이(가) 없다", (word, guide) => {
         const root = join(process.cwd(), "src");
         const hits: string[] = [];
         for (const file of sourceFiles(root)) {
@@ -64,9 +68,14 @@ describe("화면 문구의 말 (#440)", () => {
             readFileSync(file, "utf8")
                 .split("\n")
                 .forEach((line, index) => {
-                    if (withoutComments(line).includes(WORD)) hits.push(`${rel}:${index + 1}  ${line.trim()}`);
+                    if (withoutComments(line).includes(word)) hits.push(`${rel}:${index + 1}  ${line.trim()}`);
                 });
         }
-        expect(hits, `화면에 보이는 '제품'은 '굿즈'로 씁니다(#440):\n${hits.join("\n")}`).toEqual([]);
+        expect(hits, `${guide}:\n${hits.join("\n")}`).toEqual([]);
+    });
+
+    it("앱 설치 정보(manifest)에도 쓰지 않는다", () => {
+        const manifest = readFileSync(join(process.cwd(), "public", "manifest.json"), "utf8");
+        for (const word of Object.keys(WORDS)) expect(manifest, word).not.toContain(word);
     });
 });
