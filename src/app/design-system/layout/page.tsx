@@ -28,7 +28,7 @@ export default function LayoutPage() {
                             <span className="w-36 shrink-0">
                                 <ClassName>width=&quot;{w.key}&quot;</ClassName>
                             </span>
-                            <span className="w-28 shrink-0 font-sans text-[12px] text-ink-soft">{w.value}</span>
+                            <span className="w-28 shrink-0 font-sans text-xs text-ink-soft">{w.value}</span>
                             <Text size="sm" tone="muted">
                                 {w.use}
                             </Text>

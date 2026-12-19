@@ -84,7 +84,7 @@ export default function RoundLab() {
                         </div>
                         <div className="space-y-1">
                             <input readOnly aria-label="입력 칸 모양" className="field text-xs" value="입력 칸" />
-                            <p className="text-[11px] text-ink-soft">입력 칸은 또 다르게</p>
+                            <p className="text-xs text-ink-soft">입력 칸은 또 다르게</p>
                         </div>
                         <div className="rounded-nemo border border-line bg-cream px-3 py-3 text-xs">
                             <p className="font-bold">가라앉은 면</p>
@@ -94,7 +94,7 @@ export default function RoundLab() {
                             <span className="sticker inline-block rounded-full bg-paper px-3.5 py-1.5 text-xs font-bold">
                                 알약
                             </span>
-                            <p className="text-[11px] text-ink-soft">칩·딱지·둥근 버튼</p>
+                            <p className="text-xs text-ink-soft">칩·딱지·둥근 버튼</p>
                         </div>
                     </div>
                     <Text size="xs" tone="muted">

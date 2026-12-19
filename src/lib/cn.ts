@@ -10,6 +10,8 @@ const twMerge = extendTailwindMerge({
     extend: {
         classGroups: {
             rounded: [{ rounded: ["nemo"] }],
+            // 등록하지 않으면 `text-sub`를 글자 색으로 여겨 `cn("text-sub", "text-ink-soft")`에서 크기가 사라진다(#98)
+            "font-size": [{ text: ["sub"] }],
         },
     },
 });

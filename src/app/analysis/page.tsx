@@ -124,7 +124,7 @@ function Analysis({ products }: { products: Product[] }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {/* 먹 채움 위에서는 먹선을 쓸 수 없어 바탕색 헤어라인으로 알약을 그린다 */}
-                    <span className="border-paper/40 text-paper inline-flex items-center gap-1 rounded-full border-2 px-3 py-1 text-[13px] font-bold">
+                    <span className="border-paper/40 text-paper inline-flex items-center gap-1 rounded-full border-2 px-3 py-1 text-sub font-bold">
                         {growth > 0 && <Icon name="arrow-up" />}
                         <span className="font-sans tabular-nums">
                             {growth > 0 && "+"}

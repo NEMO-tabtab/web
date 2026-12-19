@@ -63,7 +63,7 @@ function ModelTile({ model }: { model: MachineModel }) {
                             size={sizeAtScale(model.id, scale, view)}
                             title={`${model.name} ${VIEW_LABEL[view]} 그림`}
                         />
-                        <p className="text-[11px] font-bold text-ink-soft">{VIEW_LABEL[view]}</p>
+                        <p className="text-xs font-bold text-ink-soft">{VIEW_LABEL[view]}</p>
                     </div>
                 ))}
             </div>
@@ -111,7 +111,7 @@ function ModelTile({ model }: { model: MachineModel }) {
                 <div className="space-y-1.5">
                     {(["solid", "front"] as const).map((view) => (
                         <div key={view} className="flex items-center gap-2">
-                            <span className="w-7 shrink-0 text-[11px] font-bold text-ink-soft">{VIEW_LABEL[view]}</span>
+                            <span className="w-7 shrink-0 text-xs font-bold text-ink-soft">{VIEW_LABEL[view]}</span>
                             <DownloadButtons
                                 name={
                                     view === "solid" ? `gacha-machine-${model.id}` : `gacha-machine-${model.id}-front`
@@ -136,7 +136,7 @@ function Lineup({ view }: { view: MachineView }) {
             {MACHINE_MODELS.map((model) => (
                 <div key={model.id} className="flex flex-col items-center gap-2">
                     <GachaMachine model={model.id} view={view} size={sizeAtScale(model.id, ROW_SCALE, view)} />
-                    <p className="text-center text-[11px] leading-tight">
+                    <p className="text-center text-xs leading-tight">
                         <span className="font-bold">{model.name}</span>
                         <br />
                         <span className="text-ink-soft">높이 {model.size.height / 10}cm</span>
@@ -191,7 +191,7 @@ export default function MachinesPage() {
                         {STEPS.map((size) => (
                             <div key={size} className="flex flex-col items-center gap-2">
                                 <GachaMachine model="standard-2" view={view} size={size} />
-                                <p className="font-sans text-[11px] font-bold">{size}px</p>
+                                <p className="font-sans text-xs font-bold">{size}px</p>
                             </div>
                         ))}
                     </ExamplePreview>

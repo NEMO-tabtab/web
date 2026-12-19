@@ -89,9 +89,9 @@ export default function CardsPage() {
                         </div>
                         {/* 카드 내부 구분선은 border-t-2 border-ink — 카드 테두리와 같은 굵기로 끊는다 */}
                         <div className="border-ink border-t-2 px-2.5 py-1.5">
-                            <p className="text-ink truncate text-[13px] font-bold">라이카 M6</p>
+                            <p className="text-ink truncate text-sub font-bold">라이카 M6</p>
                             {/* 세로로 쌓이는 금액은 숫자를 Digits 로 감싼다 — 제목 글꼴 아래 놓여도 줄이 맞는다 */}
-                            <p className="text-ink-soft text-[11px]">
+                            <p className="text-ink-soft text-xs">
                                 <Digits>1,850,000</Digits>원
                             </p>
                         </div>

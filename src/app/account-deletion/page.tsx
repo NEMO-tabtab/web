@@ -35,13 +35,13 @@ export default function AccountDeletionPage() {
             <Section title="지워지는 것과 남는 것">
                 <dl className="space-y-3">
                     <div>
-                        <dt className="text-[13px] font-bold">지워지는 것</dt>
+                        <dt className="text-sub font-bold">지워지는 것</dt>
                         <dd className="text-sm">
                             계정은 탈퇴한 날부터 30일 뒤에 지워져요. 그 전에도 이 아이디로는 로그인할 수 없어요.
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[13px] font-bold">남는 것</dt>
+                        <dt className="text-sub font-bold">남는 것</dt>
                         <dd className="text-sm">
                             이 기기에 기록한 물건과 사진은 기기에 저장돼 있어서 지워지지 않아요. 탈퇴한 뒤에도 로그인
                             없이 쓸 수 있어요.

@@ -90,8 +90,8 @@ export function ProductCard({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-bold">{name}</p>
-                    {description && <p className="text-ink-mid mt-0.5 truncate text-[11.5px]">{description}</p>}
+                    <p className="truncate text-sm font-bold">{name}</p>
+                    {description && <p className="text-ink-mid mt-0.5 truncate text-xs">{description}</p>}
                     {meta && <div className="mt-1 flex flex-wrap items-center gap-1.5">{meta}</div>}
                 </div>
 
@@ -137,8 +137,9 @@ export function ProductCard({
 
             {/* 정보 영역 — 이미지와는 2px 먹선으로 끊는다 */}
             <div className="border-ink border-t-2 px-2.5 py-1.5">
-                <p className="truncate text-[13px] font-bold">{name}</p>
-                {description && <p className="text-ink-mid mt-0.5 line-clamp-2 text-[11.5px]">{description}</p>}
+                {/* 두 칸 격자는 좁아서(320px에서 칸 폭 약 130px) 이름을 두 줄까지 보여 준다(#98) */}
+                <p className="line-clamp-2 text-sm font-bold">{name}</p>
+                {description && <p className="text-ink-mid mt-0.5 line-clamp-2 text-xs">{description}</p>}
                 {meta && <div className="mt-1 flex flex-wrap items-center gap-1.5">{meta}</div>}
                 <div className="mt-1">
                     <Price value={price} size="sm" />

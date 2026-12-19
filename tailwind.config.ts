@@ -45,6 +45,17 @@ const config: Config = {
                 /** 나눔스퀘어라운드 — 그 밖의 모든 글자(#464). 파일은 public/fonts, 규칙은 globals.css 의 @font-face */
                 sans: ['"NanumSquareRound"', '"Apple SD Gothic Neo"', '"Malgun Gothic"', "sans-serif"],
             },
+            /* 글자 크기 단계(#98, 디자인 규칙 U3). 임의 크기(`text-[13px]`)는 쓰지 않는다 — src/lib/designTokens/typeScale.test.ts 가 막는다.
+             * 12px보다 작은 글자는 없다. 입력 칸의 글자는 16px(`.field`) — 아이폰에서 칸을 누를 때 화면이 확대되지 않는 크기다.
+             * 그 위 단계(base 16 · lg 18 · xl 20 · 2xl 24 …)는 Tailwind 기본값을 그대로 쓴다. */
+            fontSize: {
+                /** 표시 — 배지, 개수, 시각, 하단 메뉴의 이름 */
+                xs: ["12px", { lineHeight: "16px" }],
+                /** 보조 — 설명, 날짜, 보조 정보 */
+                sub: ["13px", { lineHeight: "18px" }],
+                /** 본문 — 이름, 값, 라벨, 칩, 탭 */
+                sm: ["15px", { lineHeight: "22px" }],
+            },
             borderRadius: {
                 /** 손으로 그린 사각형. 비대칭 모서리는 globals.css 의 `.sticker.rounded-nemo` 가 덮어쓴다. */
                 nemo: "1.25rem",

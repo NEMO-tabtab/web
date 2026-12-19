@@ -75,8 +75,8 @@ export default function CharacterPage() {
                         <div key={item.size} className="flex flex-col items-center gap-3">
                             <NemoFace size={item.size} />
                             <div className="text-center">
-                                <p className="font-sans text-[11px] font-bold tabular-nums">{item.size}px</p>
-                                <p className="text-ink-soft text-[11px]">{item.use}</p>
+                                <p className="font-sans text-xs font-bold tabular-nums">{item.size}px</p>
+                                <p className="text-ink-soft text-xs">{item.use}</p>
                             </div>
                         </div>
                     ))}
@@ -103,8 +103,8 @@ export default function CharacterPage() {
                         <div key={item.size} className="flex flex-col items-center gap-3">
                             <NemoLogo size={item.size} />
                             <div className="text-center">
-                                <p className="font-sans text-[11px] font-bold tabular-nums">{item.size}px</p>
-                                <p className="text-ink-soft text-[11px]">{item.use}</p>
+                                <p className="font-sans text-xs font-bold tabular-nums">{item.size}px</p>
+                                <p className="text-ink-soft text-xs">{item.use}</p>
                             </div>
                         </div>
                     ))}
@@ -129,7 +129,7 @@ export default function CharacterPage() {
                     ].map((sample) => (
                         <div key={sample.label} className="flex flex-col items-center gap-3">
                             <StrokeSample filter={sample.filter} />
-                            <p className="text-ink-soft font-sans text-[11px]">{sample.label}</p>
+                            <p className="text-ink-soft font-sans text-xs">{sample.label}</p>
                         </div>
                     ))}
                 </ExamplePreview>
@@ -143,7 +143,7 @@ export default function CharacterPage() {
                             >
                                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                                     <ClassName>{filter.id}</ClassName>
-                                    <span className="text-ink-soft font-sans text-[11px] tabular-nums">
+                                    <span className="text-ink-soft font-sans text-xs tabular-nums">
                                         {filter.params}
                                     </span>
                                 </div>

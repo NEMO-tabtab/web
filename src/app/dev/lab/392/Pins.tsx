@@ -59,7 +59,7 @@ function Stamp() {
     return (
         <span
             aria-hidden="true"
-            className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-[11px] text-paper"
+            className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-xs text-paper"
         >
             <Icon name="check" strokeWidth={3.2} />
         </span>
@@ -68,7 +68,7 @@ function Stamp() {
 
 function NameLabel({ name }: { name: string }) {
     return (
-        <span className="sticker pointer-events-none absolute left-1/2 top-full mt-2 max-w-[150px] -translate-x-1/2 truncate whitespace-nowrap rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-bold text-ink">
+        <span className="sticker pointer-events-none absolute left-1/2 top-full mt-2 max-w-[150px] -translate-x-1/2 truncate whitespace-nowrap rounded-full bg-paper px-2.5 py-0.5 text-xs font-bold text-ink">
             {name}
         </span>
     );

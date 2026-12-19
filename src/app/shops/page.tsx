@@ -102,7 +102,7 @@ function ShopRow({ shop }: { shop: Shop }) {
     const text = (
         <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold">{shop.name}</span>
-            <span className="mt-0.5 block truncate text-[11px] text-ink-soft">{where}</span>
+            <span className="mt-0.5 block truncate text-xs text-ink-soft">{where}</span>
         </span>
     );
 
@@ -111,7 +111,7 @@ function ShopRow({ shop }: { shop: Shop }) {
         return (
             <div className="flex items-center gap-3 rounded-nemo border border-line bg-cream px-4 py-3">
                 {text}
-                <span className="shrink-0 text-[11px] text-ink-soft">내부 지도 준비 중</span>
+                <span className="shrink-0 text-xs text-ink-soft">내부 지도 준비 중</span>
             </div>
         );
     }
@@ -122,7 +122,7 @@ function ShopRow({ shop }: { shop: Shop }) {
             className="sticker sticker-press flex items-center gap-3 rounded-nemo bg-paper px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
             {text}
-            <span className="shrink-0 text-[13px] font-bold">내부 지도</span>
+            <span className="shrink-0 text-sub font-bold">내부 지도</span>
             <Icon name="chevron-right" className="shrink-0 text-lg text-ink-soft" />
         </Link>
     );

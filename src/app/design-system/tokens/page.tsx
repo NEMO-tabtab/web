@@ -95,8 +95,8 @@ function ContrastRow({ result, first }: { result: PairResult; first: boolean }) 
             >
                 가나 Aa
             </span>
-            <span className="min-w-0 flex-1 text-[13px]">{result.spec.label}</span>
-            <span className="w-24 shrink-0 text-right text-[11px] tabular-nums text-ink-soft">
+            <span className="min-w-0 flex-1 text-sub">{result.spec.label}</span>
+            <span className="w-24 shrink-0 text-right text-xs tabular-nums text-ink-soft">
                 {showRatio(result.ratio)}:1 · 기준 {result.spec.need}:1
             </span>
             <Badge size="sm" variant={variant}>
@@ -156,7 +156,7 @@ export default function TokensPage() {
                                 <ClassName>{token.cls}</ClassName>
                             </span>
                             <span className="flex-1 text-sm">{token.sample}</span>
-                            <span className="text-ink-soft w-56 shrink-0 text-[11px]">{token.label}</span>
+                            <span className="text-ink-soft w-56 shrink-0 text-xs">{token.label}</span>
                         </div>
                     ))}
                 </Card>
@@ -182,24 +182,24 @@ export default function TokensPage() {
                 <ExamplePreview className="gap-8">
                     <div className="space-y-2 text-center">
                         <div className="rounded-nemo bg-paper h-24 w-24" />
-                        <p className="text-ink-soft text-[11px]">rounded-nemo</p>
-                        <p className="text-ink-soft text-[11px]">1.25rem 대칭</p>
+                        <p className="text-ink-soft text-xs">rounded-nemo</p>
+                        <p className="text-ink-soft text-xs">1.25rem 대칭</p>
                     </div>
                     <div className="space-y-2 text-center">
                         <div className="sticker rounded-nemo bg-paper h-24 w-24" />
-                        <p className="text-ink-soft text-[11px]">sticker rounded-nemo</p>
-                        <p className="text-ink-soft text-[11px]">비대칭 손그림</p>
+                        <p className="text-ink-soft text-xs">sticker rounded-nemo</p>
+                        <p className="text-ink-soft text-xs">비대칭 손그림</p>
                     </div>
                     <div className="space-y-2 text-center">
                         <div className="sticker bg-paper h-24 w-24 rounded-full" />
-                        <p className="text-ink-soft text-[11px]">rounded-full</p>
-                        <p className="text-ink-soft text-[11px]">버튼 · 칩</p>
+                        <p className="text-ink-soft text-xs">rounded-full</p>
+                        <p className="text-ink-soft text-xs">버튼 · 칩</p>
                     </div>
                     <div className="w-24 space-y-2 text-center">
                         {/* .field 는 width:100% 를 강제하므로 폭은 감싼 요소가 정한다 */}
                         <div className="field h-24" />
-                        <p className="text-ink-soft text-[11px]">.field</p>
-                        <p className="text-ink-soft text-[11px]">입력 전용 모서리</p>
+                        <p className="text-ink-soft text-xs">.field</p>
+                        <p className="text-ink-soft text-xs">입력 전용 모서리</p>
                     </div>
                 </ExamplePreview>
             </DocSection>
@@ -221,13 +221,13 @@ export default function TokensPage() {
                 <ExamplePreview caption="직접 눌러보세요 — 들어올리지 않고 눌립니다">
                     <button
                         type="button"
-                        className="sticker sticker-press bg-ink text-paper rounded-full px-4 py-1.5 text-[13px] font-bold"
+                        className="sticker sticker-press bg-ink text-paper rounded-full px-4 py-1.5 text-sub font-bold"
                     >
                         먹 채움 알약
                     </button>
                     <button
                         type="button"
-                        className="sticker sticker-press bg-paper rounded-full px-3.5 py-1.5 text-[13px] font-bold"
+                        className="sticker sticker-press bg-paper rounded-full px-3.5 py-1.5 text-sub font-bold"
                     >
                         아웃라인 칩
                     </button>
@@ -270,8 +270,8 @@ export default function TokensPage() {
                             <span aria-hidden="true" className="print-grain" />
                         </div>
                         <div className="border-ink border-t-2 px-2.5 py-1.5">
-                            <p className="truncate text-[13px] font-bold">네모 인형</p>
-                            <p className="text-ink-soft font-sans text-[11px] tabular-nums">32,000원</p>
+                            <p className="truncate text-sub font-bold">네모 인형</p>
+                            <p className="text-ink-soft font-sans text-xs tabular-nums">32,000원</p>
                         </div>
                     </div>
                     <Text size="sm" tone="muted" className="max-w-xs">
@@ -298,7 +298,7 @@ export default function TokensPage() {
                 description="내비 경계선. 좁은 화면에서는 위쪽 가로 물결, 640px 이상에서는 오른쪽 세로 물결로 바뀝니다."
             >
                 <ExamplePreview className="flex-col items-stretch">
-                    <div className="wavy-edge bg-paper text-ink-soft px-4 py-6 text-center text-[13px]">
+                    <div className="wavy-edge bg-paper text-ink-soft px-4 py-6 text-center text-sub">
                         직선 보더 대신 손으로 그은 물결선
                     </div>
                 </ExamplePreview>

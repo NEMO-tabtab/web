@@ -15,7 +15,7 @@ export function PullDemo({ model, size, label }: { model: MachineModelId; size: 
     return (
         <div className="flex flex-col items-center gap-2">
             <GachaPull key={turn} model={model} size={size} />
-            <p className="text-center text-[11px] font-bold leading-tight">{label}</p>
+            <p className="text-center text-xs font-bold leading-tight">{label}</p>
             <Button
                 size="sm"
                 variant="outline"

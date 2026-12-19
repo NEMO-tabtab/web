@@ -260,11 +260,11 @@ export function GoodsSplitDialog({ draft, maxPick, onClose, onSplit }: GoodsSpli
                                                             candidate={candidate}
                                                         />
                                                     </span>
-                                                    <span className="text-[12px] font-bold">
+                                                    <span className="text-xs font-bold">
                                                         {on ? "✓" : "–"} {numberOf.get(candidate.id)}번
                                                     </span>
                                                     {candidate.atEdge && (
-                                                        <span className="text-[11px] text-ink-soft">
+                                                        <span className="text-xs text-ink-soft">
                                                             사진 끝에 걸려 있어요
                                                         </span>
                                                     )}
@@ -272,7 +272,7 @@ export function GoodsSplitDialog({ draft, maxPick, onClose, onSplit }: GoodsSpli
                                                 <button
                                                     type="button"
                                                     onClick={() => edit.remove(candidate)}
-                                                    className="text-[12px] font-bold text-ink-soft underline underline-offset-4"
+                                                    className="text-xs font-bold text-ink-soft underline underline-offset-4"
                                                 >
                                                     지우기
                                                 </button>

@@ -45,8 +45,8 @@ export function WishCard({ wish, productAlive, showLinkImage }: WishCardProps) {
                 <Link href={editHref} className="block break-words font-bold">
                     {wish.name}
                 </Link>
-                {title && <p className="break-words text-[13px] text-ink-soft">{title}</p>}
-                {buy && <p className="break-words text-[13px] tabular-nums">{buy}</p>}
+                {title && <p className="break-words text-sub text-ink-soft">{title}</p>}
+                {buy && <p className="break-words text-sub tabular-nums">{buy}</p>}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {isGot(wish) ? (

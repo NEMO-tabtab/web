@@ -45,7 +45,7 @@ export function FloorMap({ floor, cellCm, shopName, slots, initialSelectedId = n
                 focusId={initialSelectedId}
             />
 
-            <p className="mt-4 text-[13px] text-ink-soft">
+            <p className="mt-4 text-sub text-ink-soft">
                 지도를 끌어서 움직이고, 두 손가락으로 벌려 크게 볼 수 있어요. 기기를 누르면 무엇이 들어 있는지 보여요.
                 기기가 작게 보일 때는 누른 곳이 먼저 커져요.
             </p>

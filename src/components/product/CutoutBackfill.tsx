@@ -82,7 +82,7 @@ export function CutoutBackfill() {
 
     return (
         <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2" role="status">
-            <p className="min-w-0 break-keep text-[13px] font-bold">
+            <p className="min-w-0 break-keep text-sub font-bold">
                 {phase.kind === "preparing" && "오릴 준비를 하고 있어요…"}
                 {phase.kind === "cutting" && (
                     <>

@@ -87,7 +87,7 @@ export function ShopMap({ shops, onSelect }: ShopMapProps) {
     return (
         <div>
             {problem && (
-                <p role="status" className="sticker rounded-nemo bg-cream px-4 py-3 text-[13px] text-ink-soft">
+                <p role="status" className="sticker rounded-nemo bg-cream px-4 py-3 text-sub text-ink-soft">
                     {PROBLEM_TEXT[problem]}
                 </p>
             )}
