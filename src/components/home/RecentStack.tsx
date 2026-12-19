@@ -154,14 +154,14 @@ function RecentCard({ product, position, total }: { product: Product; position: 
                         <Icon name="box" />
                     </span>
                 )}
-                <span className="sticker absolute left-3 top-3 rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-bold">
+                <span className="sticker absolute left-3 top-3 rounded-full bg-paper px-2.5 py-0.5 text-xs font-bold">
                     <span className="font-sans tabular-nums">
                         {position} / {total}
                     </span>
                 </span>
             </div>
             <div className="space-y-1 border-t-2 border-ink px-4 py-3">
-                {series && <p className="truncate text-[12px] font-bold text-ink-soft">{series}</p>}
+                {series && <p className="truncate text-xs font-bold text-ink-soft">{series}</p>}
                 <p className="line-clamp-2 break-keep font-display text-xl leading-snug">{product.name || UNNAMED}</p>
             </div>
         </Link>
@@ -180,7 +180,7 @@ function MoreCard({ rest }: { rest: number }) {
                 <Icon name="chevron-right" className="text-3xl" />
             </span>
             <span className="font-display text-xl">더 보기</span>
-            <span className="text-[12px] text-ink-soft">
+            <span className="text-xs text-ink-soft">
                 <span className="font-sans tabular-nums">{rest}</span>개 더 있어요
             </span>
         </Link>

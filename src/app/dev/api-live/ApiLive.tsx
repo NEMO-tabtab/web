@@ -264,7 +264,7 @@ function ResultView({ result }: { result: Result | undefined }) {
 
     return (
         <details open>
-            <summary className="cursor-pointer select-none text-[13px] font-bold text-ink">화면이 받는 값</summary>
+            <summary className="cursor-pointer select-none text-sub font-bold text-ink">화면이 받는 값</summary>
             {/* 긴 JSON 은 블록 안에서만 가로 스크롤 — 페이지 본문이 옆으로 밀리지 않게 */}
             <pre className="mt-2 max-h-72 overflow-auto rounded-nemo bg-cream p-3 font-mono text-xs leading-relaxed text-ink">
                 {typeof result.value === "string" ? result.value : JSON.stringify(result.value, null, 2)}

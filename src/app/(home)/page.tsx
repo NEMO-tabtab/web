@@ -105,15 +105,15 @@ export default function Home() {
                             <NemoFace size={76} />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <p className="pr-12 font-display text-[17px] leading-snug">
+                            <p className="pr-12 font-display text-lg leading-snug">
                                 {totalCount === 0 ? "아직 기록한 물건이 없어요" : "오늘은 뭘 기록할까요?"}
                             </p>
                             {totalCount === 0 && (
-                                <p className="mt-0.5 text-[12px] text-ink-soft">첫 물건을 기록하면 여기에 쌓여요.</p>
+                                <p className="mt-0.5 text-xs text-ink-soft">첫 물건을 기록하면 여기에 쌓여요.</p>
                             )}
                             <Link
                                 href="/product/quick"
-                                className="sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-[13px] font-bold text-paper"
+                                className="sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-sub font-bold text-paper"
                             >
                                 + 물건 등록
                             </Link>
@@ -152,7 +152,7 @@ export default function Home() {
                             <Section
                                 title="최근 등록"
                                 action={
-                                    <Link href="/product" className="text-[12px] font-bold text-ink-soft">
+                                    <Link href="/product" className="text-xs font-bold text-ink-soft">
                                         전체 보기 →
                                     </Link>
                                 }

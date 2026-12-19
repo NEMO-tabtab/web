@@ -13,7 +13,7 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-x-2 gap
 
 function Caption({ children }: { children: React.ReactNode }) {
     return (
-        <span className="line-clamp-2 w-full break-keep text-center text-[11px] font-bold leading-tight">
+        <span className="line-clamp-2 w-full break-keep text-center text-xs font-bold leading-tight">
             {children}
         </span>
     );
@@ -52,7 +52,7 @@ export function SeriesShelves({ shelves, onOpen }: SeriesShelvesProps) {
                                     <p className="line-clamp-2 break-keep font-display text-lg leading-snug">
                                         {shelf.name}
                                     </p>
-                                    <p className="mt-1 font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                                    <p className="mt-1 font-sans text-sub font-bold tabular-nums text-ink-soft">
                                         {kinds > 0 ? `모은 종류 ${kinds}` : `물건 ${shelf.total}개`}
                                     </p>
                                 </div>

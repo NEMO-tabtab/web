@@ -30,7 +30,7 @@ export function SheetTile({
                         <span className="font-display text-lg leading-tight">{label}</span>
                         <ClassName>{id}</ClassName>
                     </p>
-                    {when && <p className="text-ink-soft text-[11px] leading-snug break-keep">{when}</p>}
+                    {when && <p className="text-ink-soft text-xs leading-snug break-keep">{when}</p>}
                 </div>
                 {download && <DownloadButtons name={download.name} svg={download.svg} />}
             </figcaption>

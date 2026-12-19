@@ -70,7 +70,7 @@ export default function PileLab() {
                 <div className="space-y-2">
                     <Badge variant="neutral">지금</Badge>
                     <div className="sticker flex items-center gap-3 rounded-nemo bg-paper p-4">
-                        <span className="rounded-full border border-line bg-cream px-2.5 py-0.5 text-[12px] font-bold">
+                        <span className="rounded-full border border-line bg-cream px-2.5 py-0.5 text-xs font-bold">
                             하치와레 <span className="font-sans tabular-nums">×{Math.max(2, draft)}</span>
                         </span>
                         <Text size="xs" tone="muted">
@@ -99,7 +99,7 @@ export default function PileLab() {
                                     {stats?.phase === "error" ? "그리지 못했어요" : status}
                                 </p>
                                 {stats?.phase === "computing" && (
-                                    <p className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                                    <p className="font-sans text-sub font-bold tabular-nums text-ink-soft">
                                         {Math.round(stats.progress * 100)}%
                                     </p>
                                 )}
@@ -236,7 +236,7 @@ export default function PileLab() {
                 <Card padding="sm">
                     <ol className="list-decimal space-y-1.5 pl-5">
                         {CHECKS.map((check) => (
-                            <li key={check} className="break-keep text-[13px]">
+                            <li key={check} className="break-keep text-sub">
                                 {check}
                             </li>
                         ))}

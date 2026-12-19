@@ -30,7 +30,7 @@ function MachineRow({ hit, onOpen }: { hit: MachineHit; onOpen: () => void }) {
                 <span className="block break-keep text-sm font-bold">
                     {hit.matched.map((series) => series.name).join(" · ")}
                 </span>
-                <span className="mt-0.5 block text-[11px] tabular-nums text-ink-soft">
+                <span className="mt-0.5 block text-xs tabular-nums text-ink-soft">
                     {hit.floorLabel} {hit.info.number}번 기기
                 </span>
             </span>
@@ -46,7 +46,7 @@ function SeriesRow({ series, onOpen }: { series: Series; onOpen: () => void }) {
             <span className="min-w-0 flex-1">
                 <span className="block break-keep text-sm font-bold">{series.name}</span>
                 {facts.length > 0 && (
-                    <span className="mt-0.5 block text-[11px] tabular-nums text-ink-soft">{facts.join(" · ")}</span>
+                    <span className="mt-0.5 block text-xs tabular-nums text-ink-soft">{facts.join(" · ")}</span>
                 )}
             </span>
             <Icon name="chevron-right" className="shrink-0 text-lg text-ink-soft" />
@@ -156,14 +156,14 @@ export function ShopSearch({ floors, series, children }: ShopSearchProps) {
                                         ))}
                                     </ul>
                                 ) : (
-                                    <p className="mt-2 text-[13px] text-ink-soft">확인된 기기 중에는 없어요.</p>
+                                    <p className="mt-2 text-sub text-ink-soft">확인된 기기 중에는 없어요.</p>
                                 )}
                             </section>
 
                             {result.elsewhere.length > 0 && (
                                 <section aria-label="관련 가챠">
                                     <h2 className="font-display text-lg">관련 가챠</h2>
-                                    <p className="mt-1 text-[13px] text-ink-soft">
+                                    <p className="mt-1 text-sub text-ink-soft">
                                         이 가게의 기기에서는 아직 확인하지 못했어요. 누르면 어떤 종류가 있는지 보여요.
                                     </p>
                                     <ul className="mt-3 space-y-2">
@@ -174,7 +174,7 @@ export function ShopSearch({ floors, series, children }: ShopSearchProps) {
                                         ))}
                                     </ul>
                                     {result.elsewhere.length > SHOWN_ELSEWHERE && (
-                                        <p className="mt-3 text-center text-[13px] text-ink-soft">
+                                        <p className="mt-3 text-center text-sub text-ink-soft">
                                             {result.elsewhere.length - SHOWN_ELSEWHERE}개가 더 있어요. 이름을 더 적으면
                                             좁혀져요.
                                         </p>

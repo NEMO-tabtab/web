@@ -39,7 +39,7 @@ export function MachineList({ slots, selectedId, onSelect }: MachineListProps) {
                             </IconTile>
                             <span className="min-w-0 flex-1" aria-hidden="true">
                                 <span className="block truncate text-sm font-bold">{seriesSummary(info)}</span>
-                                <span className="mt-0.5 block text-[11px] tabular-nums text-ink-soft">
+                                <span className="mt-0.5 block text-xs tabular-nums text-ink-soft">
                                     {info.slot.tiers}단{info.priceText && ` · ${info.priceText}`}
                                 </span>
                             </span>

@@ -92,7 +92,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${cha
  */
 export function markerHtml(name: string): string {
     return (
-        `<div class="sticker sticker-press rounded-full bg-paper px-3 py-1.5 text-[13px] font-bold text-ink whitespace-nowrap cursor-pointer select-none">` +
+        `<div class="sticker sticker-press rounded-full bg-paper px-3 py-1.5 text-sub font-bold text-ink whitespace-nowrap cursor-pointer select-none">` +
         `${escapeHtml(name)}</div>`
     );
 }

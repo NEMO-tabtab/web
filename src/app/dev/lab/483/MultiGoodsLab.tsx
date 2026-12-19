@@ -182,7 +182,7 @@ export default function MultiGoodsLab() {
                     <Heading level={3} as="h2">
                         찾는 방법
                     </Heading>
-                    <label className="block space-y-1 text-[13px] font-bold">
+                    <label className="block space-y-1 text-sub font-bold">
                         <span>물건으로 보는 기준: {Math.round(threshold * 100)}%</span>
                         <input
                             type="range"
@@ -197,7 +197,7 @@ export default function MultiGoodsLab() {
                             높이면 흐린 부분이 빠지고, 붙은 것이 갈라질 때가 있어요.
                         </span>
                     </label>
-                    <label className="block space-y-1 text-[13px] font-bold">
+                    <label className="block space-y-1 text-sub font-bold">
                         <span>붙은 것 나누기: {split === 0 ? "꺼짐" : `${split}칸`}</span>
                         <input
                             type="range"
@@ -219,7 +219,7 @@ export default function MultiGoodsLab() {
                         </Text>
                     )}
                     <div className="space-y-1">
-                        <p className="text-[13px] font-bold">작은 덩어리 거르기</p>
+                        <p className="text-sub font-bold">작은 덩어리 거르기</p>
                         <div className="flex flex-wrap gap-1.5" role="group" aria-label="작은 덩어리 거르기">
                             {SMALL_CHOICES.map((choice) => (
                                 <Chip
@@ -379,11 +379,11 @@ export default function MultiGoodsLab() {
                                                 <span className="flex h-24 w-full items-center justify-center">
                                                     <CutoutThumb source={source} found={found} candidate={candidate} />
                                                 </span>
-                                                <span className="text-[12px] font-bold">
+                                                <span className="text-xs font-bold">
                                                     {on ? "✓" : "–"} {numberOf.get(candidate.id)}번
                                                 </span>
                                                 {candidate.atEdge && (
-                                                    <span className="text-[11px] text-ink-soft">
+                                                    <span className="text-xs text-ink-soft">
                                                         사진 끝에 걸려 있어요
                                                     </span>
                                                 )}
@@ -391,7 +391,7 @@ export default function MultiGoodsLab() {
                                             <button
                                                 type="button"
                                                 onClick={() => remove(candidate)}
-                                                className="text-[12px] font-bold text-ink-soft underline underline-offset-4"
+                                                className="text-xs font-bold text-ink-soft underline underline-offset-4"
                                             >
                                                 지우기
                                             </button>

@@ -339,7 +339,7 @@ export const IsoFloor = React.memo(function IsoFloor({
                 y={entranceY}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fontSize={11}
+                fontSize={12}
                 className="fill-ink font-sans font-bold"
             >
                 입구

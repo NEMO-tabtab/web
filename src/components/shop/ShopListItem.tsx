@@ -27,11 +27,11 @@ export function ShopListItem({ shop, viewHref }: ShopListItemProps) {
         >
             <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                    <h3 id={`shop-${shop.id}`} className="text-[15px] font-bold leading-snug">
+                    <h3 id={`shop-${shop.id}`} className="text-sm font-bold leading-snug">
                         {shop.name}
                     </h3>
                     {shop.localName && (
-                        <p lang="ja" className="mt-0.5 text-[13px] text-ink-soft">
+                        <p lang="ja" className="mt-0.5 text-sub text-ink-soft">
                             {shop.localName}
                         </p>
                     )}
@@ -47,9 +47,9 @@ export function ShopListItem({ shop, viewHref }: ShopListItemProps) {
                 )}
             </div>
 
-            <p className="mt-1.5 text-[13px] text-ink-soft">{where}</p>
-            {facts && <p className="mt-1 text-[13px] font-bold">{facts}</p>}
-            {shop.note && <p className="mt-1 text-[13px]">{shop.note}</p>}
+            <p className="mt-1.5 text-sub text-ink-soft">{where}</p>
+            {facts && <p className="mt-1 text-sub font-bold">{facts}</p>}
+            {shop.note && <p className="mt-1 text-sub">{shop.note}</p>}
 
             <ShopSources shop={shop} />
 

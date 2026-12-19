@@ -19,7 +19,7 @@ export default function DataDisplayPage() {
                 <ExamplePreview className="flex-col items-start gap-4">
                     {PRICE_SIZES.map((size) => (
                         <div key={size} className="flex items-baseline gap-4">
-                            <code className="text-ink-soft w-8 shrink-0 font-sans text-[11px]">{size}</code>
+                            <code className="text-ink-soft w-8 shrink-0 font-sans text-xs">{size}</code>
                             <Price value={1240000} size={size} />
                         </div>
                     ))}

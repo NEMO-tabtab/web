@@ -32,7 +32,7 @@ export const headingLevels = {
     3: "font-display text-lg font-bold leading-snug text-ink md:text-xl",
     4: "text-base font-bold leading-snug text-ink md:text-lg",
     5: "text-sm font-bold leading-snug text-ink md:text-base",
-    6: "text-[13px] font-bold leading-snug text-ink md:text-sm",
+    6: "text-sub font-bold leading-snug text-ink md:text-sm",
 } as const;
 
 export interface HeadingProps extends React.HTMLAttributes<HTMLHeadingElement> {
@@ -63,8 +63,10 @@ export const Heading = ({ children, level = 1, as, tone, underline, className, .
     );
 };
 
+/** 단계와 쓰는 자리는 tailwind.config.ts 의 fontSize(#98): 표시 12 · 보조 13 · 본문 15 · 입력 16 · 강조 18 */
 export const textSizes = {
     xs: "text-xs",
+    sub: "text-sub",
     sm: "text-sm",
     base: "text-base",
     lg: "text-lg",

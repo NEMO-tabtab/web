@@ -111,7 +111,7 @@ export default function ModelsStatus() {
                                     {asset.files.map((file) => (
                                         <li
                                             key={file.url}
-                                            className="flex items-center justify-between gap-2 text-[12px]"
+                                            className="flex items-center justify-between gap-2 text-xs"
                                         >
                                             <span className="min-w-0 truncate">{file.url.split("/").pop()}</span>
                                             <span className="shrink-0 font-sans tabular-nums text-ink-soft">

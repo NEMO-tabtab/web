@@ -19,7 +19,7 @@ export default function DesignSystemLayout({ children }: { children: React.React
                         <NemoLogo size={36} />
                         <div>
                             <p className="font-display text-2xl leading-tight">NEMO</p>
-                            <p className="text-ink-soft text-[11px]">Design System</p>
+                            <p className="text-ink-soft text-xs">Design System</p>
                         </div>
                     </div>
                     <SidebarNav />

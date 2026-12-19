@@ -93,7 +93,7 @@ export default function ExpressionsPage() {
                     {SYMBOL_SIZES.map((size) => (
                         <div key={size} className="flex flex-col items-center gap-2">
                             <NemoSymbol size={size} />
-                            <p className="text-ink-soft font-sans text-[11px] tabular-nums">{size}px</p>
+                            <p className="text-ink-soft font-sans text-xs tabular-nums">{size}px</p>
                         </div>
                     ))}
                 </ExamplePreview>

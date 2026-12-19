@@ -194,7 +194,7 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
                         onChange={(e) => setBodyText(e.target.value)}
                         rows={Math.min(14, Math.max(4, bodyText.split("\n").length + 1))}
                         error={bodyError ?? undefined}
-                        className="font-mono text-[13px]"
+                        className="font-mono text-sub"
                         autoCapitalize="off"
                         autoCorrect="off"
                         spellCheck={false}
@@ -207,7 +207,7 @@ export function RequestForm({ endpoint, context, running, onRun }: RequestFormPr
 
             {endpoint.body?.type === "multipart" && (
                 <label className="block space-y-1.5">
-                    <span className="block text-[13px] font-bold text-ink">
+                    <span className="block text-sub font-bold text-ink">
                         {endpoint.body.fileField} {endpoint.body.multiple ? "(여러 장)" : "(한 장)"} · 선택
                     </span>
                     {/* 모바일에선 카메라 촬영·앨범 선택이 함께 뜬다 — 기기 파일 경로를 그대로 시험한다 */}

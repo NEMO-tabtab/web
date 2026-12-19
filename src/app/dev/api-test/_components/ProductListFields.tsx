@@ -29,13 +29,13 @@ export function ProductListFields({ drafts, onChange, onAdd }: ProductListFields
                         value={draft.text}
                         onChange={(e) => patch(draft.key, { text: e.target.value })}
                         rows={Math.min(12, Math.max(4, draft.text.split("\n").length + 1))}
-                        className="font-mono text-[13px]"
+                        className="font-mono text-sub"
                         autoCapitalize="off"
                         autoCorrect="off"
                         spellCheck={false}
                     />
                     <label className="block space-y-1.5">
-                        <span className="block text-[13px] font-bold text-ink">
+                        <span className="block text-sub font-bold text-ink">
                             products[{i}].files (여러 장) · 선택
                         </span>
                         <input

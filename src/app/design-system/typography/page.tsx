@@ -21,6 +21,16 @@ const FACES = [
     },
 ];
 
+/** 크기 단계마다 쓰는 자리(#98) */
+const SIZE_ROLES: Record<keyof typeof textSizes, string> = {
+    xs: "12px · 배지, 개수, 시각",
+    sub: "13px · 설명, 날짜, 보조 정보",
+    sm: "15px · 본문, 이름, 값, 라벨",
+    base: "16px · 입력, 큰 버튼",
+    lg: "18px · 강조, 금액",
+    xl: "20px · 화면의 큰 숫자",
+};
+
 /** 세로로 쌓았을 때 줄이 맞는지 보는 금액 */
 const STACKED = [1000, 12000, 128000, 9800, 1234567];
 
@@ -66,7 +76,7 @@ export default function TypographyPage() {
                 <Card padding="lg" className="space-y-6">
                     {LEVELS.map((level) => (
                         <div key={level} className="space-y-1">
-                            <p className="text-ink-soft text-[11px]">
+                            <p className="text-ink-soft text-xs">
                                 level={level} · {level <= 3 ? "font-display" : "font-sans"}
                             </p>
                             <Heading level={level} as="p">
@@ -83,7 +93,7 @@ export default function TypographyPage() {
             >
                 <ExamplePreview className="items-start gap-8" caption="오른쪽 끝을 맞춰 쌓았습니다 — Digits (Price·StatTile·InfoRow 가 안에서 씁니다)">
                     <div className="space-y-1">
-                        <p className="text-ink-soft text-[11px]">본문 글꼴</p>
+                        <p className="text-ink-soft text-xs">본문 글꼴</p>
                         <ul className="space-y-0.5 text-right text-xl">
                             {STACKED.map((amount) => (
                                 <li key={amount}>
@@ -93,7 +103,7 @@ export default function TypographyPage() {
                         </ul>
                     </div>
                     <div className="space-y-1">
-                        <p className="text-ink-soft text-[11px]">제목 글꼴 — Digits</p>
+                        <p className="text-ink-soft text-xs">제목 글꼴 — Digits</p>
                         <ul className="font-display space-y-0.5 text-right text-xl">
                             {STACKED.map((amount) => (
                                 <li key={amount}>
@@ -103,7 +113,7 @@ export default function TypographyPage() {
                         </ul>
                     </div>
                     <div className="space-y-1">
-                        <p className="text-ink-soft text-[11px]">제목 글꼴 — 그대로(어긋남)</p>
+                        <p className="text-ink-soft text-xs">제목 글꼴 — 그대로(어긋남)</p>
                         <ul className="font-display text-ink-soft space-y-0.5 text-right text-xl">
                             {STACKED.map((amount) => (
                                 <li key={amount}>{formatWon(amount)}원</li>
@@ -136,16 +146,28 @@ export default function TypographyPage() {
                 </ExamplePreview>
             </DocSection>
 
-            <DocSection title="Text — size">
+            <DocSection
+                title="Text — size"
+                description="정해진 단계만 씁니다(규칙 U3). 임의 크기(text-[…px])는 자동 검사가 막습니다. 12px보다 작은 글자는 없습니다."
+            >
                 <Card padding="lg" className="space-y-3">
                     {(Object.keys(textSizes) as Array<keyof typeof textSizes>).map((size) => (
                         <div key={size} className="flex items-baseline gap-4">
                             <span className="w-16 shrink-0">
                                 <ClassName>{size}</ClassName>
                             </span>
-                            <Text size={size}>가치 있는 물건을 기록하세요</Text>
+                            <Text size={size}>가챠에서 뽑은 굿즈를 기록해요</Text>
+                            <Text size="xs" tone="muted" className="ml-auto shrink-0">
+                                {SIZE_ROLES[size]}
+                            </Text>
                         </div>
                     ))}
+                </Card>
+                <Card variant="sunken" padding="sm">
+                    <Text size="sm" tone="muted">
+                        입력 칸의 글자는 16px(<ClassName>.field</ClassName>)입니다. 이보다 작으면 아이폰에서 칸을 누를 때
+                        화면이 확대됩니다.
+                    </Text>
                 </Card>
             </DocSection>
 
@@ -181,7 +203,7 @@ export default function TypographyPage() {
                             <span className="w-20 shrink-0">
                                 <code
                                     className={cn(
-                                        "font-sans text-[12px] font-bold",
+                                        "font-sans text-xs font-bold",
                                         tone === "inverse" ? "text-paper" : "text-ink",
                                     )}
                                 >

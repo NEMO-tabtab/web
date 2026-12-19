@@ -28,7 +28,7 @@ export default function IconsPage() {
                         {ICON_NAMES.map((name) => (
                             <li key={name} className="flex flex-col items-center gap-2 text-center">
                                 <Icon name={name} className="text-2xl" />
-                                <span className="break-all font-mono text-[11px] text-ink-soft">{name}</span>
+                                <span className="break-all font-mono text-xs text-ink-soft">{name}</span>
                             </li>
                         ))}
                     </ul>
