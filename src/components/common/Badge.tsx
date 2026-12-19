@@ -20,8 +20,8 @@ export const badgeVariants = {
 export type BadgeVariant = keyof typeof badgeVariants | "brand";
 
 export const badgeSizes = {
-    sm: "px-2 py-0 text-[10px] leading-4",
-    md: "px-2.5 py-0.5 text-[11px] leading-5 sm:px-3",
+    sm: "px-2 py-0 text-xs leading-4",
+    md: "px-2.5 py-0.5 text-xs leading-5 sm:px-3",
 } as const;
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {

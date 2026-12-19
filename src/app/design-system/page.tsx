@@ -96,7 +96,7 @@ export default function DesignSystemIntroPage() {
                             <div className={cn("rounded-nemo flex h-14 flex-1 items-center px-4", level.cls)}>
                                 <span className="text-sm font-bold">{level.name}</span>
                             </div>
-                            <span className="text-ink-soft hidden w-52 shrink-0 text-[11px] sm:block">{level.use}</span>
+                            <span className="text-ink-soft hidden w-52 shrink-0 text-xs sm:block">{level.use}</span>
                         </div>
                     ))}
                 </div>

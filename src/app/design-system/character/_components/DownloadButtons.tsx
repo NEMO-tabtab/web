@@ -76,7 +76,7 @@ export function DownloadButtons({ name, svg }: { name: string; svg: string }) {
                 </Button>
             </div>
             {failed && (
-                <p role="status" className="text-danger text-[11px]">
+                <p role="status" className="text-danger text-xs">
                     PNG 를 만들지 못했어요. SVG 로 받아 주세요.
                 </p>
             )}

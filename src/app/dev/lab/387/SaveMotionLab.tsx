@@ -258,7 +258,7 @@ export default function SaveMotionLab() {
                                     <CapsuleDrawing />
                                 </span>
                                 <span className="min-w-0 flex-1 truncate text-sm font-bold">아크릴 키링</span>
-                                <span className="rounded-full border border-ink px-2 text-[11px] font-bold">방금</span>
+                                <span className="rounded-full border border-ink px-2 text-xs font-bold">방금</span>
                             </li>
                             {FAKE_ROWS.map((name) => (
                                 <li

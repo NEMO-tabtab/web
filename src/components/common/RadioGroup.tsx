@@ -47,7 +47,7 @@ export function RadioGroup({
         // fieldset 의 기본 min-width: min-content 가 flex 안에서 레이아웃을 밀어낸다
         <fieldset className={cn("min-w-0", className)} aria-describedby={error ? errorId : undefined}>
             {label && (
-                <legend className="text-ink mb-1.5 text-[13px] font-bold">
+                <legend className="text-ink mb-1.5 text-sm font-bold">
                     {label}
                     {/* 필수 표시는 먹선 그대로 — danger 는 삭제·오류 전용이다 */}
                     {required && <span aria-hidden="true"> *</span>}

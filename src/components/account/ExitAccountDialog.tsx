@@ -85,13 +85,13 @@ export function ExitAccountDialog({ open, session, onClose }: ExitAccountDialogP
 
                 <dl className="space-y-3">
                     <div>
-                        <dt className="text-[13px] font-bold">지워지는 것</dt>
+                        <dt className="text-sub font-bold">지워지는 것</dt>
                         <dd className="text-sm">
                             계정은 탈퇴한 날부터 30일 뒤에 지워져요. 그 전에도 이 아이디로는 로그인할 수 없어요.
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-[13px] font-bold">남는 것</dt>
+                        <dt className="text-sub font-bold">남는 것</dt>
                         <dd className="text-sm">
                             이 기기에 기록한 물건과 사진은 지워지지 않아요. 탈퇴한 뒤에도 로그인 없이 쓸 수 있어요.
                         </dd>
@@ -116,7 +116,7 @@ export function ExitAccountDialog({ open, session, onClose }: ExitAccountDialogP
 
                 {/* 탈퇴 실패는 특정 칸이 아니라 요청 전체의 문제라 한 번만 알린다 */}
                 {error && (
-                    <p role="alert" className="text-[13px] font-bold text-danger">
+                    <p role="alert" className="text-sub font-bold text-danger">
                         {error}
                     </p>
                 )}

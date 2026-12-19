@@ -201,7 +201,7 @@ export function WishForm({ wish, submitLabel, onSubmit, aboveBar }: WishFormProp
                     />
 
                     <div>
-                        <span className="mb-2 block text-[13px] font-bold text-ink">그림</span>
+                        <span className="mb-2 block text-sub font-bold text-ink">그림</span>
                         <div className="flex items-start gap-3">
                             <WishArt
                                 seed={wish?.id ?? "new-wish"}

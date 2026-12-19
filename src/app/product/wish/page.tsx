@@ -30,7 +30,7 @@ export default function WishPage() {
                 title="찜"
                 action={
                     wishes && wishes.length > 0 ? (
-                        <span className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                        <span className="font-sans text-sub font-bold tabular-nums text-ink-soft">
                             {wishes.length}개 중 {got}개 손에 넣음
                         </span>
                     ) : undefined

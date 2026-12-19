@@ -45,7 +45,7 @@ export function ProfileCard() {
                 {PRODUCT_UPLOAD_ENABLED && session ? (
                     <UploadStatus session={session} />
                 ) : (
-                    <p className="mt-0.5 text-[12px] text-ink-soft">
+                    <p className="mt-0.5 text-xs text-ink-soft">
                         {session
                             ? "기록한 물건은 아직 이 기기에만 저장돼요. 계정에 올리는 기능은 준비 중이에요."
                             : `기록한 물건은 이 기기에만 저장돼요.${

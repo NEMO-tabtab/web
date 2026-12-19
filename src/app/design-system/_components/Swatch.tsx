@@ -17,8 +17,8 @@ export function Swatch({ item }: { item: SwatchItem }) {
             <div className={`border-ink h-16 w-full border-b-2 ${item.className}`} />
             <div className="space-y-0.5 p-3">
                 <p className="text-ink text-xs font-bold">{item.name}</p>
-                <p className="text-ink-soft font-sans text-[11px] uppercase tabular-nums">{item.hex}</p>
-                {item.note && <p className="text-ink-soft text-[11px] leading-snug">{item.note}</p>}
+                <p className="text-ink-soft font-sans text-xs uppercase tabular-nums">{item.hex}</p>
+                {item.note && <p className="text-ink-soft text-xs leading-snug">{item.note}</p>}
             </div>
         </div>
     );

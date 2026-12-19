@@ -119,7 +119,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     if (phase.kind === "ask") {
         return (
             <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
-                <p className="min-w-0 break-keep text-[13px] font-bold">
+                <p className="min-w-0 break-keep text-sub font-bold">
                     물건만 오려서 스티커로 볼까요?
                     <span className="block font-normal text-ink-soft">
                         처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요
@@ -135,7 +135,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
     if (phase.kind === "failed") {
         return (
             <div className="flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
-                <p className="min-w-0 break-keep text-[13px] font-bold text-danger">
+                <p className="min-w-0 break-keep text-sub font-bold text-danger">
                     지금은 오리지 못했어요. 연결을 확인해 주세요.
                 </p>
                 <Button size="sm" variant="secondary" className="shrink-0" onClick={() => setAttempt((n) => n + 1)}>
@@ -157,14 +157,14 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                         </li>
                     ))}
                     {extra > 0 && (
-                        <li className="self-center font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                        <li className="self-center font-sans text-sub font-bold tabular-nums text-ink-soft">
                             +{extra}
                         </li>
                     )}
                 </ul>
             )}
             {(phase.kind === "preparing" || phase.kind === "cutting") && (
-                <p className="text-[13px] font-bold text-ink-soft">
+                <p className="text-sub font-bold text-ink-soft">
                     {phase.kind === "preparing"
                         ? "오릴 준비를 하고 있어요…"
                         : `물건을 오리는 중이에요… ${Math.min(phase.done, productIds.length)}/${productIds.length}`}
@@ -172,7 +172,7 @@ export function CutoutReveal({ productIds, after }: CutoutRevealProps) {
                 </p>
             )}
             {phase.kind === "done" && shown.length > 0 && (
-                <p className="text-[13px] font-bold text-ink-soft">
+                <p className="text-sub font-bold text-ink-soft">
                     스티커를 눌러 공유하거나 고치고, 무엇인지 AI에게 물어볼 수 있어요.
                 </p>
             )}

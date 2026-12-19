@@ -101,7 +101,7 @@ function ProductList() {
                 <PageHeader
                     title="내 굿즈"
                     action={
-                        <span className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                        <span className="font-sans text-sub font-bold tabular-nums text-ink-soft">
                             {products.length}개
                         </span>
                     }
@@ -304,7 +304,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
 
             <div className="flex min-h-8 items-center justify-between gap-3">
                 {/* 결과 개수가 바뀌면 화면 읽기 프로그램이 읽어 준다 */}
-                <p role="status" className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">
+                <p role="status" className="font-sans text-sub font-bold tabular-nums text-ink-soft">
                     {narrowed ? `${products.length}개 중 ${results.length}개` : ""}
                 </p>
                 <div className="flex items-center gap-1">
@@ -337,7 +337,7 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                         />
                     )}
                     {loose > 0 && (
-                        <p className="text-center text-[13px] font-bold text-ink-soft">
+                        <p className="text-center text-sub font-bold text-ink-soft">
                             시리즈를 안 적은 물건 <span className="font-sans tabular-nums">{loose}</span>개는 전체
                             목록에서 볼 수 있어요.
                         </p>

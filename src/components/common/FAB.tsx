@@ -19,8 +19,8 @@ export const fabSizes = {
 
 /** 글자가 붙은 알약 모양의 높이·좌우 여백. 둥근 버튼의 치수(fabSizes)와 같은 이름을 쓴다 */
 export const fabLabeledSizes = {
-    md: "h-10 gap-1.5 px-3.5 text-[13px]",
-    lg: "h-12 gap-2 px-4 text-[13px]",
+    md: "h-10 gap-1.5 px-3.5 text-sub",
+    lg: "h-12 gap-2 px-4 text-sub",
 } as const;
 
 interface FABBaseProps {

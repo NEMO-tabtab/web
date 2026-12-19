@@ -36,7 +36,7 @@ export function SeriesStickers({ series, products }: { series: Series; products:
                         <li key={variant.id} className="flex min-w-0 flex-col items-center gap-1">
                             <VariantSticker productIds={productIds} seed={`${series.id}:${variant.id}`} faded={!have} />
                             <span
-                                className={`line-clamp-2 w-full break-keep text-center text-[11px] leading-tight ${have ? "font-bold" : "text-ink-soft"}`}
+                                className={`line-clamp-2 w-full break-keep text-center text-xs leading-tight ${have ? "font-bold" : "text-ink-soft"}`}
                             >
                                 {variant.name}
                                 <span className="sr-only">{have ? " — 가지고 있어요" : " — 아직 없어요"}</span>

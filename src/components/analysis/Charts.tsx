@@ -209,7 +209,7 @@ export const LineChart = ({
                             textAnchor="end"
                             dominantBaseline="middle"
                             fill={INK_SOFT}
-                            className="text-[11px] tabular-nums"
+                            className="text-xs tabular-nums"
                         >
                             {formatValue(value)}
                         </text>

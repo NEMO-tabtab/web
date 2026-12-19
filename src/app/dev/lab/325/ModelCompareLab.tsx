@@ -281,8 +281,8 @@ export default function ModelCompareLab() {
                         <ul className="space-y-1.5">
                             {summary.models.map((entry) => (
                                 <li key={entry.model} className="flex items-center justify-between gap-3">
-                                    <span className="text-[13px] font-bold">{entry.label}</span>
-                                    <span className="font-sans text-[13px] tabular-nums">
+                                    <span className="text-sub font-bold">{entry.label}</span>
+                                    <span className="font-sans text-sub tabular-nums">
                                         맞음 {entry.right} · 틀림 {entry.wrong} · 모름 {entry.unsure}
                                         {entry.avgMs !== null && ` · 평균 ${entry.avgMs}ms`}
                                     </span>

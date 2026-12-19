@@ -11,7 +11,7 @@ import { summarize, type Placement } from "@/lib/pullResult";
 
 import { CutoutReveal } from "./CutoutReveal";
 
-const linkPill = "sticker sticker-press bg-paper text-ink rounded-full px-4 py-2 text-[13px] font-bold";
+const linkPill = "sticker sticker-press bg-paper text-ink rounded-full px-4 py-2 text-sub font-bold";
 
 /**
  * 기계가 돌고 캡슐이 나올 때까지 걸리는 시간(ms) — 네모가 뛰고 도장이 찍히는 것은 그 뒤다.
@@ -31,7 +31,7 @@ function Stamp({
     after: number;
 }) {
     if (placement.kind === "duplicate") {
-        return <span className="font-sans text-[13px] font-bold tabular-nums text-ink-soft">×{placement.owned}</span>;
+        return <span className="font-sans text-sub font-bold tabular-nums text-ink-soft">×{placement.owned}</span>;
     }
     if (placement.kind === "unknown") return null;
     return (
@@ -91,7 +91,7 @@ export function PullResultCard({
                 </span>
                 <div className="min-w-0">
                     <p className="break-keep font-display text-xl leading-snug">{summary.headline}</p>
-                    <p className="mt-0.5 text-[13px] font-bold text-ink-soft">
+                    <p className="mt-0.5 text-sub font-bold text-ink-soft">
                         지금까지 <span className="font-sans tabular-nums">{totalCount}</span>개 기록했어요.
                         {canContinue && " 이어서 더 등록할 수 있어요."}
                     </p>
@@ -127,7 +127,7 @@ export function PullResultCard({
                         <li key={series.key}>
                             <Link
                                 href={productQueryHref({ series: series.key })}
-                                className="flex items-center justify-between gap-3 py-1 text-[13px] font-bold"
+                                className="flex items-center justify-between gap-3 py-1 text-sub font-bold"
                             >
                                 <span className="min-w-0 truncate underline underline-offset-4">{series.name}</span>
                                 <span className="shrink-0 font-sans tabular-nums text-ink-soft">

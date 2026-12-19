@@ -74,8 +74,8 @@ export interface BottomNavigationProps {
 }
 
 /** 칸 하나의 모양 — 링크와 등록 칸이 같은 높이·눌림 영역(칸 너비 × 56px 안팎)을 갖는다. 레일(넓은 화면)에서만 바뀌는 것은 따로 둔다 */
-const TAB_BAR = "nav-pill flex flex-1 flex-col items-center gap-0.5 pt-1.5 pb-1.5 text-[10.5px] leading-[14px]";
-const TAB_RAIL = "sm:flex-none sm:gap-1 sm:py-3 sm:text-[11.5px]";
+const TAB_BAR = "nav-pill flex flex-1 flex-col items-center gap-0.5 pt-1.5 pb-1.5 text-xs leading-[14px]";
+const TAB_RAIL = "sm:flex-none sm:gap-1 sm:py-3 sm:text-xs";
 
 /** 키보드 포커스 — 다른 누르는 것들과 같은 3px 먹선. 눌리는 칸의 모서리를 따라 그린다 */
 const TAB_FOCUS = "rounded-full focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-ink";

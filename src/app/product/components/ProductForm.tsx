@@ -206,7 +206,7 @@ type ProductFormProps =
     | { mode: "edit"; product: Product; images: ProductImage[] };
 
 /** 칩 묶음 라벨 — Input/Textarea 의 라벨과 같은 결로 맞춘다. 필드 라벨은 한 가지 모양만 쓴다. */
-const groupLabel = "mb-2 block text-[13px] font-bold text-ink";
+const groupLabel = "mb-2 block text-sub font-bold text-ink";
 
 /** 사진 한 장의 미리보기. Blob 을 URL 로 바꾸고 화면에서 빠질 때 해제한다. */
 function PhotoPreview({ blob, alt }: { blob: Blob; alt: string }) {
@@ -660,7 +660,7 @@ export default function ProductForm(props: ProductFormProps) {
                             )}
                         >
                             <Icon name="camera" className="text-2xl" />
-                            <span className="text-[12px] font-bold">사진 추가</span>
+                            <span className="text-xs font-bold">사진 추가</span>
                         </button>
                     )}
                     {photos.map((photo, index) => (
@@ -694,7 +694,7 @@ export default function ProductForm(props: ProductFormProps) {
                                     aria-label={`굿즈 사진 ${index + 1}의 누끼`}
                                     className={cn(
                                         "sticker sticker-press bg-paper text-ink",
-                                        "absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                                        "absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-xs font-bold",
                                         "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink",
                                     )}
                                 >

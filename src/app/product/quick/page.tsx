@@ -356,7 +356,7 @@ export default function QuickAddPage() {
                         onClick={() => cameraRef.current?.click()}
                     >
                         <Icon name="camera" className="text-2xl" />
-                        <span className="text-[13px] font-bold">사진 찍기</span>
+                        <span className="text-sub font-bold">사진 찍기</span>
                     </button>
                     <button
                         type="button"
@@ -366,12 +366,12 @@ export default function QuickAddPage() {
                         onClick={() => galleryRef.current?.click()}
                     >
                         <Icon name="image" className="text-2xl" />
-                        <span className="text-[13px] font-bold">앨범에서 고르기</span>
+                        <span className="text-sub font-bold">앨범에서 고르기</span>
                     </button>
                     {/* 사진이 없거나 바코드·메모까지 적고 싶을 때의 길 — 자세한 등록으로 간다(#250) */}
                     <Link href="/product/add" className={pickButton}>
                         <Icon name="pencil" className="text-2xl" />
-                        <span className="text-[13px] font-bold">자세히 적기</span>
+                        <span className="text-sub font-bold">자세히 적기</span>
                     </Link>
                 </div>
 
