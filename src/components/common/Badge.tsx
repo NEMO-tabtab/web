@@ -2,6 +2,8 @@ import React from "react";
 
 import { cn } from "@/lib/cn";
 
+import { oneLine } from "./oneLine";
+
 export const badgeVariants = {
     /** 기본 — 옅은 면 위 헤어라인 */
     neutral: "border border-line bg-cream text-ink",
@@ -36,14 +38,15 @@ export function Badge({ variant = "neutral", size = "md", className, children, .
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1 rounded-full font-bold",
+                // 한 줄에 둔다. 긴 글은 놓인 칸의 폭까지만 늘고 말줄임표로 줄인다(#532)
+                "inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full font-bold",
                 badgeSizes[size],
                 badgeVariants[resolveVariant(variant)],
                 className,
             )}
             {...props}
         >
-            {children}
+            {oneLine(children)}
         </span>
     );
 }

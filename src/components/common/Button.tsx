@@ -78,7 +78,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                 disabled={disabled || isLoading}
                 className={cn(
                     // 평면 먹선 — 그림자·ring 없음. 눌림 피드백은 .sticker-press 가 담당한다
-                    "sticker-press inline-flex items-center justify-center font-bold",
+                    // 높이가 정해져 있어 글이 두 줄이 되면 버튼 밖으로 삐져나온다 — 한 줄에 둔다(#532)
+                    "sticker-press inline-flex items-center justify-center whitespace-nowrap font-bold",
                     // .field 와 같은 결의 포커스 링 — 3px 먹선 아웃라인
                     "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2",
                     "disabled:pointer-events-none disabled:opacity-40",
