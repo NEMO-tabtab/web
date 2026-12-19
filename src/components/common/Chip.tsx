@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { cn } from "@/lib/cn";
 
+import { oneLine } from "./oneLine";
+
 export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     /**
      * 선택 상태는 색이 아니라 먹 채움으로 표현한다 — 이 시스템의 핵심 원칙.
@@ -19,8 +21,12 @@ export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
     children: React.ReactNode;
 }
 
-/** 필터 알약 — 먹선 아웃라인, 평면. 그림자 없음 */
-const base = "inline-flex items-center gap-1.5 sticker rounded-full px-3.5 py-1.5 text-[13px] font-bold";
+/**
+ * 필터 알약 — 먹선 아웃라인, 평면. 그림자 없음.
+ * 한 줄에 둔다. 사용자가 적은 긴 이름(시리즈·보관 장소)은 놓인 칸의 폭까지만 늘고 말줄임표로 줄인다(#532)
+ */
+const base =
+    "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap sticker rounded-full px-3.5 py-1.5 text-[13px] font-bold";
 
 /** .field 와 같은 결의 포커스 링 — 3px 먹선 아웃라인 */
 const focusRing = "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2";
@@ -31,14 +37,14 @@ export function Chip({ selected, onRemove, as = "button", href, className, child
     if (href) {
         return (
             <Link href={href} className={cn(base, "sticker-press bg-paper text-ink", focusRing, className)}>
-                {children}
+                {oneLine(children)}
             </Link>
         );
     }
 
     const content = (
         <>
-            {children}
+            {oneLine(children)}
             {onRemove && (
                 <span
                     role="button"
@@ -48,7 +54,7 @@ export function Chip({ selected, onRemove, as = "button", href, className, child
                         event.stopPropagation();
                         onRemove();
                     }}
-                    className="-mr-0.5 flex h-4 w-4 items-center justify-center rounded-full text-current opacity-60 hover:opacity-100"
+                    className="-mr-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-current opacity-60 hover:opacity-100"
                 >
                     ×
                 </span>
