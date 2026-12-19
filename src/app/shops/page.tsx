@@ -113,7 +113,7 @@ export default function ShopsPage() {
                                 )}
                                 {/* 2026-12-23 조사: 일본 가게는 지도 정보에 대부분 현금만 받는다고 나온다 */}
                                 {area.country === "jp" && (
-                                    <p className="text-[13px] text-ink-soft">일본 가챠샵은 대부분 현금만 받아요.</p>
+                                    <p className="text-sub text-ink-soft">일본 가챠샵은 대부분 현금만 받아요.</p>
                                 )}
                             </div>
                         )}

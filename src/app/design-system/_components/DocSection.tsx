@@ -74,5 +74,5 @@ export function ExamplePreview({
 
 /** 클래스 이름을 그대로 보여주는 인라인 코드 — 문서 전반에서 톤을 통일한다 */
 export function ClassName({ children }: { children: React.ReactNode }) {
-    return <code className="text-ink font-sans text-[12px] font-bold">{children}</code>;
+    return <code className="text-ink font-sans text-xs font-bold">{children}</code>;
 }

@@ -32,10 +32,10 @@ function BenchRows({ count }: { count: number }) {
                 <div key={index} className="sticker flex items-center gap-3 rounded-nemo bg-paper p-2.5">
                     <span className="sticker h-12 w-12 shrink-0 rounded-nemo bg-cream" />
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-bold">우사기 아크릴 키링 {index + 1}</p>
-                        <p className="text-[11px] text-ink-soft">뽑은 곳 · 홍대 가챠샵</p>
+                        <p className="truncate text-sub font-bold">우사기 아크릴 키링 {index + 1}</p>
+                        <p className="text-xs text-ink-soft">뽑은 곳 · 홍대 가챠샵</p>
                     </div>
-                    <span className="sticker rounded-full bg-paper px-2 py-0.5 text-[11px] font-bold">가챠</span>
+                    <span className="sticker rounded-full bg-paper px-2 py-0.5 text-xs font-bold">가챠</span>
                 </div>
             ))}
         </>
@@ -114,7 +114,7 @@ export function PerfBench() {
             </div>
 
             <div className="divide-y divide-line overflow-hidden rounded-nemo border border-line">
-                <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-1 px-3 py-2 text-[11px] font-bold text-ink-soft">
+                <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-1 px-3 py-2 text-xs font-bold text-ink-soft">
                     <span>후보</span>
                     <span>그리기</span>
                     <span>초당</span>

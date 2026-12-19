@@ -22,7 +22,7 @@ export function SeriesDialog({ series, onClose }: { series: Series | null; onClo
         <Modal open={series !== null} onClose={onClose} title={series?.name ?? ""}>
             {series && (
                 <>
-                    {facts.length > 0 && <p className="text-[13px] text-ink-soft">{facts.join(" · ")}</p>}
+                    {facts.length > 0 && <p className="text-sub text-ink-soft">{facts.join(" · ")}</p>}
                     <SeriesStickers series={series} products={products} />
                 </>
             )}

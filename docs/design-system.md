@@ -35,11 +35,11 @@
 - 강도: 권장 / 확인: 자동(`src/lib/designTokens/tokens.test.ts`가 세 곳이 같은지, 주소창 색·앱 설치 정보의 바탕 색이 `paper`와 같은지, 모든 글자·바탕 짝이 기준을 넘는지, 옛 색 값이 화면 코드에 남지 않았는지 확인한다)
 
 **U3. 글자 크기는 정해진 단계만 쓴다**
-- 규칙: Tailwind 기본 단계(`text-xs` ~ `text-3xl`)와 지금 널리 쓰이는 `text-[11px]`, `text-[13px]`만 쓴다. `text-[12px]`은 `text-xs`로 쓰고, 그 밖의 임의 크기는 새로 넣지 않는다.
-- 이유: P5.
-- 강도: 권장 / 확인: 리뷰
-- 전제: `text-[11px]`(29곳)과 `text-[13px]`(22곳)은 사실상 토큰인데 이름이 없다. 토큰으로 올리면(후속 이슈) 이 규칙을 "토큰만"으로 줄인다.
-- 예시: 정리할 값 — `text-[12px]` 7곳, `[11.5px]` 3곳, `[10.5px]`·`[13.5px]`·`[10px]`·`[17px]` 각 1곳.
+- 규칙: `tailwind.config.ts`의 단계만 쓴다 — 표시 12px(`text-xs`: 배지, 개수, 시각, 하단 메뉴의 이름), 보조 13px(`text-sub`: 설명, 날짜, 보조 정보), 본문 15px(`text-sm`: 이름, 값, 라벨, 칩, 탭), 입력 16px(`.field`, `text-base`), 강조 18px(`text-lg`). 그 위는 Tailwind 기본 단계(`text-xl` ~ `text-4xl`)다. 임의 크기(`text-[13px]`)는 쓰지 않고, 12px보다 작은 글자는 두지 않는다. `Text`에는 `size="sub"`가 있다.
+- 이유: P5. 2026-12-16 점검에서 화면 글자의 55%가 14px보다 작았고, 크기가 12가지로 흩어져 있었다(#98, #540). 입력 칸이 16px보다 작으면 아이폰이 칸을 누를 때 화면을 확대한다.
+- 강도: 권장 / 확인: 자동(`src/lib/designTokens/typeScale.test.ts`가 단계의 값, 임의 크기가 없는지, 입력 칸이 16px인지, `cn`이 `text-sub`를 지우지 않는지 확인한다)
+- 주의: `text-sub`는 Tailwind 기본 이름이 아니라서 `src/lib/cn.ts`의 tailwind-merge 설정에 글자 크기로 등록해 두었다. 등록하지 않으면 글자 색으로 여겨 `cn("text-sub", "text-ink-soft")`에서 크기가 사라진다. 새 단계를 더할 때도 같이 등록한다.
+- 예시: `src/components/common/Typography.tsx`의 `textSizes`, `/design-system/typography`. 남은 예외 — 로그인·회원가입·OAuth 화면의 `text-[13px]` 3곳은 다른 개발자가 맡은 화면이라 고치지 않고 검사에서 뺐다.
 
 **U4. 공통 부품을 먼저 쓴다**
 - 규칙: 버튼·입력·카드·모달·탭은 `@/components/common`의 부품을 쓰고, 맞는 부품이 없으면 화면에 따로 만들기 전에 공통 부품에 변형을 더한다. 아이콘은 `Icon`을 쓴다 — 새 코드에서 컬러 이모지와 아이콘 폰트(`xi-*`)를 쓰지 않고, 없는 아이콘은 `Icon`에 같은 결로 더한다(#175). `Modal`, `Tabs`, `BottomNavigation`, `ScrollRow`는 `@/components/common/Modal`처럼 직접 경로로 가져온다.

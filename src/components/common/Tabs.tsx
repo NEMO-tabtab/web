@@ -95,7 +95,7 @@ export function Tabs<T extends string = string>({
                         onClick={() => onChange(item.value)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
                         className={cn(
-                            "sticker sticker-press whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold",
+                            "sticker sticker-press whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold",
                             focusRing,
                             // 꺼진 탭은 꺼진 칩과 같은 중간 면
                             active ? "bg-ink text-paper" : "bg-sand",

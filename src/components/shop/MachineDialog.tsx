@@ -34,11 +34,11 @@ export function MachineDialog({ info, onClose }: MachineDialogProps) {
         <Modal open={info !== null} onClose={onClose} title={info ? `${info.number}번 가챠 기기` : ""}>
             {info && (
                 <>
-                    <p className="text-[13px] text-ink-soft">{info.slot.tiers}단 · 위에서부터 보여 드려요</p>
+                    <p className="text-sub text-ink-soft">{info.slot.tiers}단 · 위에서부터 보여 드려요</p>
                     <ol className="mt-3 divide-y divide-stone">
                         {info.tiers.map((each) => (
                             <li key={each.tier} className="flex items-start gap-3 py-3">
-                                <span className="w-9 shrink-0 pt-0.5 text-[13px] font-bold tabular-nums text-ink-soft">
+                                <span className="w-9 shrink-0 pt-0.5 text-sub font-bold tabular-nums text-ink-soft">
                                     {each.tier + 1}단
                                 </span>
                                 {each.series ? (
@@ -51,7 +51,7 @@ export function MachineDialog({ info, onClose }: MachineDialogProps) {
                                         </div>
                                         <SeriesStickers series={each.series} products={products} />
                                         {each.lastVerifiedAt && (
-                                            <p className="mt-1 text-[11px] text-ink-mid">
+                                            <p className="mt-1 text-xs text-ink-mid">
                                                 {isStale(each.lastVerifiedAt, now)
                                                     ? `확인한 지 오래됐어요 · ${verifiedText(each.lastVerifiedAt, now)}. 지금은 다를 수 있어요.`
                                                     : `확인 ${verifiedText(each.lastVerifiedAt, now)}`}

@@ -81,7 +81,7 @@ export default function PosesPage() {
                     {MIXES.map((mix) => (
                         <div key={`${mix.pose}-${mix.expression}`} className="flex flex-col items-center gap-2">
                             <Nemo pose={mix.pose} expression={mix.expression} size={96} />
-                            <p className="text-ink-soft font-sans text-[11px]">
+                            <p className="text-ink-soft font-sans text-xs">
                                 {mix.pose} + {mix.expression}
                             </p>
                         </div>

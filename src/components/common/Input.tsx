@@ -31,7 +31,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         return (
             <label htmlFor={id} className={cn("block", fullWidth && "w-full")}>
                 {label && (
-                    <span className="text-ink mb-1.5 block text-[13px] font-bold">
+                    <span className="text-ink mb-1.5 block text-sm font-bold">
                         {label}
                         {/* 필수 표시는 먹선 그대로 — danger 는 삭제·오류 전용이다 */}
                         {props.required && <span aria-hidden="true"> *</span>}

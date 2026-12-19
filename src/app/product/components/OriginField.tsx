@@ -37,14 +37,14 @@ export function OriginField({ value, onPick, onClear, notice }: OriginFieldProps
                                 {originLabel(value)}
                             </p>
                             {value.seriesName && (
-                                <p className="mt-0.5 text-[13px] text-ink-soft [overflow-wrap:anywhere]">
+                                <p className="mt-0.5 text-sub text-ink-soft [overflow-wrap:anywhere]">
                                     {value.seriesName}
                                 </p>
                             )}
                             {/* 저장하지 않은 수정은 이동하면 사라진다 — 저장된 물건을 볼 때 쓰는 길이다 */}
                             <Link
                                 href={originHref(value)}
-                                className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-bold text-ink underline underline-offset-2"
+                                className="mt-1.5 inline-flex items-center gap-1 text-sub font-bold text-ink underline underline-offset-2"
                             >
                                 내부 지도에서 보기
                                 <Icon name="chevron-right" />
@@ -68,7 +68,7 @@ export function OriginField({ value, onPick, onClear, notice }: OriginFieldProps
                 </>
             ) : (
                 <>
-                    <p className="text-[13px] text-ink-soft">
+                    <p className="text-sub text-ink-soft">
                         가챠에서 뽑았다면 굿즈샵과 기기를 골라 두세요. 나중에 내부 지도에서 그 기기를 다시 찾을 수
                         있어요.
                     </p>
@@ -86,7 +86,7 @@ export function OriginField({ value, onPick, onClear, notice }: OriginFieldProps
             )}
 
             {notice && (
-                <p role="status" className="text-[13px] font-bold text-ink">
+                <p role="status" className="text-sub font-bold text-ink">
                     {notice}
                 </p>
             )}

@@ -88,7 +88,7 @@ function FeatureCard({ feature }: { feature: PendingFeature }) {
         <Card padding="sm" className="space-y-3">
             <div className="space-y-1">
                 <h3 className="break-keep text-sm font-bold">{feature.title}</h3>
-                <p className="break-keep text-[13px] text-ink-soft">{feature.now}</p>
+                <p className="break-keep text-sub text-ink-soft">{feature.now}</p>
             </div>
 
             <ul className="space-y-1">
@@ -115,7 +115,7 @@ function FeatureCard({ feature }: { feature: PendingFeature }) {
                         <Badge size="sm" className="shrink-0">
                             {step.who}
                         </Badge>
-                        <span className="min-w-0 break-keep text-[13px]">{step.text}</span>
+                        <span className="min-w-0 break-keep text-sub">{step.text}</span>
                     </li>
                 ))}
             </ol>

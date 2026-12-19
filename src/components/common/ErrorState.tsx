@@ -28,7 +28,7 @@ export function ErrorState({ title, description, action, className }: ErrorState
                 <Icon name="warning" />
             </IconTile>
             <p className="font-display text-lg leading-snug">{title}</p>
-            {description && <p className="text-ink-soft max-w-sm text-[13px] leading-relaxed">{description}</p>}
+            {description && <p className="text-ink-soft max-w-sm text-sm leading-relaxed">{description}</p>}
             {action && <div className="mt-2">{action}</div>}
         </div>
     );

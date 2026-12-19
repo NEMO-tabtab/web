@@ -26,7 +26,7 @@ export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
  * 한 줄에 둔다. 사용자가 적은 긴 이름(시리즈·보관 장소)은 놓인 칸의 폭까지만 늘고 말줄임표로 줄인다(#532)
  */
 const base =
-    "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap sticker rounded-full px-3.5 py-1.5 text-[13px] font-bold";
+    "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap sticker rounded-full px-3.5 py-1.5 text-sm font-bold";
 
 /** .field 와 같은 결의 포커스 링 — 3px 먹선 아웃라인 */
 const focusRing = "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2";

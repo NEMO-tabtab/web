@@ -130,7 +130,7 @@ export function OriginPicker({ open, onClose, onPick }: OriginPickerProps) {
                                     onClose();
                                 }}
                             >
-                                <span className="w-9 shrink-0 text-[13px] font-bold tabular-nums text-ink-soft">
+                                <span className="w-9 shrink-0 text-sub font-bold tabular-nums text-ink-soft">
                                     {each.tier + 1}단
                                 </span>
                                 <span className="min-w-0 flex-1 break-keep text-sm font-bold">
@@ -186,7 +186,7 @@ function ShopStep({
                     <button type="button" className={rowClass} onClick={() => onOpen(shop)}>
                         <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-bold">{shop.name}</span>
-                            <span className="mt-0.5 block truncate text-[11px] text-ink-soft">
+                            <span className="mt-0.5 block truncate text-xs text-ink-soft">
                                 {[shop.address, shop.floorNote].filter(Boolean).join(" · ")}
                             </span>
                         </span>
@@ -238,7 +238,7 @@ function MachineStep({
                 selectedId={null}
                 onSelect={pick}
             />
-            <p className="text-[13px] text-ink-soft">
+            <p className="text-sub text-ink-soft">
                 지도에서 기기를 누르거나 아래 목록에서 골라 주세요. 기기가 작게 보일 때는 누른 곳이 먼저 커져요.
             </p>
             <MachineList slots={slots} selectedId={null} onSelect={pick} />

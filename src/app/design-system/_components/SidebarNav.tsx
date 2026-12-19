@@ -19,7 +19,7 @@ export default function SidebarNav() {
         <nav className="space-y-6">
             {DS_NAV.map((section) => (
                 <div key={section.group}>
-                    <h2 className="text-ink-soft mb-2 px-3 text-[11px] font-bold tracking-wider uppercase">
+                    <h2 className="text-ink-soft mb-2 px-3 text-xs font-bold tracking-wider uppercase">
                         {section.group}
                     </h2>
                     <ul className="space-y-1">
@@ -33,7 +33,7 @@ export default function SidebarNav() {
                                         href={item.href}
                                         aria-current={active ? "page" : undefined}
                                         className={cn(
-                                            "sticker-press block rounded-full px-3 py-1.5 text-[13px] font-bold",
+                                            "sticker-press block rounded-full px-3 py-1.5 text-sub font-bold",
                                             active ? "sticker bg-ink text-paper" : "text-ink-soft hover:text-ink",
                                         )}
                                     >
