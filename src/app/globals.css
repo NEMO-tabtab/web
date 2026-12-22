@@ -63,6 +63,12 @@
     text-align: center;
 }
 
+html {
+    /* 두 번 눌러 확대하지 않는다(#556). 끌어 넘기기는 그대로 된다.
+       자식에게 따로 준 touch-action(touch-none·touch-pan-y)은 이것과 겹쳐 더 좁게 적용된다 */
+    touch-action: manipulation;
+}
+
 body {
     /* 화면 바탕은 앱 색이 바꾸지 않는다 — 늘 종이색이다(#451) */
     background: var(--color-paper);
