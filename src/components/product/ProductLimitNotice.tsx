@@ -53,7 +53,7 @@ export function ProductLimitNotice({ quota, wanted = 0, className }: ProductLimi
                         {detail}
                     </Text>
                 </div>
-                <Link href="/login" className="shrink-0 text-sub font-bold underline underline-offset-4">
+                <Link href="/login" className="hit-44 shrink-0 text-sub font-bold underline underline-offset-4">
                     로그인
                 </Link>
             </div>

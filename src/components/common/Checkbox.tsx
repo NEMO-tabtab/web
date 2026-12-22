@@ -25,7 +25,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
                     className,
                 )}
             >
-                <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
+                {/* 네모는 20px 이지만 누르는 곳은 44px — 넓힌 곳도 label 안이라 누르면 바뀐다(#533) */}
+                <span className="hit-44 relative inline-flex size-5 shrink-0 items-center justify-center">
                     <input
                         ref={ref}
                         type="checkbox"

@@ -19,7 +19,7 @@ export function PhotoLimitNotice({ message, className }: PhotoLimitNoticeProps) 
                 <Text size="sm" role="status" className="min-w-0">
                     {message}
                 </Text>
-                <Link href="/login" className="shrink-0 text-sub font-bold underline underline-offset-4">
+                <Link href="/login" className="hit-44 shrink-0 text-sub font-bold underline underline-offset-4">
                     로그인
                 </Link>
             </div>

@@ -33,7 +33,7 @@ export function ProductLimitDialog({ open, limit, onContinue, onClose }: Product
                     <>
                         <Link
                             href="/login"
-                            className="sticker sticker-press bg-paper inline-flex h-10 items-center rounded-full px-4 text-sm font-bold"
+                            className="hit-44 sticker sticker-press bg-paper inline-flex h-10 items-center rounded-full px-4 text-sm font-bold"
                         >
                             로그인하기
                         </Link>
@@ -71,7 +71,7 @@ export function ProductLimitDialog({ open, limit, onContinue, onClose }: Product
                     </Button>
                     <Link
                         href="/login"
-                        className="sticker sticker-press bg-ink text-paper inline-flex h-10 items-center rounded-full px-4 text-sm font-bold"
+                        className="hit-44 sticker sticker-press bg-ink text-paper inline-flex h-10 items-center rounded-full px-4 text-sm font-bold"
                     >
                         로그인하기
                     </Link>
