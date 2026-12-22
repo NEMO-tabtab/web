@@ -249,5 +249,11 @@ export function useQuickDrafts(stored: InboxSnapshot | undefined) {
         /** 아직 오려 보지 않은 사진이 있다 */
         hasUncut: uncutNext !== undefined,
         startCutting: () => setCutter("on"),
+        /** 미리 받기가 끝난 뒤(#559) — 오리는 도구가 기기에 있으면 바로 오리기 시작한다 */
+        recheckCutter: () => {
+            void isCutterReady().then((ready) => {
+                if (ready) setCutter("on");
+            });
+        },
     };
 }

@@ -25,6 +25,7 @@ import { inboxRecords, needsName } from "@/lib/inbox/records";
 import { saveCoverCutout } from "@/lib/cutout/covers";
 import { FIRST_DOWNLOAD_BYTES } from "@/lib/cutout/engine";
 import { countProducts, createProduct } from "@/lib/db/products";
+import { ModelDownloadAsk } from "@/components/cutout/ModelDownloadAsk";
 import { GoodsSplitDialog } from "@/components/product/GoodsSplitDialog";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
@@ -49,6 +50,21 @@ import { useQuickDrafts } from "./_components/useQuickDrafts";
 
 /** 휴대폰 저장 공간 표시와 같은 단위(MiB)로 — 결정 기록 0010 의 "약 19MB" 와 같은 값이다 */
 const FIRST_DOWNLOAD_MB = Math.round(FIRST_DOWNLOAD_BYTES / 1024 / 1024);
+
+/** 쓸 때 오리는 도구를 받는 줄 — 처음 한 번 크기를 알리고, 누를 때만 받는다(0010) */
+function CutterRow({ failed, onStart }: { failed: boolean; onStart: () => void }) {
+    return (
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
+            <Text size="xs" weight="bold" role="status">
+                {failed ? "지금은 오리지 못했어요." : "물건만 오려서 볼까요?"}
+                <span className="block font-normal text-ink-soft">처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요</span>
+            </Text>
+            <Button size="sm" variant="secondary" className="shrink-0" onClick={onStart}>
+                {failed ? "다시 해 보기" : "오려 보기"}
+            </Button>
+        </div>
+    );
+}
 
 const pickButton = cn(
     "sticker sticker-press rounded-nemo bg-cream text-ink",
@@ -91,6 +107,7 @@ export default function QuickAddPage() {
         cutter,
         hasUncut,
         startCutting,
+        recheckCutter,
         splitDraft,
         goods,
     } = useQuickDrafts(stored);
@@ -426,20 +443,16 @@ export default function QuickAddPage() {
                         ))}
                     </ul>
                 )}
-                {/* 오리는 도구를 받은 적이 없으면 눌러야 받는다 — 모바일 데이터로 모르는 사이에 받지 않게(0010) */}
-                {hasUncut && (cutter === "ask" || cutter === "failed") && (
-                    <div className="mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-3 py-2">
-                        <Text size="xs" weight="bold" role="status">
-                            {cutter === "failed" ? "지금은 오리지 못했어요." : "물건만 오려서 볼까요?"}
-                            <span className="block font-normal text-ink-soft">
-                                처음 한 번 약 {FIRST_DOWNLOAD_MB}MB를 받아요
-                            </span>
-                        </Text>
-                        <Button size="sm" variant="secondary" className="shrink-0" onClick={startCutting}>
-                            {cutter === "failed" ? "다시 해 보기" : "오려 보기"}
-                        </Button>
-                    </div>
+                {/* 오리는 도구를 받은 적이 없으면 눌러야 받는다 — 모바일 데이터로 모르는 사이에 받지 않게(0010).
+                    연결 종류를 모르는 기기(아이폰)는 먼저 미리 받아 둘지 한 번 묻고, 답한 뒤에는 이 줄로 돌아온다(#559) */}
+                {hasUncut && cutter === "ask" && (
+                    <ModelDownloadAsk
+                        className="mt-4"
+                        onFinished={recheckCutter}
+                        fallback={<CutterRow failed={false} onStart={startCutting} />}
+                    />
                 )}
+                {hasUncut && cutter === "failed" && <CutterRow failed onStart={startCutting} />}
             </Section>
 
             <Card padding="sm" className="space-y-4">

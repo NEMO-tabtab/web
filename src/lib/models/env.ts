@@ -1,3 +1,4 @@
+import { readDownloadConsent } from "./consent";
 import type { PrefetchEnv } from "./policy";
 
 /** 브라우저가 알려 주는 연결 정보. 표준이 아니라서 형식을 직접 적는다(안드로이드 크롬에만 있는 값이 있다) */
@@ -35,6 +36,8 @@ export async function readEnv(): Promise<EnvDetail> {
         hasWorker: Boolean(navigator.serviceWorker?.controller),
         saveData: Boolean(connection?.saveData),
         connectionType: connection?.type,
+        // 연결 종류를 모르는 기기에서 받아 두기를 허락했는가(#559)
+        unknownNetworkOk: readDownloadConsent() === "yes",
         effectiveType: connection?.effectiveType,
         downlink: connection?.downlink,
         storage,
