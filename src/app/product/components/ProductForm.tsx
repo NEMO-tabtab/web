@@ -25,6 +25,7 @@ import { PriceInput } from "@/components/common/PriceInput";
 import { CutoutEditor } from "@/components/cutout/CutoutEditor";
 import { StickerSheet } from "@/components/cutout/StickerSheet";
 import { ListingCardSheet } from "@/components/product/ListingCardSheet";
+import { ModelDownloadAsk } from "@/components/cutout/ModelDownloadAsk";
 import { PhotoFillPanel } from "@/components/product/PhotoFillPanel";
 import { PhotoLimitNotice } from "@/components/product/PhotoLimitNotice";
 import { ProductLimitDialog } from "@/components/product/ProductLimitDialog";
@@ -714,6 +715,9 @@ export default function ProductForm(props: ProductFormProps) {
                     ))}
                 </div>
                 {photoNotice && <PhotoLimitNotice message={photoNotice} className="mt-3" />}
+                {/* 사진을 새로 넣었는데 오리는 파일이 없으면, 연결 종류를 모르는 기기(아이폰)에서 한 번 묻는다(#559).
+                    없으면 저장 뒤 오리기(cutOutLater)를 조용히 건너뛴다 */}
+                {photos.some((photo) => !photo.storedId) && <ModelDownloadAsk className="mt-3" />}
                 {coverPhoto && (
                     <div className="mt-3">
                         <PhotoFillPanel

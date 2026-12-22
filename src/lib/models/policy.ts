@@ -11,6 +11,11 @@ export interface PrefetchEnv {
     saveData: boolean;
     /** `navigator.connection.type`. 안드로이드 크롬에만 있다. 모르면 undefined */
     connectionType?: string;
+    /**
+     * 연결 종류를 몰라도 받아도 된다고 사용자가 허락했는가(#559). 아이폰 사파리는 연결 종류를 알려 주지 않아
+     * 묻지 않으면 한 번도 미리 받지 못한다. 연결 종류를 아는 기기(모바일 데이터 등)에는 쓰지 않는다
+     */
+    unknownNetworkOk?: boolean;
     /** 남은 저장 공간을 알면(`navigator.storage.estimate()`) */
     storage?: { quota?: number; usage?: number };
 }
@@ -40,8 +45,9 @@ export function decidePrefetch(env: PrefetchEnv, needBytes: number): PrefetchDec
     if (!env.online) return { run: false, reason: "offline" };
     if (!env.hasWorker) return { run: false, reason: "no-worker" };
     if (env.saveData) return { run: false, reason: "save-data" };
-    if (env.connectionType === undefined) return { run: false, reason: "unknown-network" };
-    if (!UNMETERED.has(env.connectionType)) return { run: false, reason: "metered" };
+    if (env.connectionType === undefined) {
+        if (!env.unknownNetworkOk) return { run: false, reason: "unknown-network" };
+    } else if (!UNMETERED.has(env.connectionType)) return { run: false, reason: "metered" };
     const { quota, usage } = env.storage ?? {};
     if (quota !== undefined && usage !== undefined) {
         const free = quota - usage;
@@ -57,7 +63,7 @@ export const REASON_TEXT: Record<PrefetchReason, string> = {
     "no-worker": "서비스 워커가 아직 이 화면을 맡지 않았어요",
     "save-data": "데이터 절약 모드예요",
     metered: "Wi-Fi가 아니에요(모바일 데이터 등)",
-    "unknown-network": "연결 종류를 알 수 없어요",
+    "unknown-network": "연결 종류를 알 수 없고, 받아 두기를 허락받지 않았어요",
     "low-storage": "저장 공간이 모자라요",
 };
 

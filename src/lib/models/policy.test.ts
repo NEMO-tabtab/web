@@ -32,6 +32,21 @@ describe("미리 받기 정책(#340)", () => {
         });
     });
 
+    it("연결 종류를 몰라도 사용자가 받아 두기를 허락했으면 받는다(#559)", () => {
+        const unknown = { ...good, connectionType: undefined };
+        expect(decidePrefetch({ ...unknown, unknownNetworkOk: true }, NEED)).toEqual({ run: true, reason: "ok" });
+        expect(decidePrefetch({ ...unknown, unknownNetworkOk: false }, NEED).reason).toBe("unknown-network");
+        // 허락은 '모르는 연결'에만 쓴다 — 모바일 데이터라고 알려 주면 그대로 받지 않는다
+        expect(decidePrefetch({ ...good, connectionType: "cellular", unknownNetworkOk: true }, NEED).reason).toBe(
+            "metered",
+        );
+        // 허락했어도 오프라인·데이터 절약·저장 공간 부족은 그대로 막는다
+        expect(decidePrefetch({ ...unknown, unknownNetworkOk: true, online: false }, NEED).reason).toBe("offline");
+        expect(decidePrefetch({ ...unknown, unknownNetworkOk: true, saveData: true }, NEED).reason).toBe("save-data");
+        const tight = { quota: 600_000_000, usage: 500_000_000 };
+        expect(decidePrefetch({ ...unknown, unknownNetworkOk: true, storage: tight }, NEED).reason).toBe("low-storage");
+    });
+
     it("오프라인, 서비스 워커 없음, 데이터 절약 모드면 받지 않는다", () => {
         expect(decidePrefetch({ ...good, online: false }, NEED).reason).toBe("offline");
         expect(decidePrefetch({ ...good, hasWorker: false }, NEED).reason).toBe("no-worker");
