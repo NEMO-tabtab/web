@@ -28,6 +28,9 @@ export interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement>
 const base =
     "inline-flex max-w-full items-center gap-1.5 whitespace-nowrap sticker rounded-full px-3.5 py-1.5 text-sm font-bold";
 
+/** 누르는 칩은 높이 38px 이라 위아래로 조금 넓힌다 — 줄 사이 간격(8px) 안에서 끝난다(#533) */
+const tap = "hit-44";
+
 /** .field 와 같은 결의 포커스 링 — 3px 먹선 아웃라인 */
 const focusRing = "focus-visible:outline-ink focus-visible:outline-3 focus-visible:outline-offset-2";
 
@@ -36,7 +39,7 @@ export function Chip({ selected, onRemove, as = "button", href, className, child
 
     if (href) {
         return (
-            <Link href={href} className={cn(base, "sticker-press bg-paper text-ink", focusRing, className)}>
+            <Link href={href} className={cn(base, tap, "sticker-press bg-paper text-ink", focusRing, className)}>
                 {oneLine(children)}
             </Link>
         );
@@ -73,6 +76,7 @@ export function Chip({ selected, onRemove, as = "button", href, className, child
             aria-pressed={selected ?? false}
             className={cn(
                 base,
+                tap,
                 "sticker-press",
                 stateClasses,
                 focusRing,

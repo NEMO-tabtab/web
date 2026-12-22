@@ -24,7 +24,7 @@ export function DevEntrance() {
         <button
             type="button"
             onClick={onClick}
-            className="mx-auto block cursor-default select-none px-4 py-2 font-sans text-xs tabular-nums text-ink-soft"
+            className="hit-44 mx-auto block cursor-default select-none px-4 py-2 font-sans text-xs tabular-nums text-ink-soft"
         >
             NEMO v{APP_VERSION}
         </button>

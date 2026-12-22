@@ -17,7 +17,7 @@ export function AiLoginNotice({ children = "로그인하면 AI가 사진을 보�
             <Text size="xs" tone="muted">
                 {children}
             </Text>
-            <Link href="/login" className="shrink-0 text-sub font-bold underline underline-offset-4">
+            <Link href="/login" className="hit-44 shrink-0 text-sub font-bold underline underline-offset-4">
                 로그인
             </Link>
         </div>

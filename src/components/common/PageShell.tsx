@@ -44,7 +44,7 @@ export interface PageHeaderProps {
 
 /** 뒤로가기 단추 — 먹선 아웃라인 알약. 링크·버튼 어느 쪽이든 같은 모양을 쓴다. */
 const backClassName =
-    "sticker sticker-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-ink";
+    "hit-44 sticker sticker-press flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-ink";
 
 export function PageHeader({ title, description, backHref, onBack, action, className }: PageHeaderProps) {
     const back = onBack ? (

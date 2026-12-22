@@ -95,7 +95,7 @@ export default function Home() {
                         {totalCount > 0 && (
                             <Link
                                 href="/analysis"
-                                className="absolute right-2 top-1.5 inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-ink-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                                className="hit-44 absolute right-2 top-1.5 inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-ink-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
                             >
                                 분석
                                 <Icon name="chevron-right" className="text-base" />
@@ -113,7 +113,7 @@ export default function Home() {
                             )}
                             <Link
                                 href="/product/quick"
-                                className="sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-sub font-bold text-paper"
+                                className="hit-44 sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-sub font-bold text-paper"
                             >
                                 + 물건 등록
                             </Link>
@@ -152,7 +152,7 @@ export default function Home() {
                             <Section
                                 title="최근 등록"
                                 action={
-                                    <Link href="/product" className="text-xs font-bold text-ink-soft">
+                                    <Link href="/product" className="hit-44 text-xs font-bold text-ink-soft">
                                         전체 보기 →
                                     </Link>
                                 }
