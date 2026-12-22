@@ -351,6 +351,8 @@ function ProductBrowser({ products, query, setQuery }: ProductBrowserProps) {
                             key={product.id}
                             product={product}
                             showMemo
+                            // '이름을 안 적은 물건'을 골라 둔 때만 이름 칸을 먼저 눌러 연다(#555)
+                            fillName={query.unnamed}
                             badge={
                                 isUnnamed(product) ? (
                                     <Badge variant="ink" size="sm">

@@ -203,7 +203,8 @@ const COUNT_MAX = 10 ** COUNT_MAX_DIGITS - 1;
 type ProductFormProps =
     /** `fromWish` — 찜의 "손에 넣었어요"에서 왔을 때 그 찜. 적어 둔 것을 채우고, 저장하면 이어 준다(#219) */
     | { mode: "add"; initialBarcode?: string; fromWish?: Wish }
-    | { mode: "edit"; product: Product; images: ProductImage[] };
+    /** `focusName` — '이름 채우기'로 들어왔을 때. 이름이 비어 있으면 이름 칸을 먼저 눌러 둔다(#555) */
+    | { mode: "edit"; product: Product; images: ProductImage[]; focusName?: boolean };
 
 /** 칩 묶음 라벨 — Input/Textarea 의 라벨과 같은 결로 맞춘다. 필드 라벨은 한 가지 모양만 쓴다. */
 const groupLabel = "mb-2 block text-[13px] font-bold text-ink";
@@ -739,8 +740,8 @@ export default function ProductForm(props: ProductFormProps) {
                         label="이름"
                         placeholder="예: 맥북 프로 16인치"
                         hint="사진이 있으면 나중에 적어도 돼요."
-                        // 이름을 안 적고 저장한 물건을 열면 바로 적게 한다
-                        autoFocus={mode === "edit" && formData.name === ""}
+                        // '이름 채우기'로 열었을 때만 바로 적게 한다. 그냥 카드를 눌러 왔으면 키보드를 올리지 않는다(#555)
+                        autoFocus={props.mode === "edit" && props.focusName === true && formData.name === ""}
                         value={formData.name}
                         onChange={(e) => {
                             e.target.setCustomValidity("");
