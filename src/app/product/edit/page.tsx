@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { ErrorState, LoadingState, PageShell } from "@/components/common";
 import { useProduct, useProductImages } from "@/lib/db/hooks";
+import { wantsNameFill } from "@/lib/productHref";
 import ProductForm from "../components/ProductForm";
 
 /**
@@ -14,7 +15,10 @@ import ProductForm from "../components/ProductForm";
  * 처음 여는 제품도 오프라인에서 열린다.
  */
 function EditProduct() {
-    const id = useSearchParams().get("id");
+    const params = useSearchParams();
+    const id = params.get("id");
+    // '이름 채우기'로 들어왔을 때만 이름 칸을 먼저 누른다(#555)
+    const focusName = wantsNameFill(params.get("fill"));
     const product = useProduct(id);
     const images = useProductImages(id);
 
@@ -46,7 +50,7 @@ function EditProduct() {
     }
 
     // key — 다른 제품으로 넘어가면 입력 상태를 새로 잡는다
-    return <ProductForm key={product.id} mode="edit" product={product} images={images} />;
+    return <ProductForm key={product.id} mode="edit" product={product} images={images} focusName={focusName} />;
 }
 
 export default function EditProductPage() {
