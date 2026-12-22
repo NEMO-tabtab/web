@@ -5,6 +5,7 @@ import AppChrome from "./components/AppChrome";
 import ContentFrame from "./components/ContentFrame";
 import LaunchSplash from "./components/LaunchSplash";
 import ModelPrefetcher from "./components/ModelPrefetcher";
+import NoPinchZoom from "./components/NoPinchZoom";
 import ProductUpload from "./components/ProductUpload";
 import SessionRenewer from "./components/SessionRenewer";
 import StoragePersist from "./components/StoragePersist";
@@ -47,9 +48,17 @@ export const metadata: Metadata = {
     },
 };
 
+/**
+ * 확대·축소를 막는다(#556). 설치한 앱에서 두 번 누르거나 두 손가락으로 벌리면 화면이 커져 불편하다는 사용자 의견을 따랐다.
+ * 두 번 눌러 확대는 globals.css 의 `touch-action: manipulation`, 아이폰의 두 손가락 확대는 NoPinchZoom 이 함께 막는다.
+ * 글자를 키워 보던 사람은 기기의 글자 크기 설정이나 브라우저의 '강제 확대' 접근성 설정을 써야 한다 —
+ * 그래서 글자 크기의 바닥(#98)을 지키는 일이 더 중요해진다. src/lib/noZoom.test.ts 가 이 설정을 지킨다.
+ */
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
+    maximumScale: 1,
+    userScalable: false,
     themeColor: "#fbf9f5", // 종이색(paper) — src/lib/designTokens/tokens.test.ts 가 토큰과 같은지 확인한다
     // 하단 내비를 화면 끝까지 붙이려면 safe-area 값이 필요하다 (cover가 아니면 항상 0)
     viewportFit: "cover",
@@ -100,6 +109,9 @@ export default function RootLayout({
 
                 {/* 화면을 옮긴 적이 있는지 적어 둔다 — 등록 화면의 뒤로 가기가 쓴다(#250) */}
                 <NavTrail />
+
+                {/* 아이폰에서 두 손가락으로 벌려 화면이 커지지 않게 한다(#556) */}
+                <NoPinchZoom />
 
                 {/* 좁은 화면은 하단 탭 바, 넓은 화면은 왼쪽 세로 레일.
                     전환은 뷰포트 리사이즈라 CSS만으로 즉시 따라간다. */}
