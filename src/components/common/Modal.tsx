@@ -68,7 +68,7 @@ export function Modal({ open, onClose, title, children, footer, className }: Mod
                         type="button"
                         onClick={onClose}
                         aria-label="닫기"
-                        className="sticker sticker-press bg-paper focus-visible:outline-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="hit-44 sticker sticker-press bg-paper focus-visible:outline-ink flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                         <Icon name="close" className="text-base" />
                     </button>
