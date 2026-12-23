@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterWishes, wishBuyLine, wishTitleLine, wishToProductFields } from "./view";
+import { filterWishes, memoEdit, oneLineMemo, wishBuyLine, wishTitleLine, wishToProductFields } from "./view";
 
 const wishes = [
     { name: "아직", gotAt: null },
@@ -45,5 +45,36 @@ describe("찜 목록 (#218)", () => {
         expect(
             wishToProductFields({ name: "이름만", catalog: null, expectedPrice: null, place: "", memo: "" }),
         ).toMatchObject({ seriesName: "", price: "" });
+    });
+});
+
+describe("목록의 한 줄 메모 (#564)", () => {
+    const wish = {
+        name: "하치와레",
+        work: "치이카와",
+        catalog: null,
+        expectedPrice: 4000,
+        link: "https://example.com/item",
+        place: "가챠오션 홍대점",
+        memo: "",
+    };
+
+    it("여러 줄로 적은 메모는 한 줄로 이어 보인다", () => {
+        expect(oneLineMemo("12월 발매\n  재입고 기다림 \r\n")).toBe("12월 발매 재입고 기다림");
+        expect(oneLineMemo("   ")).toBe("");
+    });
+
+    it("메모만 바꾸고 다른 칸은 그대로 넘긴다", () => {
+        expect(memoEdit(wish, "  다음 주 재입고 ")).toEqual({ ...wish, memo: "다음 주 재입고" });
+    });
+
+    it("다 지우면 메모가 빈 칸이 된다", () => {
+        expect(memoEdit({ ...wish, memo: "12월 발매" }, "")).toEqual({ ...wish, memo: "" });
+    });
+
+    it("바뀐 것이 없으면 저장하지 않는다 — 여러 줄 메모를 열어 보기만 해도 줄바꿈이 남는다", () => {
+        expect(memoEdit({ ...wish, memo: "12월 발매" }, "12월 발매 ")).toBeNull();
+        expect(memoEdit({ ...wish, memo: "12월 발매\n재입고" }, "12월 발매 재입고")).toBeNull();
+        expect(memoEdit(wish, "   ")).toBeNull();
     });
 });
