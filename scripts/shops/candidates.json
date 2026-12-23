@@ -124,6 +124,19 @@
             "floorNote": "1층"
         },
         {
+            "review": "ok",
+            "id": "kr-11-140-001",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 5행",
+            "name": "NINI 명동점",
+            "address": "서울특별시 중구 명동3길 23",
+            "lat": 37.564768,
+            "lng": 126.983416,
+            "sido": "서울특별시",
+            "sigungu": "중구",
+            "region": "11140"
+        },
+        {
             "review": "todo",
             "sourceId": "MA0106202509A2111613",
             "kind": "gacha",
@@ -310,6 +323,19 @@
             "category": "장난감 소매업",
             "floorNote": "2층",
             "building": "래미안용산더센트럴"
+        },
+        {
+            "review": "ok",
+            "id": "kr-11-170-001",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 4행",
+            "name": "용산 아이파크몰 도파민스테이션",
+            "address": "서울특별시 용산구 한강대로23길 55",
+            "lat": 37.5298022,
+            "lng": 126.9646385,
+            "sido": "서울특별시",
+            "sigungu": "용산구",
+            "region": "11170"
         },
         {
             "review": "todo",
@@ -2403,6 +2429,20 @@
             "building": "럭키캐치"
         },
         {
+            "review": "ok",
+            "id": "kr-11-440-005",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 2행",
+            "name": "AK플라자 홍대 가챠 층",
+            "address": "서울특별시 마포구 양화로 188",
+            "lat": 37.55792,
+            "lng": 126.926135,
+            "sido": "서울특별시",
+            "sigungu": "마포구",
+            "region": "11440",
+            "floorNote": "4층"
+        },
+        {
             "review": "todo",
             "sourceId": "MA0106202604A0133541",
             "kind": "gacha",
@@ -2478,6 +2518,19 @@
             "region": "11440",
             "category": "기타 오락장",
             "floorNote": "1층"
+        },
+        {
+            "review": "ok",
+            "id": "kr-11-440-004",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 6행",
+            "name": "제이에스스토어(JS STORE) 홍대점",
+            "address": "서울특별시 마포구 와우산로29길 48-24",
+            "lat": 37.556345,
+            "lng": 126.928048,
+            "sido": "서울특별시",
+            "sigungu": "마포구",
+            "region": "11440"
         },
         {
             "review": "todo",
@@ -3464,6 +3517,20 @@
             "category": "장난감 소매업",
             "floorNote": "1층",
             "building": "신도림테크노마트"
+        },
+        {
+            "review": "ok",
+            "id": "kr-11-530-001",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 8행",
+            "name": "메나미죠죠",
+            "address": "서울특별시 구로구 새말로 97",
+            "lat": 37.507008,
+            "lng": 126.890295,
+            "sido": "서울특별시",
+            "sigungu": "구로구",
+            "region": "11530",
+            "floorNote": "지하 1층"
         },
         {
             "review": "todo",
@@ -4559,6 +4626,20 @@
             "building": "국제전자센터"
         },
         {
+            "review": "ok",
+            "id": "kr-11-650-001",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 3행",
+            "name": "국제전자센터 가챠·쿠지 층",
+            "address": "서울특별시 서초구 효령로 304",
+            "lat": 37.484844,
+            "lng": 127.01783,
+            "sido": "서울특별시",
+            "sigungu": "서초구",
+            "region": "11650",
+            "floorNote": "3층 브라더샵, 9층 쿠지방 등"
+        },
+        {
             "review": "todo",
             "sourceId": "MA0101202504A0084526",
             "kind": "claw",
@@ -4896,11 +4977,13 @@
             "building": "리센츠상가"
         },
         {
-            "review": "todo",
+            "review": "ok",
+            "note": "상가정보의 상호는 '반다이남코롯데월드점 코리아'. 2026-12-23 조사의 '가샤폰 반다이 오피셜샵 in 잠실'과 주소·좌표·운영사가 같아 같은 곳으로 봄",
+            "id": "kr-11-710-001",
             "sourceId": "MA0106202402A0047022",
             "kind": "franchise",
             "matched": "반다이남코",
-            "name": "반다이남코롯데월드점 코리아",
+            "name": "가샤폰 반다이 오피셜샵 in 잠실",
             "address": "서울특별시 송파구 올림픽로 240",
             "lat": 37.5113107817557,
             "lng": 127.098142657562,
@@ -4908,6 +4991,20 @@
             "sigungu": "송파구",
             "region": "11710",
             "category": "장난감 소매업"
+        },
+        {
+            "review": "ok",
+            "id": "kr-11-710-002",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 7행",
+            "name": "앨리스인원더랜드 잠실",
+            "address": "서울특별시 송파구 올림픽로 지하 265",
+            "lat": 37.513848,
+            "lng": 127.099606,
+            "sido": "서울특별시",
+            "sigungu": "송파구",
+            "region": "11710",
+            "floorNote": "잠실역 지하상가"
         },
         {
             "review": "todo",
@@ -5186,6 +5283,20 @@
             "category": "전자 게임장",
             "floorNote": "1층",
             "building": "일부"
+        },
+        {
+            "review": "ok",
+            "id": "kr-26-230-001",
+            "kind": "list",
+            "matched": "kr-2026-12-23.csv 9행",
+            "name": "가챠샵 서면점",
+            "address": "부산광역시 부산진구 중앙대로702번길 23",
+            "lat": 35.155434,
+            "lng": 129.060481,
+            "sido": "부산광역시",
+            "sigungu": "부산진구",
+            "region": "26230",
+            "floorNote": "2~3층"
         }
     ]
 }

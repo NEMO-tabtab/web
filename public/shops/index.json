@@ -11,12 +11,177 @@
             "layoutVersion": 2
         },
         {
+            "id": "kr-11-710-001",
+            "name": "가샤폰 반다이 오피셜샵 in 잠실",
+            "address": "서울특별시 송파구 올림픽로 240",
+            "lat": 37.5113107817557,
+            "lng": 127.098142657562,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "note": "반다이남코코리아의 국내 첫 대형 공식 가챠샵 · 카드로 전용 코인을 사서 씀",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "맘맘",
+                    "url": "https://mom-mom.net/travel/places/67c6d2e54721161bb4f579cd"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-440-005",
+            "name": "AK플라자 홍대 가챠 층",
+            "address": "서울특별시 마포구 양화로 188",
+            "floorNote": "4층",
+            "lat": 37.55792,
+            "lng": 126.926135,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "캡슐 기계 200대 이상 (2026년 3월)",
+            "note": "홍대입구역 4번 출구 · 가샤폰 스트리트 홍대AK점(가챠 175종) 등 여러 매장이 한 층에",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "한국경제",
+                    "url": "https://www.hankyung.com/article/202603012461g"
+                },
+                {
+                    "label": "가챠맵",
+                    "url": "https://www.gachamap.co.kr/stores/hongdae"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-650-001",
+            "name": "국제전자센터 가챠·쿠지 층",
+            "address": "서울특별시 서초구 효령로 304",
+            "floorNote": "3층 브라더샵, 9층 쿠지방 등",
+            "lat": 37.484844,
+            "lng": 127.01783,
+            "kinds": ["gacha", "kuji"],
+            "place": "mall",
+            "scale": "가챠·쿠지 매장 50곳 이상",
+            "note": "남부터미널역 · 3층 브라더샵이 건물 안에서 가장 큰 가챠 매장 · 9층 쿠지방 등 쿠지 매장이 여럿",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "디에디트",
+                    "url": "https://the-edit.co.kr/87536"
+                },
+                {
+                    "label": "콜리",
+                    "url": "https://colley.kr/colley-post/66104572"
+                },
+                {
+                    "label": "가챠맵",
+                    "url": "https://www.gachamap.co.kr/stores/gukjeon"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-170-001",
+            "name": "용산 아이파크몰 도파민스테이션",
+            "address": "서울특별시 용산구 한강대로23길 55",
+            "lat": 37.5298022,
+            "lng": 126.9646385,
+            "kinds": ["gacha", "kuji"],
+            "place": "mall",
+            "note": "용산역과 이어짐 · 가샤폰 아이파크몰 용산점(가챠 227종), 가챠파크(92종), 이치방쿠지 아이파크몰 용산점(쿠지 36종)이 한곳에",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "헤이팝",
+                    "url": "https://heypop.kr/n/133665/"
+                },
+                {
+                    "label": "가챠맵",
+                    "url": "https://www.gachamap.co.kr/stores/yongsan"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-140-001",
+            "name": "NINI 명동점",
+            "address": "서울특별시 중구 명동3길 23",
+            "lat": 37.564768,
+            "lng": 126.983416,
+            "kinds": ["gacha"],
+            "place": "street",
+            "note": "분홍색 3층 건물 · 포토존이 많음 · 자정까지",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "るるぶ&more",
+                    "url": "https://rurubu.jp/andmore/article/25178"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-440-004",
+            "name": "제이에스스토어(JS STORE) 홍대점",
+            "address": "서울특별시 마포구 와우산로29길 48-24",
+            "lat": 37.556345,
+            "lng": 126.928048,
+            "kinds": ["gacha", "kuji"],
+            "place": "street",
+            "scale": "가챠 225종 · 쿠지 48종 (가챠맵)",
+            "note": "시리즈마다 실물을 바구니에 담아 보여 줌",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "가챠맵",
+                    "url": "https://www.gachamap.co.kr/stores/hongdae"
+                },
+                {
+                    "label": "콜리",
+                    "url": "https://colley.kr/colley-post/66104572"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-710-002",
+            "name": "앨리스인원더랜드 잠실",
+            "address": "서울특별시 송파구 올림픽로 지하 265",
+            "floorNote": "잠실역 지하상가",
+            "lat": 37.513848,
+            "lng": 127.099606,
+            "kinds": ["gacha"],
+            "place": "underground",
+            "note": "서울에 5곳 있는 체인",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "쿠지도",
+                    "url": "https://kujido.co.kr/gacha-shop/area/%EC%84%9C%EC%9A%B8"
+                }
+            ]
+        },
+        {
+            "id": "kr-11-530-001",
+            "name": "메나미죠죠",
+            "address": "서울특별시 구로구 새말로 97",
+            "floorNote": "지하 1층",
+            "lat": 37.507008,
+            "lng": 126.890295,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 108대",
+            "note": "신도림 테크노마트 지하 · 직원이 없는 시간에도 기계를 쓸 수 있음",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "콜리",
+                    "url": "https://colley.kr/colley-post/66104572"
+                }
+            ]
+        },
+        {
             "id": "kr-11-440-001",
             "name": "가챠오션 홍대점",
             "address": "서울특별시 마포구 어울마당로 134",
             "floorNote": "3층",
             "lat": 37.5559091897285,
-            "lng": 126.924886383694
+            "lng": 126.924886383694,
+            "kinds": ["gacha"]
         },
         {
             "id": "kr-11-440-002",
@@ -24,21 +189,24 @@
             "address": "서울특별시 마포구 와우산로33길 23",
             "floorNote": "2층",
             "lat": 37.5554431929537,
-            "lng": 126.928961091261
+            "lng": 126.928961091261,
+            "kinds": ["gacha"]
         },
         {
             "id": "kr-11-440-003",
             "name": "우주가챠 홍대점",
             "address": "서울특별시 마포구 와우산로29길 66",
             "lat": 37.5562977564322,
-            "lng": 126.9266967876
+            "lng": 126.9266967876,
+            "kinds": ["gacha"]
         },
         {
             "id": "kr-11-560-001",
             "name": "캐칭덕 영등포점",
             "address": "서울특별시 영등포구 영중로4길 13-2",
             "lat": 37.5174965686944,
-            "lng": 126.907946193129
+            "lng": 126.907946193129,
+            "kinds": ["claw"]
         },
         {
             "id": "kr-11-560-002",
@@ -46,7 +214,575 @@
             "address": "서울특별시 영등포구 영중로 15",
             "floorNote": "지하 1층",
             "lat": 37.5172230701383,
-            "lng": 126.903930926442
+            "lng": 126.903930926442,
+            "kinds": ["gacha"],
+            "place": "mall"
+        },
+        {
+            "id": "kr-26-230-001",
+            "name": "가챠샵 서면점",
+            "address": "부산광역시 부산진구 중앙대로702번길 23",
+            "floorNote": "2~3층",
+            "lat": 35.155434,
+            "lng": 129.060481,
+            "kinds": ["gacha"],
+            "place": "street",
+            "note": "2개 층 · 24시간",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "쿠지도",
+                    "url": "https://kujido.co.kr/gacha-shop/area/%EB%B6%80%EC%82%B0"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-116-001",
+            "name": "가샤폰 백화점 이케부쿠로 총본점",
+            "localName": "ガシャポンのデパート池袋総本店",
+            "address": "도쿄도 도시마구 이케부쿠로, 선샤인시티",
+            "floorNote": "3층",
+            "lat": 35.728847,
+            "lng": 139.719545,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 3,000대 이상",
+            "note": "세계 최대급 · 반다이 공식숍도 함께 운영(2026년 10월 리뉴얼, 888면)",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                },
+                {
+                    "label": "해브어굿홀리데이",
+                    "url": "https://www.haveagood-holiday.com/ko/articles/gashapon-bandai-official-shop-ikebukuro-renewal-888-machines"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-113-001",
+            "name": "#C-pla 시부야 센터가이점",
+            "localName": "#C-pla 渋谷センター街店",
+            "address": "도쿄도 시부야구 시부야 센터가이",
+            "lat": 35.660081,
+            "lng": 139.699942,
+            "kinds": ["gacha"],
+            "place": "street",
+            "scale": "기계 2,238대",
+            "note": "일본다운 가챠가 많음 · 외화 환전기가 있음",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-116-002",
+            "name": "가챠가챠의 숲 이케부쿠로 선샤인시티 알타점",
+            "localName": "ガチャガチャの森 池袋サンシャインシティアルタ店",
+            "address": "도쿄도 도시마구 이케부쿠로, 선샤인시티",
+            "lat": 35.728894,
+            "lng": 139.719182,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 1,240대",
+            "note": "간토에서 가장 큰 가챠가챠의 숲 · 현금만",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-101-001",
+            "name": "아키하바라 가챠폰 회관",
+            "localName": "秋葉原ガチャポン会館",
+            "address": "도쿄도 지요다구 아키하바라",
+            "lat": 35.701856,
+            "lng": 139.77125,
+            "kinds": ["gacha"],
+            "place": "street",
+            "scale": "기계 수백 대",
+            "note": "희귀하고 독특한 가챠 · 현금만",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "TokyoCalling",
+                    "url": "https://www.tokyocalling.me/guides/gachapon-tokyo"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-101-002",
+            "name": "가샤폰 백화점 아키하바라점",
+            "localName": "ガシャポンのデパート秋葉原店",
+            "address": "도쿄도 지요다구 아키하바라, namco 아키하바라점 건물",
+            "floorNote": "4층",
+            "lat": 35.69809,
+            "lng": 139.772439,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 500대",
+            "note": "반다이 공식숍",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-104-001",
+            "name": "가챠가챠의 숲 신주쿠 서브나드점",
+            "localName": "ガチャガチャの森 新宿サブナード店",
+            "address": "도쿄도 신주쿠구 신주쿠, 지하상가 서브나드",
+            "lat": 35.693381,
+            "lng": 139.702361,
+            "kinds": ["gacha"],
+            "place": "underground",
+            "scale": "기계 약 1,050대",
+            "note": "20~30대 여성 취향의 가챠",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-106-001",
+            "name": "가샤폰 백화점 아사쿠사 하나야시키점",
+            "localName": "ガシャポンのデパート浅草花やしき店",
+            "address": "도쿄도 다이토구 아사쿠사, 하나야시키",
+            "lat": 35.715497,
+            "lng": 139.794612,
+            "kinds": ["gacha"],
+            "place": "street",
+            "scale": "기계 750대",
+            "note": "아사쿠사 관광길",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-102-001",
+            "name": "#C-pla premium 마로니에게이트 긴자1점",
+            "localName": "#C-pla premium マロニエゲート銀座1店",
+            "address": "도쿄도 주오구 긴자, 마로니에게이트 긴자1",
+            "floorNote": "4층",
+            "lat": 35.674312,
+            "lng": 139.765373,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 1,000대",
+            "note": "고급 가챠 위주",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/13963"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-114-001",
+            "name": "나카노 브로드웨이 가챠 매장 (HAL 등)",
+            "localName": "中野ブロードウェイ",
+            "address": "도쿄도 나카노구 나카노, 나카노 브로드웨이",
+            "lat": 35.70924,
+            "lng": 139.665685,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "note": "단종·레트로 가챠를 파는 가게가 모인 건물",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "TokyoCalling",
+                    "url": "https://www.tokyocalling.me/guides/gachapon-tokyo"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-101-003",
+            "name": "켄엘레 스탠드 그란스타 야에키타점",
+            "localName": "ケンエレスタンド グランスタ八重北店",
+            "address": "도쿄도 지요다구 마루노우치, JR 도쿄역",
+            "floorNote": "1층 '야에키타 식당' (야에스 북쪽 개찰구 밖)",
+            "lat": 35.681798,
+            "lng": 139.768086,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "기계 약 250대",
+            "note": "도쿄역에서 가장 큰 가챠 매장",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "カプセルトイ日常",
+                    "url": "https://capsuletoy-nichijo.com/tokyo-station-senmonten/"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-101-004",
+            "name": "도쿄 가샤폰 스토어",
+            "localName": "TOKYO GASHAPON STORE (ガシャポン @TOKYO STATION)",
+            "address": "도쿄도 지요다구 마루노우치, 도쿄역 이치방가이",
+            "floorNote": "지하 1층 도쿄 캐릭터 스트리트",
+            "lat": 35.682385,
+            "lng": 139.768741,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "기계 144대",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "カプセルトイ日常",
+                    "url": "https://capsuletoy-nichijo.com/tokyo-station-senmonten/"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-106-002",
+            "name": "우에노 랜드 에큐트 우에노점",
+            "localName": "上野ランド エキュート上野店",
+            "address": "도쿄도 다이토구 우에노, JR 우에노역",
+            "floorNote": "3층 (개찰구 안, 2023년 기사 기준)",
+            "lat": 35.714018,
+            "lng": 139.777844,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "기계 200대",
+            "note": "판다 굿즈 가챠",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "カプセルトイ日常",
+                    "url": "https://capsuletoy-nichijo.com/ueno-senmonten/"
+                },
+                {
+                    "label": "ダイコー",
+                    "url": "https://www.daiko-holdings.co.jp/column62/"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-106-003",
+            "name": "켄엘레 스탠드 에치카핏 우에노",
+            "localName": "ケンエレスタンド エチカフィット上野",
+            "address": "도쿄도 다이토구 우에노, 도쿄메트로 긴자선 우에노역",
+            "floorNote": "개찰구 안",
+            "lat": 35.711996,
+            "lng": 139.776798,
+            "kinds": ["gacha"],
+            "place": "station",
+            "checkedOn": "2026-12-23"
+        },
+        {
+            "id": "jp-13-101-005",
+            "name": "켄엘레 스탠드 아키하바라점",
+            "localName": "ケンエレスタンド 秋葉原店",
+            "address": "도쿄도 지요다구 아키하바라, JR 아키하바라역",
+            "floorNote": "2층 콘코스 (개찰구 안)",
+            "lat": 35.698309,
+            "lng": 139.773726,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "기계 150대 이상",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "ダイコー",
+                    "url": "https://www.daiko-holdings.co.jp/column62/"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-106-004",
+            "name": "드림캡슐 우에노 마루이점",
+            "localName": "ドリームカプセル 上野マルイ店",
+            "address": "도쿄도 다이토구 우에노, 우에노 마루이",
+            "floorNote": "2층",
+            "lat": 35.710537,
+            "lng": 139.775784,
+            "kinds": ["gacha"],
+            "place": "department",
+            "scale": "기계 350대 (2026년 2월 기사)",
+            "note": "판다 상품 · 우에노역에서 1분",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "カプセルトイ日常",
+                    "url": "https://capsuletoy-nichijo.com/ueno-senmonten/"
+                }
+            ]
+        },
+        {
+            "id": "jp-13-113-002",
+            "name": "드림캡슐 MAGNET by SHIBUYA109",
+            "localName": "ドリームカプセル MAGNET by SHIBUYA109",
+            "address": "도쿄도 시부야구 진난, MAGNET by SHIBUYA109",
+            "floorNote": "5층",
+            "lat": 35.659756,
+            "lng": 139.70086,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "note": "스크램블 교차로가 내려다보이는 자리",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "TokyoCalling",
+                    "url": "https://www.tokyocalling.me/guides/gachapon-tokyo"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-127-001",
+            "name": "#C-pla 우메다 차야마치점",
+            "localName": "#C-pla 梅田茶屋町店",
+            "address": "오사카부 오사카시 기타구 차야마치",
+            "lat": 34.706037,
+            "lng": 135.498982,
+            "kinds": ["gacha"],
+            "scale": "기계 2,848대",
+            "note": "오사카에서 가장 큰 가챠 매장",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "カプセルトイ日常",
+                    "url": "https://capsuletoy-nichijo.com/osaka-senmonten/"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-127-002",
+            "name": "가챠가챠의 숲 우메다 차야마치점",
+            "localName": "ガチャガチャの森 梅田茶屋町店",
+            "address": "오사카부 오사카시 기타구 차야마치",
+            "lat": 34.70801,
+            "lng": 135.499356,
+            "kinds": ["gacha"],
+            "scale": "기계 약 2,400대",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/14169"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-119-001",
+            "name": "#C-pla 아베노 큐즈몰점",
+            "localName": "#C-pla あべのキューズモール店",
+            "address": "오사카부 오사카시 아베노구, 아베노 큐즈몰",
+            "lat": 34.644479,
+            "lng": 135.511503,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 1,370대",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/14169"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-128-001",
+            "name": "#C-pla+ 오사카 신사이바시스지점",
+            "localName": "#C-pla+ 大阪心斎橋筋店",
+            "address": "오사카부 오사카시 주오구, 신사이바시스지 상점가",
+            "lat": 34.670878,
+            "lng": 135.501234,
+            "kinds": ["gacha"],
+            "place": "street",
+            "scale": "기계 약 1,200대",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/14169"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-128-002",
+            "name": "#C-pla 난바시티점",
+            "localName": "#C-pla なんばCITY店",
+            "address": "오사카부 오사카시 주오구 난바, 난바시티",
+            "floorNote": "지하 2층",
+            "lat": 34.663903,
+            "lng": 135.501506,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 650대",
+            "note": "난바역과 이어진 쇼핑몰",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/14169"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-107-001",
+            "name": "가챠가챠의 숲 덴포잔 마켓플레이스점",
+            "localName": "ガチャガチャの森 天保山マーケットプレース店",
+            "address": "오사카부 오사카시 미나토구, 덴포잔 마켓플레이스",
+            "lat": 34.655973,
+            "lng": 135.430304,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 650대",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/ko/articles/14169"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-128-003",
+            "name": "이치방쿠지 공식숍 신사이바시 PARCO점",
+            "localName": "一番くじ公式ショップ 心斎橋PARCO店",
+            "address": "오사카부 오사카시 주오구, 신사이바시 PARCO",
+            "floorNote": "5층",
+            "lat": 34.673865,
+            "lng": 135.500971,
+            "kinds": ["kuji"],
+            "place": "mall",
+            "note": "이치방쿠지만 파는 공식숍 · 같은 층에 가샤폰 반다이 오피셜숍이 함께 있다는 기사(2024년)",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "BCN",
+                    "url": "https://www.bcnretail.com/market/detail/20240418_418096.html"
+                }
+            ]
+        },
+        {
+            "id": "jp-27-127-003",
+            "name": "가샤폰 반다이 오피셜숍 HEP FIVE점",
+            "localName": "ガシャポンバンダイオフィシャルショップ HEP FIVE店",
+            "address": "오사카부 오사카시 기타구 우메다, HEP FIVE",
+            "floorNote": "8층",
+            "lat": 34.704059,
+            "lng": 135.500379,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 1,000면 (2020년 문을 열 때)",
+            "note": "한큐 오사카우메다역 앞",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "ウォーカープラス",
+                    "url": "https://www.walkerplus.com/article/1014519/"
+                }
+            ]
+        },
+        {
+            "id": "jp-40-132-001",
+            "name": "가샤폰 백화점 하카타 버스터미널점",
+            "localName": "ガシャポンのデパート 博多バスターミナル店",
+            "address": "후쿠오카현 후쿠오카시 하카타구, 하카타 버스터미널",
+            "floorNote": "7층",
+            "lat": 33.591588,
+            "lng": 130.419856,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "기계 약 1,005대",
+            "note": "하카타역에서 1분",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/jp/articles/14324"
+                }
+            ]
+        },
+        {
+            "id": "jp-40-132-002",
+            "name": "가샤폰 반다이 오피셜숍 캐널시티 하카타점",
+            "localName": "ガシャポンバンダイオフィシャルショップ キャナルシティ博多店",
+            "address": "후쿠오카현 후쿠오카시 하카타구, 캐널시티 하카타",
+            "floorNote": "지하 1층",
+            "lat": 33.589671,
+            "lng": 130.411141,
+            "kinds": ["gacha"],
+            "place": "mall",
+            "scale": "기계 약 300대 (가샤폰 백화점과 합치면 약 2,000대)",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/jp/articles/14324"
+                }
+            ]
+        },
+        {
+            "id": "jp-40-137-001",
+            "name": "가챠가챠의 숲 니시진점",
+            "localName": "ガチャガチャの森 西新店",
+            "address": "후쿠오카현 후쿠오카시 사와라구 니시진",
+            "lat": 33.582882,
+            "lng": 130.358993,
+            "kinds": ["gacha"],
+            "place": "street",
+            "scale": "기계 약 1,050대",
+            "note": "니시진역에서 걸어서 2~3분",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "FUN! JAPAN",
+                    "url": "https://www.fun-japan.jp/jp/articles/14324"
+                }
+            ]
+        },
+        {
+            "id": "jp-40-132-003",
+            "name": "#C-pla 하카타역 하카타구치점",
+            "localName": "#C-pla 博多駅博多口店",
+            "address": "후쿠오카현 후쿠오카시 하카타구, 지하철 하카타역",
+            "floorNote": "역 구내",
+            "lat": 33.590041,
+            "lng": 130.419902,
+            "kinds": ["gacha"],
+            "place": "station",
+            "scale": "가챠 530종 이상",
+            "note": "2025년 4월에 문을 연 역 안 매장 · 명란젓 테마",
+            "checkedOn": "2026-12-23",
+            "sources": [
+                {
+                    "label": "후쿠오카시 보도자료",
+                    "url": "https://www.city.fukuoka.lg.jp/shisei/kouhou-hodo/hodo-happyo/2025/documents/250410_ekinakaopen.pdf"
+                }
+            ]
+        },
+        {
+            "id": "jp-40-132-004",
+            "name": "#C-pla 아뮤플라자 하카타점",
+            "localName": "#C-pla アミュプラザ博多店",
+            "address": "후쿠오카현 후쿠오카시 하카타구, JR 하카타역 아뮤플라자",
+            "floorNote": "8층",
+            "lat": 33.589572,
+            "lng": 130.421084,
+            "kinds": ["gacha"],
+            "place": "station",
+            "checkedOn": "2026-12-23"
         }
     ]
 }
