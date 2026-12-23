@@ -248,6 +248,33 @@ export const machineListSchema = z.object({
     ),
 });
 
+/**
+ * 가게가 다루는 뽑기 종류(#198). 한 가게가 여럿을 다룰 수 있다.
+ *   gacha  가챠(캡슐토이)
+ *   claw   뽑기(인형뽑기 같은 크레인 게임)
+ *   kuji   쿠지(이치방쿠지 같은 제비뽑기)
+ */
+export const SHOP_KINDS = ["gacha", "claw", "kuji"] as const;
+export type ShopKind = (typeof SHOP_KINDS)[number];
+
+/**
+ * 가게가 있는 자리.
+ *   station      역 안·역 빌딩·버스터미널
+ *   underground  지하상가
+ *   mall         쇼핑몰·쇼핑 빌딩
+ *   department   백화점
+ *   street       길가 매장(건물 하나를 쓰거나 길에 면한 가게)
+ */
+export const SHOP_PLACES = ["station", "underground", "mall", "department", "street"] as const;
+export type ShopPlace = (typeof SHOP_PLACES)[number];
+
+/** 출처 — 화면에서 그대로 링크로 걸기 때문에 https 주소만 받는다(javascript: 같은 주소를 막는다) */
+const shopSource = z.object({
+    /** 화면에 보이는 이름 — "FUN! JAPAN", "가챠맵" */
+    label: z.string().min(1),
+    url: z.url({ protocol: /^https$/ }),
+});
+
 export const shopListSchema = z
     .object({
         schemaVersion,
@@ -262,12 +289,34 @@ export const shopListSchema = z
                 lng: z.number().min(-180).max(180),
                 /** 지금 보여 줄 매장 구조의 버전. 내부 지도가 아직 없으면 뺀다 */
                 layoutVersion: version.optional(),
+                /*
+                 * 아래는 가게를 소개하는 칸이다(#566). 모두 빼도 된다 — 확인한 것만 적는다.
+                 * 빼도 되는 칸이라 SHOP_SCHEMA_VERSION 은 올리지 않았다.
+                 */
+                /** 다루는 뽑기 종류. 빠진 종류는 '없다'가 아니라 '확인하지 못했다'이다 */
+                kinds: z.array(z.enum(SHOP_KINDS)).min(1).optional(),
+                /** 현지 이름 — 일본 가게의 일본어 간판 이름처럼, 현장이나 현지 지도에서 찾을 때 쓴다 */
+                localName: z.string().min(1).optional(),
+                place: z.enum(SHOP_PLACES).optional(),
+                /** 규모 한 줄 — "기계 3,000대 이상", "가챠 444종". 출처에 적힌 그대로라 바뀔 수 있다 */
+                scale: z.string().min(1).optional(),
+                /** 특징 한 줄 */
+                note: z.string().min(1).optional(),
+                /** 영업 중인지 마지막으로 확인한 날 */
+                checkedOn: day.optional(),
+                /** 이름·규모·특징을 가져온 곳 */
+                sources: z.array(shopSource).min(1).optional(),
             }),
         ),
     })
     .superRefine((list, context) => {
         const ids = list.shops.map((shop) => shop.id);
         if (new Set(ids).size !== ids.length) context.addIssue({ code: "custom", message: "굿즈샵 id 가 겹친다" });
+        for (const shop of list.shops) {
+            if (shop.kinds && new Set(shop.kinds).size !== shop.kinds.length) {
+                context.addIssue({ code: "custom", message: `${shop.id}: 파는 종류가 겹친다` });
+            }
+        }
     });
 
 export type ShopList = z.infer<typeof shopListSchema>;
