@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button, EmptyState, ErrorState, Icon, PageHeader, PageShell, Skeleton } from "@/components/common";
+import { Button, Chip, EmptyState, ErrorState, PageHeader, PageShell, Skeleton } from "@/components/common";
+import { ScrollRow } from "@/components/common/ScrollRow";
+import { ShopListItem } from "@/components/shop/ShopListItem";
 import { ShopMap } from "@/components/shop/ShopMap";
+import { groupShopsByArea } from "@/lib/shops/areas";
+import { sellsKuji } from "@/lib/shops/intro";
 import { ShopDataError, loadShops } from "@/lib/shops/load";
 import type { Shop } from "@/lib/shops/schema";
 
@@ -14,12 +17,16 @@ type State = { status: "loading" } | { status: "ready"; shops: Shop[] } | { stat
 const viewHref = (shopId: string) => `/shops/view?id=${encodeURIComponent(shopId)}`;
 
 /**
- * 굿즈샵 지도 — 가챠 기기가 있는 굿즈샵을 지도와 목록으로 보여 주고, 고르면 내부 지도로 들어간다.
+ * 굿즈샵 지도 — 가챠 기기가 있는 굿즈샵을 도시별로 지도와 목록으로 보여 준다(#566).
  * 목록은 늘 함께 보여 준다. 지도를 쓸 수 없을 때(오프라인 등)도, 지도를 만지기 어려운 사람도 같은 곳에 닿는다.
+ * 도시를 나누는 까닭: 서울과 후쿠오카의 가게를 한 지도에 다 담으면 가게 이름표를 알아볼 수 없을 만큼 멀어진다.
  */
 export default function ShopsPage() {
     const router = useRouter();
     const [state, setState] = useState<State>({ status: "loading" });
+    /** 고른 도시. 아직 고르지 않았으면 첫 도시(서울) */
+    const [areaId, setAreaId] = useState<string | null>(null);
+    const [kujiOnly, setKujiOnly] = useState(false);
 
     const load = useCallback(() => {
         setState({ status: "loading" });
@@ -34,6 +41,17 @@ export default function ShopsPage() {
 
     // 지도가 다시 그려지지 않도록 바뀌지 않는 함수를 넘긴다
     const openShop = useCallback((shopId: string) => router.push(viewHref(shopId)), [router]);
+
+    const groups = useMemo(() => (state.status === "ready" ? groupShopsByArea(state.shops) : []), [state]);
+    const area = groups.find((group) => group.id === areaId) ?? groups[0];
+    const kujiCount = area ? area.shops.filter(sellsKuji).length : 0;
+    // 쿠지를 파는 곳이 없는 도시에서는 칩이 없으므로 거르지도 않는다
+    const filtering = kujiOnly && kujiCount > 0;
+    // 지도는 받은 목록이 바뀔 때만 다시 그린다 — 같은 도시·같은 거르기면 같은 배열을 넘긴다
+    const visible = useMemo(
+        () => (area ? (filtering ? area.shops.filter(sellsKuji) : area.shops) : []),
+        [area, filtering],
+    );
 
     return (
         <PageShell>
@@ -70,9 +88,39 @@ export default function ShopsPage() {
                     />
                 )}
 
-                {state.status === "ready" && state.shops.length > 0 && (
+                {state.status === "ready" && area && (
                     <>
-                        <ShopMap shops={state.shops} onSelect={openShop} />
+                        <ScrollRow label="도시" revealKey={area.id}>
+                            {groups.map((group) => (
+                                <Chip
+                                    key={group.id}
+                                    selected={group.id === area.id}
+                                    onClick={() => setAreaId(group.id)}
+                                >
+                                    {group.name}
+                                    <span className="font-sans tabular-nums opacity-80">{group.shops.length}</span>
+                                </Chip>
+                            ))}
+                        </ScrollRow>
+
+                        {(kujiCount > 0 || area.country === "jp") && (
+                            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                                {kujiCount > 0 && (
+                                    <Chip selected={kujiOnly} onClick={() => setKujiOnly((on) => !on)}>
+                                        쿠지 파는 곳
+                                        <span className="font-sans tabular-nums opacity-80">{kujiCount}</span>
+                                    </Chip>
+                                )}
+                                {/* 2026-12-23 조사: 일본 가게는 지도 정보에 대부분 현금만 받는다고 나온다 */}
+                                {area.country === "jp" && (
+                                    <p className="text-[13px] text-ink-soft">일본 가챠샵은 대부분 현금만 받아요.</p>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="mt-4">
+                            <ShopMap shops={visible} onSelect={openShop} />
+                        </div>
 
                         <section className="mt-8" aria-labelledby="shop-list-title">
                             {/* 손글씨는 글자가 좁아 "굿즈샵 6곳"이 붙어 보인다 — 글자 사이와 낱말 사이를 조금 벌린다(#401) */}
@@ -80,12 +128,12 @@ export default function ShopsPage() {
                                 id="shop-list-title"
                                 className="scribble font-display text-lg !tracking-wider [word-spacing:0.2em]"
                             >
-                                굿즈샵 {state.shops.length}곳
+                                {area.name} 굿즈샵 {visible.length}곳
                             </h2>
                             <ul className="mt-4 space-y-2">
-                                {state.shops.map((shop) => (
+                                {visible.map((shop) => (
                                     <li key={shop.id}>
-                                        <ShopRow shop={shop} />
+                                        <ShopListItem shop={shop} viewHref={viewHref(shop.id)} />
                                     </li>
                                 ))}
                             </ul>
@@ -94,36 +142,5 @@ export default function ShopsPage() {
                 )}
             </div>
         </PageShell>
-    );
-}
-
-function ShopRow({ shop }: { shop: Shop }) {
-    const where = [shop.address, shop.floorNote].filter(Boolean).join(" · ");
-    const text = (
-        <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold">{shop.name}</span>
-            <span className="mt-0.5 block truncate text-[11px] text-ink-soft">{where}</span>
-        </span>
-    );
-
-    // 내부 지도가 아직 없는 굿즈샵은 들어갈 곳이 없으므로 링크로 만들지 않는다
-    if (shop.layoutVersion === undefined) {
-        return (
-            <div className="flex items-center gap-3 rounded-nemo border border-line bg-cream px-4 py-3">
-                {text}
-                <span className="shrink-0 text-[11px] text-ink-soft">내부 지도 준비 중</span>
-            </div>
-        );
-    }
-
-    return (
-        <Link
-            href={viewHref(shop.id)}
-            className="sticker sticker-press flex items-center gap-3 rounded-nemo bg-paper px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-            {text}
-            <span className="shrink-0 text-[13px] font-bold">내부 지도</span>
-            <Icon name="chevron-right" className="shrink-0 text-lg text-ink-soft" />
-        </Link>
     );
 }
