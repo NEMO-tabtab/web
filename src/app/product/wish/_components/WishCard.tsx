@@ -10,6 +10,7 @@ import { unmarkWishGot } from "@/lib/db/wishes";
 import { isGot, wishBuyLine, wishTitleLine } from "@/lib/wish/view";
 
 import { WishArt } from "./WishArt";
+import { WishMemo } from "./WishMemo";
 
 /** 단추 모양의 링크 — 누르면 화면이 바뀌는 것은 button 이 아니라 a 다 */
 const linkButton = "sticker-press inline-flex items-center justify-center gap-1.5 rounded-full font-bold";
@@ -47,6 +48,7 @@ export function WishCard({ wish, productAlive, showLinkImage }: WishCardProps) {
                 </Link>
                 {title && <p className="break-words text-[13px] text-ink-soft">{title}</p>}
                 {buy && <p className="break-words text-[13px] tabular-nums">{buy}</p>}
+                <WishMemo wish={wish} />
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                     {isGot(wish) ? (
