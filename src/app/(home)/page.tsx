@@ -1,34 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
-import { Badge, Chip, EmptyState, Icon, PageShell, Section } from "@/components/common";
-import { Tabs } from "@/components/common/Tabs";
+import { Badge, Icon, PageShell, Section } from "@/components/common";
 import { NemoFace } from "@/components/NemoFace";
 import { NemoLogo } from "@/components/NemoLogo";
 import { RecentStack } from "@/components/home/RecentStack";
 import { useInboxCount, useProducts, useWishes } from "@/lib/db/hooks";
-import { EMPTY_QUERY, facetOptions, productQueryHref, type FacetField } from "@/lib/productSearch";
+import { CARD_MAX_WIDTH, STAGE_HEIGHT } from "@/lib/pager/stack";
 
-/** 분포 칩의 기준 축 — 예전 "카테고리별 / 공간별" 탭을 그대로 이어받는다 */
-const TABS = [
-    { value: "category", label: "카테고리별" },
-    { value: "space", label: "공간별" },
-] as const;
-
-type TabValue = (typeof TABS)[number]["value"];
-
-/** 탭마다 묶는 칸 — 제품 화면의 필터와 같은 칸이라 칩을 누르면 그 필터가 걸린 목록으로 간다 */
-const TAB_FIELD: Record<TabValue, FacetField> = { category: "category", space: "place" };
-
-/** 홈의 최근 등록에 쌓아 둘 카드 수 — 넘으면 끝의 "더 보기" 카드가 제품 탭으로 보낸다(#395) */
+/** 홈의 최근 등록에 쌓아 둘 카드 수 — 넘으면 끝의 "더 보기" 카드가 굿즈 탭으로 보낸다(#395) */
 const RECENT_LIMIT = 5;
-/** 한 줄에 늘어놓을 분포 칩 수 — 넘치면 "그 외 n" 으로 접는다 */
-const CHIP_LIMIT = 6;
 
+/**
+ * 홈 — 할 일 줄과 최근 등록 하나(#565). 물건이 없으면 최근 등록 자리 전체가 '물건 등록' 카드가 된다.
+ * 등록 버튼은 따로 두지 않는다. 물건이 있으면 하단 메뉴 가운데의 '등록' 칸으로 등록한다.
+ * 분석은 굿즈 탭 머리의 '분석'으로 들어간다. 분포 칩은 굿즈 탭의 걸러 보기와 같아 홈에서 뺐다(2026-12-23).
+ */
 export default function Home() {
-    const [selectedTab, setSelectedTab] = useState<TabValue>("category");
     // 기기 저장소를 읽는다 — 다른 화면에서 등록·삭제하면 저절로 다시 그려진다
     const stored = useProducts();
     /** 넣어 두고 아직 기록하지 않은 사진(#294) */
@@ -37,22 +27,9 @@ export default function Home() {
     const wished = useWishes()?.length ?? 0;
     const loading = stored === undefined;
     const products = useMemo(() => stored ?? [], [stored]);
-    const totalCount = products.length;
-
-    /**
-     * 선택한 축으로 묶는다. 비어 있는 값은 "미지정" 으로 모은다(맨 뒤).
-     * 제품 화면의 필터 칩과 같은 함수라, 많이 모인 갈래부터 놓이고 누르면 같은 조건의 목록이 열린다.
-     * 숫자는 보이지 않는다 — 홈은 수치가 아니라 할 일을 먼저 보이고, 개수와 금액은 분석 화면이 보인다(#479).
-     */
-    const distribution = useMemo(
-        () => facetOptions(products, EMPTY_QUERY, TAB_FIELD[selectedTab]),
-        [products, selectedTab],
-    );
 
     const recent = products.slice(0, RECENT_LIMIT);
     const restProducts = products.length - recent.length;
-    const shownChips = distribution.slice(0, CHIP_LIMIT);
-    const restCount = distribution.length - shownChips.length;
 
     return (
         <PageShell width="wide" className="space-y-4">
@@ -89,83 +66,20 @@ export default function Home() {
                         </section>
                     )}
 
-                    {/* 인사 카드 — 캐릭터와 한 마디, 그리고 유일한 먹 채움 버튼. 금액·개수는 분석 화면에 있다 */}
-                    <section className="sticker relative flex items-center gap-3 rounded-nemo bg-paper px-4 py-4">
-                        {/* 분석은 하단 메뉴의 칸이 아니라 여기서 들어간다(#393). 물건이 없으면 볼 것이 없어 두지 않는다 */}
-                        {totalCount > 0 && (
-                            <Link
-                                href="/analysis"
-                                className="hit-44 absolute right-2 top-1.5 inline-flex h-8 items-center gap-0.5 rounded-full px-2 text-xs font-bold text-ink-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                            >
-                                분석
-                                <Icon name="chevron-right" className="text-base" />
-                            </Link>
-                        )}
-                        <span className="shrink-0 leading-none">
-                            <NemoFace size={76} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <p className="pr-12 font-display text-lg leading-snug">
-                                {totalCount === 0 ? "아직 기록한 물건이 없어요" : "오늘은 뭘 기록할까요?"}
-                            </p>
-                            {totalCount === 0 && (
-                                <p className="mt-0.5 text-xs text-ink-soft">첫 물건을 기록하면 여기에 쌓여요.</p>
-                            )}
-                            <Link
-                                href="/product/quick"
-                                className="hit-44 sticker sticker-press mt-2 block w-fit rounded-full bg-ink px-4 py-1.5 text-sub font-bold text-paper"
-                            >
-                                + 물건 등록
-                            </Link>
-                        </div>
-                    </section>
-
                     {products.length > 0 ? (
-                        <>
-                            {/* 분포 — 기준 축을 바꿔가며 어디에 무엇이 모여 있는지 본다 */}
-                            <section className="space-y-3">
-                                <Tabs
-                                    items={TABS}
-                                    value={selectedTab}
-                                    onChange={setSelectedTab}
-                                    aria-label="분포 기준"
-                                />
-                                <div className="flex flex-wrap gap-2">
-                                    {/* 누르면 그 조건이 걸린 제품 목록으로 간다 — "미지정"은 값을 적지 않은 물건만 */}
-                                    {shownChips.map((option) => (
-                                        <Chip
-                                            key={option.value}
-                                            href={productQueryHref({ [TAB_FIELD[selectedTab]]: option.value })}
-                                        >
-                                            {option.label}
-                                        </Chip>
-                                    ))}
-                                    {restCount > 0 && (
-                                        <Chip as="span" className="text-ink-soft">
-                                            그 외 더 있어요
-                                        </Chip>
-                                    )}
-                                </div>
-                            </section>
-
-                            {/* 최근 등록 — 카드가 쌓여 있고 맨 위 카드를 옆으로 밀어 넘긴다(#484, #526) */}
-                            <Section
-                                title="최근 등록"
-                                action={
-                                    <Link href="/product" className="hit-44 text-xs font-bold text-ink-soft">
-                                        전체 보기 →
-                                    </Link>
-                                }
-                            >
-                                <RecentStack products={recent} rest={restProducts} />
-                            </Section>
-                        </>
+                        // 최근 등록 — 카드가 쌓여 있고 맨 위 카드를 옆으로 밀어 넘긴다(#484, #526)
+                        <Section
+                            title="최근 등록"
+                            action={
+                                <Link href="/product" className="hit-44 text-xs font-bold text-ink-soft">
+                                    전체 보기 →
+                                </Link>
+                            }
+                        >
+                            <RecentStack products={recent} rest={restProducts} />
+                        </Section>
                     ) : (
-                        // 등록 버튼은 위 인사 카드와 하단 메뉴의 '등록' 칸에 있다 — 여기서는 문장으로만 안내한다
-                        <EmptyState
-                            title="아직 등록한 물건이 없어요"
-                            description="위의 '+ 물건 등록' 을 눌러 첫 물건을 기록해 보세요."
-                        />
+                        <FirstRecord />
                     )}
                 </div>
             )}
@@ -173,7 +87,29 @@ export default function Home() {
     );
 }
 
-/** 할 일 줄의 한 칸 — 누르면 이어서 할 화면으로 간다. 먹을 채우지 않아 아래 '+ 물건 등록'이 가장 센 면으로 남는다 */
+/**
+ * 물건이 없을 때 최근 등록 자리 전체 — 어디를 눌러도 빠른 등록이 열린다(#565).
+ * 쌓인 카드 한 장과 같은 높이로 두어, 첫 물건을 기록하면 같은 자리에 카드가 쌓인다.
+ * 네모는 홈에 이 한 번만 선다(U8 — 비었을 때). 재촉하지 않고 무엇이 되는지만 말한다(0013).
+ */
+function FirstRecord() {
+    return (
+        <Link
+            href="/product/quick"
+            className="sticker sticker-press mx-auto flex w-full flex-col items-center justify-center gap-3 rounded-nemo bg-paper px-6 text-center"
+            style={{ minHeight: STAGE_HEIGHT - 40, maxWidth: CARD_MAX_WIDTH }}
+        >
+            <span className="leading-none">
+                <NemoFace size={76} />
+            </span>
+            <span className="font-display text-2xl leading-snug">첫 물건을 기록해요</span>
+            <span className="text-sm text-ink-soft">사진을 찍으면 여기에 카드로 쌓여요.</span>
+            <span className="sticker mt-1 rounded-full bg-ink px-5 py-2.5 font-bold text-paper">+ 물건 등록</span>
+        </Link>
+    );
+}
+
+/** 할 일 줄의 한 칸 — 누르면 이어서 할 화면으로 간다. 먹을 채우지 않는다(먹 채움은 화면에서 가장 센 단추 하나에만) */
 function TodoRow({ href, title, hint }: { href: string; title: string; hint: string }) {
     return (
         <Link

@@ -58,7 +58,7 @@ export const EMPTY_QUERY: ProductQuery = {
 /** 내놓은 물건인가(#362) — 칸이 없는 기록과 null 은 같다 */
 export const isListed = (product: Pick<Product, "listing">): boolean => Boolean(product.listing);
 
-/** 값이 빈 물건을 묶어 부르는 이름 — 홈의 분포 칩과 같은 말을 쓴다 */
+/** 값이 빈 물건을 묶어 부르는 이름 — 굿즈 탭의 걸러 보기 칩이 쓴다 */
 export const UNSET_LABEL = "미지정";
 
 const isSortKey = (value: string | null): value is SortKey => SORT_OPTIONS.some((option) => option.value === value);
@@ -94,7 +94,7 @@ export function productQuerySearch(query: ProductQuery): string {
     return search ? `?${search}` : "";
 }
 
-/** 조건을 건 제품 목록 주소. 홈의 분포 칩처럼 다른 화면에서 목록으로 보낼 때 쓴다 */
+/** 조건을 건 제품 목록 주소. 홈의 '더 보기' 카드처럼 다른 화면에서 목록으로 보낼 때 쓴다 */
 export function productQueryHref(patch: Partial<ProductQuery>): string {
     return `/product${productQuerySearch({ ...EMPTY_QUERY, ...patch })}`;
 }
