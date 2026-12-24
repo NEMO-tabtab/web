@@ -25,7 +25,7 @@ export interface Expression {
 export const EXPRESSIONS = {
     base: {
         label: "기본",
-        when: "홈 인사 카드, 프로필, 심볼",
+        when: "홈 빈 화면의 등록 카드, 프로필, 심볼",
         eyes: "dot",
         mouth: "omega",
         cheeks: "base",

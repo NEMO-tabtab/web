@@ -221,11 +221,11 @@ export default function AnalysisPage() {
     const router = useRouter();
     const products = useProducts();
 
-    // 분석은 하단 메뉴 칸이 아니라 홈의 카드로 들어가는 안쪽 화면이다(#393) — 돌아가면 홈이고, 주소를 바로 열었으면 홈으로 보낸다
+    // 분석은 하단 메뉴 칸이 아니라 굿즈 탭 머리의 '분석'으로 들어가는 안쪽 화면이다(#565) — 돌아가면 들어온 곳이고, 주소를 바로 열었으면 굿즈 탭으로 보낸다
     const handleBack = () => {
         const navigation = (window as { navigation?: { canGoBack?: boolean } }).navigation;
         if (canGoBackInApp(navigation, hasMoved())) router.back();
-        else router.replace("/");
+        else router.replace("/product");
     };
 
     return (
