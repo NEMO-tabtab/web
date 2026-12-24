@@ -101,8 +101,20 @@ function ProductList() {
                 <PageHeader
                     title="내 굿즈"
                     action={
-                        <span className="font-sans text-sub font-bold tabular-nums text-ink-soft">
-                            {products.length}개
+                        <span className="flex items-center gap-3">
+                            <span className="font-sans text-sub font-bold tabular-nums text-ink-soft">
+                                {products.length}개
+                            </span>
+                            {/* 분석은 하단 메뉴의 칸이 아니라 여기서 들어간다(#565, 전에는 홈의 인사 카드 #393). 물건이 없으면 볼 것이 없어 두지 않는다 */}
+                            {products.length > 0 && (
+                                <Link
+                                    href="/analysis"
+                                    className="hit-44 sticker-press inline-flex h-8 items-center gap-1 rounded-full border-2 border-ink bg-paper px-3 text-xs font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                                >
+                                    <Icon name="chart-pie" className="text-sm" />
+                                    분석
+                                </Link>
+                            )}
                         </span>
                     }
                 />
