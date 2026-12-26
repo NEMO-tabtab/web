@@ -38,8 +38,8 @@ const hand = Gaegu({
 });
 
 export const metadata: Metadata = {
-    title: "NEMO — 당신의 가치를 찾아보세요",
-    description: "가지고 있는 물건을 하나하나 기록하고, 그 가치를 한눈에 확인해요.",
+    title: "NEMO — 가챠·굿즈를 차곡차곡",
+    description: "뽑은 가챠와 모은 굿즈를 사진으로 기록하고 한눈에 모아 봐요.",
     manifest: "/manifest.json",
     appleWebApp: {
         capable: true,

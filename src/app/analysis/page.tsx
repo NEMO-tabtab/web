@@ -36,7 +36,7 @@ function cumulativeUntil(products: Product[], until: number): number {
 }
 
 /**
- * 자산 분석 — 기기에 저장된 물건으로만 계산한다.
+ * 모은 굿즈 분석 — 기기에 저장된 물건으로만 계산한다.
  * 물건별 가치 변동 기록은 아직 없어서, 추이는 "달마다 그때까지 등록한 물건 가치의 누적" 이다.
  */
 function useAnalysis(products: Product[]) {
@@ -116,10 +116,10 @@ function Analysis({ products }: { products: Product[] }) {
 
     return (
         <>
-            {/* 총 자산 요약 — 강조 위계 1단계(먹 채움). 페이지에서 가장 센 면은 여기 하나뿐이다. */}
+            {/* 합계 금액 요약 — 강조 위계 1단계(먹 채움). 페이지에서 가장 센 면은 여기 하나뿐이다. */}
             <Card padding="lg" className="bg-ink space-y-4">
                 <div className="space-y-1">
-                    <p className="text-paper/70 text-sm">총 자산 가치</p>
+                    <p className="text-paper/70 text-sm">합계 금액</p>
                     <Price value={totalAsset} size="xl" inverse />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -143,12 +143,12 @@ function Analysis({ products }: { products: Product[] }) {
                 <StatTile label="카테고리" value={`${counts.categories}종`} />
             </section>
 
-            <Section title="자산 변동 추이" description="달마다 그때까지 기록한 물건의 가치를 더했어요.">
+            <Section title="합계 금액의 변화" description="달마다 그때까지 기록한 굿즈의 금액을 더했어요.">
                 <Card>
                     <LineChart
                         data={history}
                         height={200}
-                        ariaLabel={`최근 ${history.length}개월 누적 자산 가치. ${history[0].label} ${formatWon(history[0].value)}원에서 ${history[history.length - 1].label} ${formatWon(totalAsset)}원.`}
+                        ariaLabel={`최근 ${history.length}개월의 누적 합계 금액. ${history[0].label} ${formatWon(history[0].value)}원에서 ${history[history.length - 1].label} ${formatWon(totalAsset)}원.`}
                     />
                 </Card>
             </Section>
@@ -193,7 +193,7 @@ function Analysis({ products }: { products: Product[] }) {
                         <div className="space-y-1">
                             <Text weight="bold">가장 큰 비중</Text>
                             <Text size="sm" tone="muted">
-                                {top.label} 카테고리가 전체 {byValue ? "가치" : "물건"}의{" "}
+                                {top.label} 카테고리가 전체 {byValue ? "금액" : "물건"}의{" "}
                                 {toPercent(top.value, distributionTotal)}%를 차지해요.
                             </Text>
                         </div>
@@ -231,8 +231,8 @@ export default function AnalysisPage() {
     return (
         <PageShell className="space-y-8">
             <PageHeader
-                title="자산 분석"
-                description="나의 자산 가치 변동을 확인하세요."
+                title="모은 굿즈 분석"
+                description="합계 금액과 종류별 비중을 봐요."
                 onBack={handleBack}
             />
 
@@ -241,7 +241,7 @@ export default function AnalysisPage() {
             ) : products.length === 0 ? (
                 <EmptyState
                     title="분석할 물건이 아직 없어요"
-                    description="물건을 등록하면 가치와 카테고리 비중을 여기서 보여줘요."
+                    description="물건을 등록하면 금액과 카테고리 비중을 여기서 보여 줘요."
                     action={
                         <Link
                             href="/product/quick"

@@ -75,12 +75,12 @@ export default function DataDisplayPage() {
             <DocSection title="InfoRow" description="라벨 ↔ 값 한 줄. 카드 안 목록에 쓴다.">
                 <div className="grid gap-4 sm:grid-cols-2">
                     <Card padding="md" className="space-y-3">
-                        <InfoRow label="총 자산 수" value="59개" />
+                        <InfoRow label="모은 굿즈" value="59개" />
                         <InfoRow label="이번 달 증가" value="+3개" />
                     </Card>
                     {/* 먹 채움 카드 — bg-ink 가 카드 기본 bg-paper 를 덮는다 */}
                     <Card padding="md" className="bg-ink space-y-3">
-                        <InfoRow label="총 자산 수" value="59개" inverse />
+                        <InfoRow label="모은 굿즈" value="59개" inverse />
                         <InfoRow label="이번 달 증가" value="+3개" inverse />
                     </Card>
                 </div>
@@ -93,17 +93,17 @@ export default function DataDisplayPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <ProductCard
                         href="#"
-                        name="맥북 프로 16인치"
-                        price={3200000}
-                        description="2023년형 M3 Max, 스페이스 블랙"
+                        name="고양이 키링"
+                        price={5000}
+                        description="겨울 시리즈, 시크릿"
                         badge={<Badge variant="ink">보유 중</Badge>}
                     />
                     <div className="space-y-4">
                         <ProductCard
                             layout="row"
                             href="#"
-                            name="라이카 M6"
-                            price={4500000}
+                            name="곰돌이 피규어"
+                            price={8000}
                             meta={
                                 <Badge variant="neutral" size="sm">
                                     본가
@@ -115,7 +115,7 @@ export default function DataDisplayPage() {
                                 </Badge>
                             }
                         />
-                        <ProductCard layout="row" href="#" name="허먼밀러 에어론" price={1800000} fallbackIcon="🪑" />
+                        <ProductCard layout="row" href="#" name="토끼 아크릴 스탠드" price={12000} />
                     </div>
                 </div>
                 <Text size="sm" tone="muted">
@@ -131,9 +131,9 @@ export default function DataDisplayPage() {
                 description="그리드 컨테이너에 붙이면 자식 카드가 ±0.4~0.7° 로 엇갈립니다. 손으로 붙인 스크랩북의 결."
             >
                 <div className="paste-grid grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    <ProductCard href="#" name="맥북 프로" price={3200000} fallbackIcon="💻" />
-                    <ProductCard href="#" name="라이카 M6" price={4500000} fallbackIcon="📷" />
-                    <ProductCard href="#" name="에어론 체어" price={1800000} fallbackIcon="🪑" />
+                    <ProductCard href="#" name="고양이 키링" price={5000} />
+                    <ProductCard href="#" name="곰돌이 피규어" price={8000} />
+                    <ProductCard href="#" name="토끼 아크릴 스탠드" price={12000} />
                 </div>
                 <Text size="sm" tone="muted">
                     기울기는 <ClassName>nth-child(4n)</ClassName> 주기라 카드가 많아도 패턴이 반복될 뿐 어지럽지
