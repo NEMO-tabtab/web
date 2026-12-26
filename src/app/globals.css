@@ -727,3 +727,33 @@ input[type="search"].field::-webkit-search-cancel-button {
         animation: none;
     }
 }
+
+/* 바코드 카메라 뷰에서 화면을 눌러 초점을 맞춘 자리의 고리(#507) — 눌린 자리에 크게 나타나 조여들고, 잠깐 머물다 사라진다.
+   자리(left·top)는 누른 곳이라 고리의 가운데를 거기에 맞춘다. 움직임을 줄이면 조여들지 않고 그 자리에 잠깐 보인다 */
+.focus-ring {
+    transform: translate(-50%, -50%);
+    animation: focus-ring 900ms ease-out both;
+}
+@keyframes focus-ring {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.5);
+    }
+    20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    75% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .focus-ring {
+        animation: none;
+    }
+}

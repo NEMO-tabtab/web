@@ -155,6 +155,18 @@ export default function ApiLive() {
                 <Icon name="chevron-right" className="text-lg text-ink-soft" />
             </Link>
 
+            {/* 바코드가 초점이 안 맞을 때, 휴대폰이 웹에 알려 주는 카메라 기능을 값으로 본다(#507) */}
+            <Link
+                href="/dev/camera"
+                className="sticker sticker-press mt-4 flex items-center justify-between gap-3 rounded-nemo bg-cream px-4 py-3"
+            >
+                <span className="min-w-0">
+                    <span className="block text-sm font-bold">카메라 정보</span>
+                    <span className="block text-xs text-ink-soft">초점·확대를 휴대폰이 어떻게 알려 주는지 봐요.</span>
+                </span>
+                <Icon name="chevron-right" className="text-lg text-ink-soft" />
+            </Link>
+
             <WishLinkImageSwitch />
 
             <ul className="mt-4 space-y-3">
