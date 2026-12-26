@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import { ShutterCatch } from "@/components/camera/ShutterCatch";
 import { Button, Card, PageHeader, PageShell, Section, Text } from "@/components/common";
 import { cn } from "@/lib/cn";
 
@@ -22,7 +23,9 @@ export default function CameraLab() {
     const streamRef = useRef<MediaStream | null>(null);
     const [camera, setCamera] = useState<CameraState>({ kind: "idle" });
     const [shots, setShots] = useState<Shot[]>([]);
-    const [flash, setFlash] = useState(false);
+    /** 찍은 순간의 움직임(#333). 셔터를 누를 때마다 번호가 바뀌어 처음부터 다시 돈다 */
+    const [catching, setCatching] = useState<{ id: number; url: string | null; aspect: number } | null>(null);
+    const catchSeq = useRef(0);
     /** 트랙 상태(live = 켜져 있음, ended = 꺼짐). 앱을 내렸다 올렸을 때 카메라가 이어지는지 본다 */
     const [trackState, setTrackState] = useState<string | null>(null);
     const [hiddenCount, setHiddenCount] = useState(0);
@@ -103,10 +106,14 @@ export default function CameraLab() {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         canvas.getContext("2d")?.drawImage(video, 0, 0);
-        setFlash(true);
-        setTimeout(() => setFlash(false), 120);
+        // 누르는 순간 바로 번쩍이고, 사진이 만들어지면(수십 ms) 카드에 넣는다
+        const catchId = (catchSeq.current += 1);
+        setCatching({ id: catchId, url: null, aspect: canvas.width / canvas.height });
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-        if (!blob) return;
+        if (!blob) {
+            setCatching((current) => (current?.id === catchId ? null : current));
+            return;
+        }
         const shot: Shot = {
             id: `${Date.now()}-${shotsRef.current.length}`,
             blob,
@@ -116,6 +123,7 @@ export default function CameraLab() {
             ms: Math.round(performance.now() - startedAt),
         };
         setShots((prev) => [...prev, shot]);
+        setCatching((current) => (current?.id === catchId ? { ...current, url: shot.url } : current));
     };
 
     const clearShots = () => {
@@ -145,8 +153,19 @@ export default function CameraLab() {
                     >
                         {/* iOS 에서는 playsInline 과 muted 가 있어야 화면 안에서 재생된다 */}
                         <video ref={videoRef} playsInline muted autoPlay className="block w-full" />
-                        {flash && <div aria-hidden="true" className="absolute inset-0 bg-paper opacity-80" />}
+                        {catching && (
+                            <ShutterCatch
+                                key={catching.id}
+                                photoUrl={catching.url}
+                                aspect={catching.aspect}
+                                onDone={() => setCatching((current) => (current?.id === catching.id ? null : current))}
+                            />
+                        )}
                     </div>
+                    {/* 움직임은 화면 낭독기가 읽지 못하므로, 찍혔다는 사실은 글로도 전한다 */}
+                    <span className="sr-only" role="status">
+                        {shots.length > 0 ? `${shots.length}번째 사진을 찍었어요` : ""}
+                    </span>
 
                     {camera.kind === "error" && (
                         <Text size="sm" tone="danger" weight="bold" role="alert">

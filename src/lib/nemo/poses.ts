@@ -112,6 +112,16 @@ export const POSES = {
         quiet: true,
         box: { x: 0, y: 0, width: 150, height: 120 },
     },
+    catch: {
+        label: "받아 들기",
+        when: "사진을 찍은 순간 — 앱 안 카메라",
+        body: "box",
+        arms: ["hold", "hold"],
+        feet: "rest",
+        props: ["photo"],
+        expression: "wink",
+        quiet: true,
+    },
     map: {
         label: "길 찾기",
         when: "굿즈샵 지도, 내부 지도가 아직 없을 때",
