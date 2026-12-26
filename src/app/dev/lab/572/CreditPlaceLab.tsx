@@ -27,7 +27,7 @@ const FAKE_DEX = [
     "세종특별자치시 키링",
 ];
 
-const chipClass = "min-h-11";
+const chipClass = "min-h-11 min-w-11 justify-center";
 
 /**
  * 크레딧을 보일 세 자리를 모의 잔액으로 견주어 보는 시험 화면(#572).
