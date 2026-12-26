@@ -59,7 +59,8 @@ export function RadioGroup({
                         key={option.value}
                         className="text-ink flex cursor-pointer items-center gap-2 text-sm font-medium select-none"
                     >
-                        <span className="relative inline-flex size-5 shrink-0 items-center justify-center">
+                        {/* 동그라미는 20px 이지만 누르는 곳은 44px — 넓힌 곳도 label 안이라 누르면 고른다(#533) */}
+                        <span className="hit-44 relative inline-flex size-5 shrink-0 items-center justify-center">
                             <input
                                 type="radio"
                                 name={name}

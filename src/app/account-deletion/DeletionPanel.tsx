@@ -26,7 +26,7 @@ export function DeletionPanel() {
             <div className="sticker space-y-1 rounded-nemo bg-paper px-4 py-4">
                 <p className="text-sm font-bold">탈퇴하려면 먼저 로그인해 주세요.</p>
                 <p className="text-sm">
-                    <Link href="/login" className="font-bold text-ink underline underline-offset-4">
+                    <Link href="/login" className="hit-44 font-bold text-ink underline underline-offset-4">
                         로그인하러 가기
                     </Link>
                     <span className="text-ink-soft"> — 로그인한 뒤 이 화면으로 다시 오면 바로 탈퇴할 수 있어요.</span>
