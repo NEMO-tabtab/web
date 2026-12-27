@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { saveSession } from "@/lib/auth/session";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -35,15 +36,18 @@ export default function Login() {
             if (!res.ok || !data.success || !data.data?.token) {
                 throw new Error(data.message || "로그인 실패");
             }
-            localStorage.setItem("token", data.data.token);
 
-            if (data.data.user) {
-                localStorage.setItem("user", JSON.stringify(data.data.user));
-            } else {
-                localStorage.removeItem("user");
+            // 로그인 정보 세션 저장
+            if (!saveSession(data.data)) {
+                throw new Error("로그인 정보 저장에 실패했습니다.");
             }
 
+            // 기존 저장 방식 정리
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+
             alert("로그인 성공!");
+
             router.replace("/");
         } catch (error) {
             console.error("일반 로그인 실패:", error);
