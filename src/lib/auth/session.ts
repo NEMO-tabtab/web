@@ -92,15 +92,48 @@ export function readSession(now: number = Date.now()): Session | null {
 
 /** 저장하지 못하면 false — 로그인은 됐지만 다음에 다시 로그인해야 한다 */
 export function saveSession(data: LoginData, now: number = Date.now()): boolean {
-    const session: Session = { token: data.token, refreshToken: data.refreshToken, user: data.user, savedAt: now };
     try {
+        const parsed = sessionSchema.safeParse({
+            token: data.token,
+            refreshToken: data.refreshToken ?? undefined,
+            user: {
+                userIdx: data.user?.userIdx,
+                loginId: data.user?.loginId,
+                nickname: data.user?.nickname ?? undefined,
+                profileImageUrl: data.user?.profileImageUrl ?? undefined,
+            },
+            savedAt: now,
+        });
+
+        // 세션 데이터 유효성 검사
+        if (!parsed.success) {
+            console.error(
+                "세션 데이터 형식 오류:",
+                parsed.error.issues.map((issue) => ({
+                    field: issue.path.join("."),
+                    message: issue.message,
+                })),
+            );
+
+            return false;
+        }
+
         const target = storage();
+
         if (!target) return false;
-        target.setItem(KEY, JSON.stringify(session));
+
+        // 세션 저장
+        target.setItem(KEY, JSON.stringify(parsed.data));
+
+        // 기존 로그인 만료 표시 제거
         target.removeItem(ENDED_KEY);
+
+        // 로그인 상태 변경 알림
         notify();
+
         return true;
-    } catch {
+    } catch (error) {
+        console.error("세션 저장 실패:", error);
         return false;
     }
 }

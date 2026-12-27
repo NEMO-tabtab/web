@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { saveSession } from "@/lib/auth/session";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -39,14 +40,16 @@ function OAuthCallback() {
                     throw new Error(data.message || "소셜 로그인 실패");
                 }
 
-                localStorage.setItem("token", data.data.token);
-
-                localStorage.removeItem("user");
-
-                if (data.data.user) {
-                    localStorage.setItem("user", JSON.stringify(data.data.user));
+                // 로그인 정보 세션 저장
+                if (!saveSession(data.data)) {
+                    throw new Error("로그인 정보 저장에 실패했습니다.");
                 }
 
+                // 기존 저장 방식 정리
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+
+                // 메인 페이지 이동
                 router.replace("/");
             } catch (error) {
                 console.error("OAuth Callback 실패:", error);
