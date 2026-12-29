@@ -17,7 +17,7 @@ import { clearSession, type Session } from "./session";
 export type LeaveResult =
     /** 탈퇴를 마쳤고 이 기기는 로그아웃됐다 */
     | { status: "done" }
-    /** 서버가 하지 않았거나 보내기 전에 막혔다 — 로그인한 채이고, 다시 눌러도 된다 */
+    /** 서버가 처리하지 않았거나 요청 전에 중단됐다. 로그인은 유지하고 재시도 여부는 notice.retryable로 판단한다. */
     | { status: "failed"; notice: ApiErrorNotice }
     /** 요청을 보냈지만 답을 받지 못했다 — 처리됐는지 모른다 */
     | { status: "unknown"; notice: ApiErrorNotice };
@@ -32,6 +32,18 @@ export interface LeaveOptions {
 }
 
 export async function leaveAccount({ session, reason }: LeaveOptions): Promise<LeaveResult> {
+    // 소셜 로그인 응답에 서비스 회원번호가 없으면 서버를 깨우기 전에 중단한다.
+    const { userIdx } = session.user;
+    if (typeof userIdx !== "number" || !Number.isSafeInteger(userIdx)) {
+        return {
+            status: "failed",
+            notice: {
+                message: "회원번호를 확인할 수 없어 탈퇴 요청을 보내지 않았어요.",
+                retryable: false,
+            },
+        };
+    }
+
     try {
         await wakeServer();
     } catch (error) {
@@ -39,7 +51,7 @@ export async function leaveAccount({ session, reason }: LeaveOptions): Promise<L
     }
 
     try {
-        await exitAccount({ userIdx: session.user.userIdx, exitReason: reason, token: session.token });
+        await exitAccount({ userIdx, exitReason: reason, token: session.token });
     } catch (error) {
         if (isAnswerLost(error))
             return { status: "unknown", notice: { message: LEAVE_UNKNOWN_MESSAGE, retryable: true } };
