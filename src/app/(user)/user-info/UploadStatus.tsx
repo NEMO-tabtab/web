@@ -43,7 +43,14 @@ export function UploadStatus({ session }: { session: Session }) {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                    saveConsent(session.user.userIdx, "yes");
+                    const { userIdx } = session.user;
+
+                    if (userIdx === null) {
+                        alert("회원번호를 확인할 수 없습니다.");
+                        return;
+                    }
+
+                    saveConsent(userIdx, "yes");
                     void startUpload(session);
                 }}
             >
