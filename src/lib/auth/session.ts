@@ -117,7 +117,7 @@ export function saveSession(data: LoginData | SocialLoginData, now: number = Dat
             token: data.token,
             refreshToken: data.refreshToken ?? undefined,
             user: {
-                userIdx: data.user?.userIdx,
+                userIdx: data.user?.userIdx ?? null,
                 loginId: data.user?.loginId,
                 nickname: data.user?.nickname ?? undefined,
                 profileImageUrl: data.user?.profileImageUrl ?? undefined,
