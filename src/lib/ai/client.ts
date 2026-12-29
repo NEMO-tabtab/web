@@ -59,8 +59,8 @@ export type GoodsAnswer =
     | { kind: "failed" }
     | { kind: "login" };
 
-/** 서버 함수가 Gemini 를 기다리는 시간(15초)보다 조금 길게 */
-const IMAGE_TIMEOUT_MS = 20_000;
+/** 서버 함수가 두 모델을 기다리는 시간(22초)과 함수의 제한(25초)보다 조금 길게 — 높은 모델이 늦어 가벼운 모델로 넘어가는 것까지 기다린다 */
+const IMAGE_TIMEOUT_MS = 27_000;
 
 async function toBase64(blob: Blob): Promise<string> {
     const bytes = new Uint8Array(await blob.arrayBuffer());

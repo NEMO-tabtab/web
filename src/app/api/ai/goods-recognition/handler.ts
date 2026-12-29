@@ -14,16 +14,13 @@ import {
     isJpegBase64,
 } from "@/lib/ai/goodsRecognition";
 
-import { generateJson } from "../_lib/gemini";
+import { generateJsonWithFallback } from "../_lib/gemini";
 import { fail, failFromGemini, isSameOrigin, noAnswer, ok, readJson } from "../_lib/respond";
 
-import { MODEL, RESPONSE_SCHEMA, SYSTEM, USER_TEXT } from "./prompt";
+import { BUDGET_MS, MODEL_STEPS, RESPONSE_SCHEMA, SYSTEM, USER_TEXT } from "./prompt";
 
 /** 그림(base64) 말고는 `{"image":""}` 뿐이다 */
 const MAX_BODY_CHARS = GOODS_IMAGE_MAX_CHARS + 100;
-/** 그림은 글자보다 오래 걸린다 */
-const TIMEOUT_MS = 15_000;
-
 export interface GoodsRecognitionDeps {
     /** 서버 환경변수 `GEMINI_API_KEY`. 없으면(미리보기·로컬) 503 으로 답한다 */
     apiKey: string | undefined;
@@ -44,22 +41,25 @@ export async function handleGoodsRecognition(request: Request, { apiKey, fetchIm
     if (!apiKey) return fail(503, "AI_NOT_CONFIGURED", "지금은 물어볼 수 없어요.");
 
     let answer: unknown;
+    let model: string;
     try {
-        answer = await generateJson({
+        // 높은 모델부터 묻고, 무료 한도가 차면 가벼운 모델로 내려간다(#327)
+        ({ answer, model } = await generateJsonWithFallback({
             apiKey,
-            model: MODEL,
             system: SYSTEM,
             user: USER_TEXT,
             image: { mimeType: "image/jpeg", data: parsed.data.image },
             schema: RESPONSE_SCHEMA,
             fetchImpl,
-            timeoutMs: TIMEOUT_MS,
-        });
+            steps: MODEL_STEPS,
+            budgetMs: BUDGET_MS,
+        }));
     } catch (error) {
         return failFromGemini(error, "goods-recognition");
     }
 
     const shaped = goodsRecognitionSchema.safeParse(answer);
     if (!shaped.success) return noAnswer();
-    return ok(cleanGoodsRecognition(shaped.data) ?? {});
+    // 어느 모델이 답했는지는 본문이 아니라 헤더로 알린다 — 머지한 뒤 운영에서 확인하려는 것이다
+    return ok(cleanGoodsRecognition(shaped.data) ?? {}, { "x-ai-model": model });
 }
