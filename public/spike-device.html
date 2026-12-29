@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NEMO 기기 시험 (머지하지 않음)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; line-height: 1.5; }
+  button, input { font-size: 16px; margin: 4px 0; }
+  button { padding: 10px 14px; }
+  pre { background: #f2f2f2; padding: 12px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>NEMO 기기 시험</h1>
+<p>이 페이지는 아무것도 밖으로 보내지 않습니다. 결과를 복사해 알려 주세요.</p>
+
+<h2>1. 사진 고르기</h2>
+<p>갤러리에서 예전에 찍은 사진과 화면 캡처를 함께 골라 주세요.</p>
+<input id="files" type="file" accept="image/*" multiple />
+
+<h2>2. 폴더 고르기</h2>
+<p>카메라 폴더나 캡처 폴더를 골라 보세요. 고를 수 없으면 그것도 결과입니다.</p>
+<button id="pick">폴더 고르기</button>
+<p>그다음 <b>Chrome 을 완전히 닫았다가</b> 이 페이지를 다시 열고 아래를 눌러 주세요.</p>
+<button id="again">저장한 폴더 다시 읽기</button>
+
+<h2>결과</h2>
+<button id="copy">결과 복사</button>
+<pre id="out"></pre>
+
+<script>
+const out = document.getElementById("out");
+const log = (line) => { out.textContent += line + "\n"; };
+const day = (ms) => new Date(ms).toLocaleString("ko-KR");
+
+log("브라우저: " + navigator.userAgent);
+log("앱처럼 실행: " + matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+log("폴더 고르기 지원: " + ("showDirectoryPicker" in window));
+log("바코드 인식기(BarcodeDetector): " + ("BarcodeDetector" in window));
+
+document.getElementById("files").addEventListener("change", (event) => {
+  log("\n[사진 고르기] " + event.target.files.length + "개");
+  for (const file of event.target.files) {
+    log(`- ${file.name} | ${file.type} | ${Math.round(file.size / 1024)}KB | 날짜 ${day(file.lastModified)}`);
+  }
+});
+
+const store = (mode) => new Promise((resolve, reject) => {
+  const request = indexedDB.open("nemo-spike", 1);
+  request.onupgradeneeded = () => request.result.createObjectStore("handles");
+  request.onsuccess = () => resolve(request.result.transaction("handles", mode).objectStore("handles"));
+  request.onerror = () => reject(request.error);
+});
+const done = (request) => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+async function list(handle) {
+  const images = [];
+  const started = performance.now();
+  for await (const entry of handle.values()) {
+    if (entry.kind !== "file" || !/\.(jpe?g|png|webp|heic)$/i.test(entry.name)) continue;
+    const file = await entry.getFile();
+    images.push({ name: file.name, at: file.lastModified });
+  }
+  images.sort((a, b) => b.at - a.at);
+  log(`폴더 "${handle.name}": 사진 ${images.length}개, ${Math.round(performance.now() - started)}ms`);
+  for (const image of images.slice(0, 5)) log(`- ${image.name} | ${day(image.at)}`);
+}
+
+document.getElementById("pick").addEventListener("click", async () => {
+  log("\n[폴더 고르기]");
+  try {
+    const handle = await window.showDirectoryPicker({ mode: "read" });
+    await done((await store("readwrite")).put(handle, "folder"));
+    await list(handle);
+  } catch (error) {
+    log(`실패: ${error.name} — ${error.message}`);
+  }
+});
+
+document.getElementById("again").addEventListener("click", async () => {
+  log("\n[다시 읽기]");
+  try {
+    const handle = await done((await store("readonly")).get("folder"));
+    if (!handle) return log("저장한 폴더가 없습니다.");
+    const before = await handle.queryPermission({ mode: "read" });
+    log("누르기 전 권한: " + before);
+    if (before !== "granted") log("다시 물은 뒤 권한: " + (await handle.requestPermission({ mode: "read" })));
+    await list(handle);
+  } catch (error) {
+    log(`실패: ${error.name} — ${error.message}`);
+  }
+});
+
+document.getElementById("copy").addEventListener("click", () => navigator.clipboard.writeText(out.textContent));
+</script>
+</body>
+</html>
