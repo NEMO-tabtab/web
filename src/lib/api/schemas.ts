@@ -5,7 +5,7 @@ import { z } from "zod";
  *
  * 서버 DB 가 꺼져 있어 실제 응답으로 확인하지 못한 채 쓴다. 실제 응답이 다르면 이 파일만 고친다.
  * 앱이 쓰는 필드만 적는다 — 적지 않은 필드는 zod 가 버리므로, 기기에 남는 개인정보도 그만큼 줄어든다.
- * 서버가 값을 안 주는 경우(null·누락)를 모두 undefined 로 모은다.
+ * 일반 선택 문자열은 null과 누락을 undefined로 모은다.
  */
 
 const optionalText = z
@@ -32,6 +32,30 @@ export const loginDataSchema = z.object({
     user: userSchema,
 });
 export type LoginData = z.infer<typeof loginDataSchema>;
+
+/** 임시 처리. 소셜 콜백에 자체 DB 회원번호가 없으면 null로 둔다. */
+const socialUserSchema = userSchema.extend({
+    userIdx: userSchema.shape.userIdx.nullable().default(null),
+    loginId: z
+        .string()
+        .nullish()
+        .transform((value) => value ?? ""),
+});
+
+/**
+ * 카카오·구글 콜백의 data에만 적용한다.
+ * user가 없는 응답도 허용한다. 제공자 id는 서비스의 회원번호로 사용하지 않는다.
+ * 콜백에서 일반 로그인과 같은 user를 내려주면 loginDataSchema로 통일할 수 있다.
+ */
+export const socialLoginDataSchema = loginDataSchema.extend({
+    refreshToken: z
+        .string()
+        .min(1)
+        .nullish()
+        .transform((value) => value ?? undefined),
+    user: z.preprocess((value) => value ?? {}, socialUserSchema),
+});
+export type SocialLoginData = z.infer<typeof socialLoginDataSchema>;
 
 /** `POST /api/user/refresh` 의 data — 새 접근 토큰 */
 export const refreshDataSchema = z.object({
