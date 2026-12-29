@@ -43,11 +43,21 @@ async function exclusively(run: () => Promise<void>) {
 /** 올리는 중에 올리라는 요청이 또 왔다 — 방금 저장한 기록이 이번 올리기에 빠졌을 수 있다(#491) */
 let rerunRequested = false;
 
+/** 로그아웃했거나 다른 계정으로 전환했다면 이전 업로드에 새 토큰을 넘기지 않는다. */
+function readSessionFor(userIdx: number): Session | null {
+    const current = readSession();
+    return current?.user.userIdx === userIdx ? current : null;
+}
+
 /**
  * 올리지 않은 기록을 올린다. 이미 올리는 중이면 끝난 뒤에 한 번 더 훑는다 —
  * 올리는 도중에 새로 저장한 기록은 이번 올리기의 목록에 없기 때문이다.
  */
 export async function startUpload(session: Session): Promise<void> {
+    // 서비스 회원번호가 없는 소셜 세션은 진행 중인 업로드의 재실행도 요청하지 않는다.
+    const { userIdx } = session.user;
+    if (typeof userIdx !== "number" || !Number.isSafeInteger(userIdx)) return;
+
     if (running) {
         rerunRequested = true;
         return;
@@ -58,18 +68,16 @@ export async function startUpload(session: Session): Promise<void> {
         let current: Session | null = session;
         do {
             rerunRequested = false;
-            await uploadOnce(current);
-            // 이어서 올릴 때는 그사이 갱신된 토큰을 쓴다. 로그아웃했거나 다른 계정으로 바뀌었으면 더 하지 않는다
-            const now = readSession();
-            current = now && now.user.userIdx === session.user.userIdx ? now : null;
+            await uploadOnce(userIdx, current.token);
+            // 이어서 올릴 때는 같은 계정의 최신 토큰을 쓴다.
+            current = readSessionFor(userIdx);
         } while (rerunRequested && current);
     } finally {
         running = false;
     }
 }
 
-async function uploadOnce(session: Session): Promise<void> {
-    const { userIdx } = session.user;
+async function uploadOnce(userIdx: number, token: string): Promise<void> {
     let latest: UploadResult = { total: 0, uploaded: 0 };
     const report = (phase: "uploading" | "finished") => set({ phase, userIdx, ...latest });
 
@@ -77,10 +85,13 @@ async function uploadOnce(session: Session): Promise<void> {
         await exclusively(async () => {
             latest = await uploadPendingProducts({
                 userIdx,
-                token: session.token,
-                isSameAccount: () => readSession()?.user.userIdx === userIdx,
+                token,
+                isSameAccount: () => readSessionFor(userIdx) !== null,
                 // 서버가 로그인을 받아 주지 않으면 한 번 갱신해 본다. 갱신하지 못하면 로그아웃과 안내까지 renewSession 이 한다
-                renewToken: async () => ((await renewSession()) === "renewed" ? (readSession()?.token ?? null) : null),
+                renewToken: async () => {
+                    if ((await renewSession()) !== "renewed") return null;
+                    return readSessionFor(userIdx)?.token ?? null;
+                },
                 onProgress: (uploaded, total) => {
                     latest = { uploaded, total };
                     report("uploading");

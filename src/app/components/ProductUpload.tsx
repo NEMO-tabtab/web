@@ -17,7 +17,14 @@ const unread = () => undefined;
 /** 굿즈를 저장하고 이만큼 지나서 올린다. 이어서 여러 개를 저장하면(빠른 등록 등) 모아서 한 번에 보낸다(#491) */
 const SAVE_UPLOAD_DELAY_MS = 3_000;
 
-function UploadOnLogin({ session }: { session: Session }) {
+type UploadSession = Session & { user: { userIdx: number } };
+
+/** 소셜 로그인 후 서비스 회원번호가 확인되기 전까지 이 기기의 기록을 계정에 연결하지 않는다. */
+function hasUploadUserIdx(session: Session): session is UploadSession {
+    return typeof session.user.userIdx === "number";
+}
+
+function UploadOnLogin({ session }: { session: UploadSession }) {
     const { userIdx, loginId } = session.user;
     const consent = useSyncExternalStore(subscribeConsent, () => readConsent(userIdx), unread);
     const pending = usePendingUploadCount();
@@ -36,9 +43,10 @@ function UploadOnLogin({ session }: { session: Session }) {
     // 화면마다 부르지 않고, 올리지 않은 기록의 수가 늘어나는 것을 본다. 올라가서 줄어드는 것에는 다시 올리지 않는다
     const latestSession = useRef(session);
     latestSession.current = session;
-    const lastPending = useRef<number>();
-    const saveTimer = useRef<ReturnType<typeof setTimeout>>();
-    useEffect(() => () => clearTimeout(saveTimer.current), []);
+    const lastPending = useRef<number | undefined>(undefined);
+    const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // 동의가 바뀌거나 계정이 전환되면 아직 시작하지 않은 업로드를 취소한다.
+    useEffect(() => () => clearTimeout(saveTimer.current), [consent]);
     useEffect(() => {
         if (consent !== "yes" || pending === undefined) return;
         const before = lastPending.current;
@@ -86,6 +94,6 @@ function UploadOnLogin({ session }: { session: Session }) {
 /** 로그인 뒤 기기의 기록 올리기(#281). 스위치가 꺼져 있으면 아무것도 하지 않는다 */
 export default function ProductUpload() {
     const session = useSession();
-    if (!PRODUCT_UPLOAD_ENABLED || !session) return null;
+    if (!PRODUCT_UPLOAD_ENABLED || !session || !hasUploadUserIdx(session)) return null;
     return <UploadOnLogin key={session.user.userIdx} session={session} />;
 }
