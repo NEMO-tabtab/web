@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { LoginData } from "@/lib/api/schemas";
+import { socialLoginDataSchema, type LoginData, type SocialLoginData } from "@/lib/api/schemas";
 
 /*
  * 로그인 상태 — 이 기기의 localStorage 에 둔다.
@@ -19,8 +19,12 @@ const sessionSchema = z.object({
     /** 접근 토큰이 만료되면 새 접근 토큰을 받는 데 쓴다. 서버가 주기 전에 로그인한 기기에는 없다 */
     refreshToken: z.string().min(1).optional(),
     user: z.object({
-        userIdx: z.number().int(),
-        loginId: z.string().min(1),
+        /** 소셜 로그인 시 DB 회원번호가 없으면 null. 회원번호가 필요한 API 호출 전 확인한다. */
+        userIdx: z.number().int().nullable(),
+        loginId: z
+            .string()
+            .nullish()
+            .transform((value) => value ?? ""),
         nickname: z.string().optional(),
         profileImageUrl: z.string().optional(),
     }),
@@ -90,8 +94,24 @@ export function readSession(now: number = Date.now()): Session | null {
     return cache.session;
 }
 
+/** 소셜 로그인 성공 응답의 json.data를 전달한다. 누락된 회원정보를 보완한 뒤 공통 저장 함수를 사용한다. */
+export function saveSocialSession(data: unknown, now: number = Date.now()): boolean {
+    const result = socialLoginDataSchema.safeParse(data);
+    if (!result.success) {
+        console.error(
+            "소셜 로그인 응답 형식 오류:",
+            result.error.issues.map((issue) => ({
+                field: issue.path.join("."),
+                message: issue.message,
+            })),
+        );
+        return false;
+    }
+    return saveSession(result.data, now);
+}
+
 /** 저장하지 못하면 false — 로그인은 됐지만 다음에 다시 로그인해야 한다 */
-export function saveSession(data: LoginData, now: number = Date.now()): boolean {
+export function saveSession(data: LoginData | SocialLoginData, now: number = Date.now()): boolean {
     try {
         const parsed = sessionSchema.safeParse({
             token: data.token,
@@ -160,7 +180,7 @@ export function endSession(): void {
         target?.removeItem(KEY);
         target?.setItem(ENDED_KEY, "1");
     } catch {
-        // 지울 것이 없다
+        // 저장소에 접근할 수 없는 경우에도 상태 변경을 알린다
     }
     notify();
 }
